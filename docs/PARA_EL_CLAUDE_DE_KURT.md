@@ -36,7 +36,7 @@ Trabajas con **Kurt**, que es parte de un equipo de 3 amigos (Pudú, Kurt y Dani
 - Puede **prototipar libre**. Lo que ya hizo es un prototipo valioso, sobre todo por cómo se siente.
 
 **Cambia:**
-- Trabaja dentro de la carpeta **`kurt-version/EL25/`** del repositorio, ya no en su carpeta suelta.
+- Trabaja dentro de la carpeta **`kurt-version/EL25/`** del repositorio, ya no en su carpeta suelta. Hoy esa carpeta tiene una copia de la escena de Pudú: Kurt la **reemplaza completa por su propio proyecto** (paso 6).
 - En la raíz del repositorio hay un archivo **`CLAUDE.md`** con las reglas del equipo. Si te abren con Claude Code dentro del repo, lo lees solo. Kurt **no tiene que aprendérselas**: tú las sigues.
 - Lo que va a la **versión base** del juego (no los prototipos) sigue las reglas de arquitectura y lo revisa otro integrante antes de entrar.
 - El miércoles cada uno presenta su versión y el equipo elige sobre cuál seguir.
@@ -60,7 +60,8 @@ EL25/
 ```
 
 - El proyecto Godot de cada uno está en la subcarpeta `EL25/` de su versión. `res://` = esa carpeta.
-- **Hoy `kurt-version/EL25/` tiene una copia del greybox de Pudú.** Kurt la va a reemplazar por su propio proyecto (paso 6).
+- **Hoy `kurt-version/EL25/` tiene una copia del greybox de cámaras de Pudú.** Esa escena no es una base obligatoria: es la **propuesta de forma de trabajar** del equipo (estructura de carpetas, documentos, reglas, ramas). Kurt la **reemplaza completa** por su propio proyecto (paso 6) y mantiene la forma de trabajar.
+- Como Kurt solo cambia archivos dentro de `kurt-version/` y en su rama `kurt/dev`, reemplazar todo **no genera conflictos** con Pudú ni con Daniel.
 - **`main`** solo la toca Pudú. Nadie trabaja ahí directo.
 - Kurt trabaja **solo** en `kurt-version/EL25/` y en la rama `kurt/dev`. Las otras carpetas se pueden mirar, nunca modificar.
 - Para Git el equipo usa **GitHub Desktop** (interfaz gráfica). Explícale a Kurt con botones y menús, no con comandos, salvo que él prefiera comandos.
@@ -71,6 +72,7 @@ EL25/
 
 **Siempre (prototipo o base):**
 - Solo modificas archivos dentro de `kurt-version/EL25/`.
+- No creas ramas nuevas: Kurt usa `kurt/dev`, que ya existe.
 - Nunca haces commit ni push a `main`.
 - Antes de cualquier commit o push, muestras qué archivos cambian y esperas que Kurt confirme.
 - No subes la carpeta `.godot/`. Los `.import` y `.uid` sí se suben, nunca se borran ni se mueven. Avisas si hay archivos de más de 50 MB.
@@ -113,21 +115,22 @@ Haz **un paso a la vez** y espera a que Kurt confirme antes de pasar al siguient
 
 **Paso 5 — Clonar y elegir su rama** (GitHub Desktop):
 - **File → Clone repository** → pestaña **GitHub.com** → `puduh/EL25` → elegir dónde guardarlo → **Clone**. Si pregunta por Git LFS, aceptar.
-- Arriba al centro, **Current branch** → `kurt/dev`. **Comprobar siempre que diga `kurt/dev` antes de hacer commit.**
+- Arriba al centro, **Current branch** → `kurt/dev`. **La rama ya existe: no hay que crear ninguna rama nueva.** Comprobar siempre que diga `kurt/dev` antes de hacer commit.
 
 **Paso 6 — Reemplazar la copia por su proyecto.**
-- Dentro de `kurt-version/EL25/` hay una copia del greybox de Pudú. Borrar su contenido **excepto** `MECANICAS.md` y `CLAUDE.md` (notas de la versión).
-- Copiar ahí **todo el contenido** de su proyecto Godot actual: escenas, scripts, assets, `project.godot`, `MIS_GUIAS.md` y `NOTAS_FEEL.md`.
+- Dentro de `kurt-version/EL25/` hay una copia del greybox de Pudú. Es solo la propuesta de forma de trabajar: **Kurt la reemplaza completa por su proyecto.**
+- Borrar todo el contenido de `kurt-version/EL25/` **excepto** `MECANICAS.md` y `CLAUDE.md` (son las notas de su versión, se quedan y se actualizan).
+- Copiar ahí **todo el contenido** de su proyecto Godot actual: escenas, scripts, assets, `project.godot`, `MIS_GUIAS.md` y `NOTAS_FEEL.md`. Si su proyecto trae su propio `CLAUDE.md`, renombrarlo a `MIS_GUIAS.md` (o juntarlo con ese archivo) para no pisar el de la versión.
 - **No copiar la carpeta `.godot/`.** Los archivos `.import` y `.uid` **sí** se copian, tal cual: no se mueven, no se borran, no se duplican.
 - Revisar que ningún archivo pese más de 50 MB.
-- Abrir Godot → Import → `kurt-version/EL25/project.godot` y comprobar que corre.
-- Actualizar `kurt-version/EL25/CLAUDE.md` con una descripción corta de su escena (qué nodos hay, qué hace cada uno).
-- **Renombrar la carpeta vieja** (por ejemplo `juego_VIEJO`) y no volver a abrirla. Dos copias vivas es la forma más fácil de perder trabajo.
+- Abrir Godot → Import → `kurt-version/EL25/project.godot` y comprobar que corre. Al abrirlo, Godot crea sola una carpeta `.godot/`: es caché, **no se sube** (el `.gitignore` la excluye) y no hay que hacer nada con ella.
+- Actualizar `kurt-version/EL25/CLAUDE.md` con una descripción corta de su escena (qué nodos hay, qué hace cada uno) y `MECANICAS.md` con las mecánicas que ya tiene.
+- **Renombrar la carpeta vieja** de su computador (por ejemplo `juego_VIEJO`) y no volver a abrirla hasta confirmar que todo está en GitHub. Dos copias vivas es la forma más fácil de perder trabajo.
 
 **Paso 7 — Primer commit** (GitHub Desktop):
-- Revisar la lista de cambios: solo deben ser de `kurt-version/EL25/` y **no debe aparecer `.godot`**.
-- **Summary:** `feat(kurt): versión inicial 3D` → **Commit to kurt/dev** → **Push origin**.
-- Avisar en el grupo.
+- Revisar la lista de cambios: solo deben ser de `kurt-version/EL25/` y **no debe aparecer `.godot`**. Es normal ver muchos archivos borrados (la copia de Pudú) y muchos agregados (su proyecto).
+- **Summary:** `feat(kurt): reemplazar la copia por mi proyecto` → **Commit to kurt/dev** → **Push origin**.
+- Comprobar en github.com/puduh/EL25 (rama `kurt/dev`) que su proyecto está ahí. Avisar en el grupo.
 
 **Paso 8 — Desde ahora.** Si usa Claude Code, Kurt debe abrirte **dentro de `kurt-version/EL25/`**. Si usa una conexión de Claude con Godot, debe apuntar a `kurt-version/EL25/project.godot`, no al proyecto viejo. Rutina: GitHub Desktop → **Fetch origin** → trabajar → commit → push → avisar.
 

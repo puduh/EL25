@@ -48,7 +48,7 @@ EL25/                          ← repositorio
     └── EL25/                  ← proyecto Godot de Daniel
 ```
 
-**Tu carpeta de trabajo es `<tu-nombre>-version/EL25/`**: ahí abres Godot (Import → `project.godot`) y ahí abres Claude Code.
+**Tu carpeta de trabajo es `<tu-nombre>-version/EL25/`**: ahí abres Godot (Import → `project.godot`) y ahí abres Claude Code. Las tres carpetas partieron con una copia del greybox de Pudú, que es la **propuesta de forma de trabajar** (carpetas, documentos, reglas, ramas), no una escena obligatoria. Cada uno edita solo la suya; Kurt la reemplaza por su propio proyecto.
 
 ## Reglas de oro
 1. Nadie trabaja directo en `main`. Solo Pudú une versiones terminadas.

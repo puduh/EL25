@@ -47,7 +47,7 @@ EL25/                          ← repositorio
 
 ## 1. Estado del repo y pasos pendientes de Pudú
 
-**Ya hecho:** repo `puduh/EL25` creado y subido a `main`, con las tres carpetas de versión y el proyecto Godot de Pudú copiado en las tres.
+**Ya hecho (2026-12-04):** repo `puduh/EL25` en `main` con las tres carpetas de versión (cada una con una copia del greybox de Pudú), documentos en `docs/`, limpieza de copias viejas y ramas `pudu/dev`, `kurt/dev` y `daniel/dev` creadas y publicadas. Las secciones 1.1 a 1.3 ya están hechas; queda 1.4 (invitar).
 
 **Pendiente (en este orden):**
 
@@ -90,9 +90,15 @@ En github.com/puduh/EL25 → **Settings → Collaborators → Add people** → u
 5. **Current branch** → elegir su rama (`kurt/dev` o `daniel/dev`).
 6. En Godot: Project Manager → **Import** → `<su-nombre>-version/EL25/project.godot`.
 
-**Kurt:** su carpeta `kurt-version/EL25/` hoy tiene una copia del greybox de Pudú. Él la **reemplaza** por su propio proyecto. Los pasos detallados están en `docs/PARA_EL_CLAUDE_DE_KURT.md` (se lo pasa a su Claude y lo guía).
+**Las ramas ya existen:** nadie crea ramas nuevas, solo elige la suya en **Current branch**.
+
+**Las tres carpetas `EL25/` traen una copia del greybox de Pudú.** Es la propuesta de forma de trabajar (carpetas, documentos, reglas, ramas), no una escena obligatoria. Cada uno edita solo la suya. Al abrir el proyecto, Godot crea una carpeta `.godot/`: es caché, no se sube y no hay que hacer nada.
+
+**Kurt:** **reemplaza** la copia de `kurt-version/EL25/` por su propio proyecto (conserva `MECANICAS.md` y `CLAUDE.md`). Como solo cambia archivos de su carpeta en `kurt/dev`, no genera conflictos. Los pasos están en `docs/PARA_EL_CLAUDE_DE_KURT.md` (se lo pasa a su Claude y lo guía).
 
 **Daniel:** puede trabajar sobre la copia que ya tiene o reemplazarla por un proyecto propio. Además es el revisor de los Pull Requests (sección 4).
+
+**Para que no haya conflictos:** lo que está dentro de `kurt-version/` o `daniel-version/` lo edita solo su dueño, también en `main`.
 
 ---
 

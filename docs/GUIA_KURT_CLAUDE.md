@@ -14,7 +14,8 @@
 
 **Cambia:**
 - Trabajas dentro de **`kurt-version/EL25/`** del repo `puduh/EL25`, no en tu carpeta suelta.
-- Hoy esa carpeta tiene una copia del greybox de Pudú: la reemplazas por tu proyecto.
+- Hoy esa carpeta tiene una copia de la escena de Pudú: la **reemplazas completa por tu proyecto**. Esa escena solo muestra la forma de trabajar del equipo; tu juego es el tuyo.
+- **Tu rama `kurt/dev` ya existe**: solo la eliges en GitHub Desktop, no creas ninguna.
 - Tu Claude lee solo el `CLAUDE.md` de la raíz. No tienes que aprenderte las reglas: las sigue él.
 - Lo que va a la **versión base** del juego pasa por las reglas y por una revisión de otro integrante.
 - Para Git se usa **GitHub Desktop** (botones, no comandos).
@@ -23,14 +24,11 @@
 
 ## 2. Decisiones que tomas tú
 
-### 2.1 ¿Traes tu proyecto actual o partes de cero?
-| Opción | Cuándo conviene |
-|---|---|
-| **A. Traerlo tal cual** a `kurt-version/EL25/` como prototipo | Si quieres seguir mejorándolo y mostrarlo el miércoles. ✅ Recomendado. |
-| B. Partir de la copia del greybox de Pudú que ya está ahí | Si prefieres trabajar sobre la misma base que los demás. |
-| C. Partir de cero siguiendo la arquitectura | Si quieres que tu versión pueda ser la base directamente. |
-
-Con la opción A, tu Claude va a ver código que no sigue las reglas. Eso está bien si le dices "esto es un prototipo".
+### 2.1 ¿Y tu prototipo de las 4 horas?
+**Es tu versión.** Reemplaza completa la copia de Pudú que hay en `kurt-version/EL25/`, y sigues desarrollándolo ahí.
+- Lo que adoptas del equipo es **la forma de trabajar**: tu carpeta, tu rama `kurt/dev`, los documentos de `docs/` y las reglas del `CLAUDE.md`. La escena de Pudú no hace falta.
+- Reemplazar todo **no choca con nadie**: solo cambias archivos de `kurt-version/`, en tu rama. Tu rama sigue conectada a la historia del repo aunque cambies todos los archivos.
+- Lo más valioso son los números: anótalos en `NOTAS_FEEL.md` (sección 4).
 
 ### 2.2 ¿Qué haces con tus guías actuales?
 Las guías que armaste con tu Claude valen. Tres opciones:
@@ -66,10 +64,10 @@ Como no lees mucho código, pídele que explique en tu idioma de jugador, no lí
 2. Instala **GitHub Desktop** e inicia sesión. Tener **Godot 4.7.2 stable**.
 3. GitHub Desktop → **File → Clone repository** → `puduh/EL25` → **Clone**. Si pregunta por Git LFS, acepta.
 4. **Current branch** → `kurt/dev`.
-5. En `kurt-version/EL25/`, borra la copia del greybox **excepto** `MECANICAS.md` y `CLAUDE.md`, y copia **todo** tu proyecto Godot (escenas, scripts, assets, tus guías `.md`). **No copies la carpeta `.godot/`.** Los `.import` y `.uid` sí, tal cual.
-6. Godot → Import → `kurt-version/EL25/project.godot`. Revisa que corra.
-7. **Renombra tu carpeta vieja** (por ejemplo `juego_VIEJO`) y no la abras más.
-8. GitHub Desktop: revisa que en los cambios no aparezca `.godot` → Summary `feat(kurt): versión inicial 3D` → **Commit to kurt/dev** → **Push origin**.
+5. En `kurt-version/EL25/`, borra la copia de Pudú **excepto** `MECANICAS.md` y `CLAUDE.md`, y copia **todo** tu proyecto Godot (escenas, scripts, assets, `project.godot`, tus guías `.md`). **No copies la carpeta `.godot/`.** Los `.import` y `.uid` sí, tal cual.
+6. Godot → Import → `kurt-version/EL25/project.godot`. Revisa que corra. Godot crea sola una carpeta `.godot/`: es caché y no se sube.
+7. GitHub Desktop: revisa que en los cambios no aparezca `.godot` (es normal ver muchos archivos borrados y agregados) → Summary `feat(kurt): reemplazar la copia por mi proyecto` → **Commit to kurt/dev** → **Push origin**.
+8. Cuando veas tu proyecto en github.com/puduh/EL25 (rama `kurt/dev`), **renombra tu carpeta vieja** (por ejemplo `juego_VIEJO`) y no la abras más.
 
 ---
 

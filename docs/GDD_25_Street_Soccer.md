@@ -197,6 +197,7 @@ Una mecánica por vez: un prompt, un commit. La pelota necesita **física comple
 | 2026-12-04 | La cuenta se reinicia cuando la pelota golpea a otro jugador, otro jugador la toca o el arquero la lanza. En testeo: pared del arco y bloque | Pudú | ⏳ |
 | 2026-12-04 | El juego es 3D. Queda abierto el tipo de cámara | Pudú | ⏳ |
 | 2026-12-04 | Repo `puduh/EL25` con una carpeta por persona (proyecto en `<versión>/EL25/`); solo Pudú toca `main`; reglas para IA en `CLAUDE.md`; Git con GitHub Desktop | Pudú | ⏳ |
+| 2026-12-04 | El greybox de Pudú es la propuesta de forma de trabajar, no una escena obligatoria. Kurt reemplaza `kurt-version/EL25/` por su propio proyecto; Daniel elige si trabaja sobre la copia o la reemplaza | Pudú | ⏳ |
 | 2026-12-04 | Docs: versión oficial en el repo (`docs/`), copia de lectura y avances en Notion | Pudú | ⏳ |
 | 2026-12-04 | Alcance: foco en partidos; canchas y personajes deseados post-MVP; online pendiente | Pudú | ⏳ |
 | 2026-12-04 | Próxima sesión: dirección visual (dibujos, referencias, ideas) | Pudú | ⏳ |
