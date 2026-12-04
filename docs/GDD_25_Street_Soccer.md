@@ -1,19 +1,21 @@
-# GDD — 25 Street Soccer (v0.6)
+# GDD — 25 Street Soccer (v0.8)
 
-> Estado: BORRADOR de planificación. ⏳ = pendiente del equipo. 💡 = propuesta del productor, no decisión.
-> Documento hermano: `ARQUITECTURA_Y_REGLAS_IA.md` (cómo se programa y organiza).
+> Estado: BORRADOR de planificación. ⏳ = pendiente del equipo. 💡 = propuesta, no decisión.
+> Documento hermano: `ARQUITECTURA_Y_REGLAS_IA.md` (cómo se programa y organiza). Índice: `README.md`.
+> Versión oficial: este archivo en el repo `puduh/EL25` (`docs/`). Copia de lectura en Notion (página EL25).
 
 ## Nota de proceso
 - Trabajamos por un **carril lento y controlado**: planificar, bocetar y probar antes de fijar decisiones.
-- El prototipo de Kurt es una **pista paralela independiente**. No condiciona este GDD. Al final del proceso se comparan ambos caminos y, si el de Kurt gana, se adopta llevando lo avanzado aquí (GDD, reglas, arquitectura, registro de mecánicas).
+- El prototipo de Kurt es una **pista paralela independiente**. No condiciona este GDD. Se comparan ambos caminos y, si el de Kurt gana, se adopta llevando lo avanzado aquí (GDD, reglas, arquitectura, registro de mecánicas).
 
 ## 0. Ficha rápida
 | Campo | Valor |
 |---|---|
 | Título provisional | 25 Street Soccer |
 | Género | Deportes arcade / party game |
+| Foco | 💡 Partidos cortos, sin modo historia ni progresión |
 | Motor | Godot **4.7.2 stable** (los tres usan esta versión exacta) |
-| Perspectiva | ⏳ ABIERTA: 2D / 2.5D / 3D (se decide con pruebas, sección 11) |
+| Perspectiva | **3D** ✅. Tipo de cámara ⏳ (sección 11 y `ANALISIS_CAMARA.md`) |
 | Elementos del MVP | 1 jugador + 1 **bloque** (hace de jugador 2, solo para testear, sin IA) + 1 arquero |
 | Rivales de campo | 💡 Ninguno en el MVP |
 | Plataforma | PC (itch.io) |
@@ -40,17 +42,17 @@ Fútbol callejero chileno "el 25": combinas pases, dominas la pelota con toques 
 | **Chilena (ultimate)** | G3 | El verdadero impacto del juego. 💡 Acción contextual: solo se habilita con la pelota en zona y altura concretas, con ventana de tiempo. Se construye al final. |
 
 ### Arquero
-- Es una **zona de atajada** (nombre neutral; en Godot será un `Area2D` o `Area3D` según la dimensión elegida).
+- Es una **zona de atajada** (nombre neutral; en Godot será un `Area3D`).
 - Ataja **con las manos**. Si toma la pelota con las manos, es "directo al arquero" y penaliza al tirador.
 
 ## 4. Reglas y penalizaciones
 
-### 4.1 Qué es un "toque" (✅ definido por el coordinador)
+### 4.1 Qué es un "toque" (propuesto por Pudú)
 - Se puede recibir la pelota **como sea** (por el piso, por el aire, de pecho, etc.). Lo que haya pasado antes del primer contacto del jugador no cuenta.
 - Un **toque** es una **cadena de contactos del mismo jugador sin que la pelota toque el piso entre ellos**. Todos los contactos de esa cadena cuentan como **un solo toque**.
 - **Doble toque (falta):** el mismo jugador toca la pelota, la pelota toca el piso, y el mismo jugador la vuelve a tocar.
 
-### 4.2 Cuándo se reinicia la cuenta (✅ definido por el coordinador)
+### 4.2 Cuándo se reinicia la cuenta (propuesto por Pudú)
 Cuando ocurre alguno de estos hechos, la próxima recepción del jugador es una **cadena nueva**:
 | Disparador | Juego final | Fase de testeo (MVP) |
 |---|---|---|
@@ -108,37 +110,45 @@ Para el doble toque, la pelota solo necesita recordar dos cosas: **quién fue el
 2. **Pichanga entre amigos** — partidas cortas y risas.
 3. **Sabor de barrio chileno** — reglas y ambiente reconocibles.
 
-## 10. NOTs
-- NO otros golpes: solo G1 levantar/dominar, G2 pase y G3 tiro al arco.
-- NO compañeros con IA en el MVP (el pase va a un bloque).
-- NO rivales de campo en el MVP.
-- NO multijugador online.
-- NO 11 vs 11 ni mundo abierto.
-- NO licencias reales.
-- NO modo carrera, historia ni progresión (en la versión 1).
-- NO personalización de personajes.
+## 10. Alcance (💡 sugerencias de Pudú, validar con el equipo)
 
-## 11. Decisión de cámara y dimensión (se decide con pruebas, no por gusto)
-**Por qué se decide ahora:** los nodos 2D y 3D de Godot son familias distintas y no se convierten fácilmente. Elegir tarde es muy caro.
+**Sí queremos (después del MVP):**
+- Varios **tipos de cancha** (distintos escenarios de barrio).
+- **Elegir o cambiar de jugador** (personajes distintos).
+
+**No por ahora:**
+- Modo historia, modo carrera o progresión: el juego se centra en **partidos**.
+- 11 vs 11 o mundo abierto.
+- Otros golpes fuera de G1, G2 y G3.
+- Compañeros con IA en el MVP (el pase va a un bloque).
+- Rivales de campo en el MVP.
+- Licencias reales (clubes, jugadores, marcas).
+
+**Pendiente de revisar:**
+- ⏳ Multijugador online.
+
+> El MVP sigue siendo 1 cancha y 1 personaje. Canchas y personajes se suman cuando la mecánica base sea divertida.
+
+## 11. Decisión de cámara (se decide con pruebas, no por gusto)
+**✅ Dimensión decidida: 3D** (2026-12-04). Las pruebas ahora comparan **cámaras dentro de 3D**. Detalle técnico y valores en `ANALISIS_CAMARA.md`. El greybox actual de Pudú (`pudu-version/EL25/Testing3d.tscn`) ya tiene tres cámaras para comparar.
 
 **Candidatas:**
-- **A. 2D lateral** (vista de costado).
-- **B. 2.5D lateral** (arte 3D, cámara de costado, movimiento restringido a un plano).
-- **C. 3D con cámara alta o diagonal** (estilo transmisión).
+- **B. Lateral** (cámara de costado, movimiento restringido a un plano).
+- **C. Alta o diagonal** (estilo transmisión).
+- Primera persona y tercera persona pegada al jugador: descartadas para jugar (no se ven los pies ni la pelota al dominar). 💡 Pueden quedar en la lista post-MVP como cámaras de repetición o de celebración.
 
-**Paso 1 — Bocetos en papel (sin computador):** para cada candidata, dibujar 3 cuadros de una misma jugada (recibir y levantar, pase, chilena). Anotar qué se ve y qué no.
-
-**Paso 2 — Greybox mínimo comparable:** misma cancha de cajas, jugador cápsula, pelota esfera y un bloque como target, sin arte, probado en cada cámara. Tiempo máximo: 2 h por candidata.
+**Greybox mínimo comparable:** misma cancha de cajas, jugador cápsula, pelota esfera y un bloque como target, sin arte, probado con cada cámara. Tiempo máximo: 2 h por candidata.
 
 **Preguntas de la prueba (puntuar 1–5, cada integrante por separado):**
 1. ¿Se lee la altura de la pelota (cabeza, chilena)?
 2. ¿Puedes apuntar un pase al bloque con precisión?
 3. ¿Se ve espectacular una chilena?
 4. ¿Cuánto código y nodos extra requiere (esfuerzo de programación)?
+5. 💡 ¿Permite jugadas en ángulo y usar el ancho de la cancha? (filtro: si es "no", queda fuera)
 
 **Regla de decisión:** gana la que tenga mejor promedio en 1–3 sin ser peor que 3 en la pregunta 4. Se registra en la sección 15.
 
-💡 Hipótesis a contrastar: como el juego gira en torno a la altura (levantar, dominar, cabeza, chilena), A o B deberían leerse mejor que C. Si C no logra comunicar la altura (por ejemplo con una sombra en el suelo), se descarta.
+**Ojo:** en 3D, la altura de la pelota solo se lee bien con ayudas visuales (sol casi vertical con sombra, cuadrícula en el piso, esconder muros cercanos a la cámara). Ver `ANALISIS_CAMARA.md` sección 3.
 
 ## 12. Plan de greybox (ordenado por riesgo y valor)
 Una mecánica por vez: un prompt, un commit. La pelota necesita **física completa** (rueda y rebota), porque los toques desde el piso son parte de la regla.
@@ -155,29 +165,38 @@ Una mecánica por vez: un prompt, un commit. La pelota necesita **física comple
 11. Puntaje y reglamento del 25.
 
 ## 13. Riesgos
-- **Dimensión sin decidir**: se resuelve con la sección 11.
-- **Lectura de la altura** de la pelota: puede inviabilizar C.
+- **Tipo de cámara sin decidir**: se resuelve con la sección 11.
+- **Lectura de la altura** de la pelota en 3D: requiere ayudas visuales desde el greybox.
 - **Cambio de fase de testeo a juego final**: los reinicios cambian de emisor (pared/bloque → jugadores/arquero). Mitigado con el diseño por eventos (sección 5).
 - **Chilena y adornos**: animación y detección de ventana de tiempo son las partes más caras. Quedan al final.
-- **Código espagueti por IA**: mitigado con la arquitectura, la plantilla de prompt y el registro de mecánicas.
+- **Código espagueti por IA**: mitigado con la arquitectura, `CLAUDE.md`, revisión cruzada y el registro de mecánicas.
+- **Crecimiento de alcance**: canchas, personajes y cámaras extra son tentadores. Se suman solo después del MVP.
 
 ## 14. Preguntas abiertas
 1. ¿El arquero del MVP lanza la pelota (y así reinicia la cadena) o solo ataja?
 2. ¿Qué se pierde en cada falta? (capa de reglamento, se ve después).
 3. Pase asistido: ¿sí o no? (jugabilidad, se ve después).
+4. ¿Cuándo se comparan la pista de Kurt y la de Pudú: al final del proceso o en la presentación del miércoles?
+5. ¿Multijugador online? (pendiente de revisar).
 
 ## 15. Registro de decisiones
-| Fecha | Decisión | Quién |
-|---|---|---|
-| 2026-12-04 | Se elige "25 Street Soccer" | Coordinador |
-| 2026-12-04 | Mecánica y jugabilidad primero; reglamento después | Coordinador |
-| 2026-12-04 | Godot 4.7.2 stable para los tres | Equipo |
-| 2026-12-04 | Kurt trabaja en pista paralela; se compara al final del proceso | Coordinador |
-| 2026-12-04 | Cámara y dimensión (2D/2.5D/3D) se deciden por bocetos y pruebas | Coordinador + Productor |
-| 2026-12-04 | Todas las reglas se derivan de un registro de eventos en la pelota | Productor (💡 validar) |
-| 2026-12-04 | "Directo al arquero" = el arquero toma la pelota con las manos | Coordinador |
-| 2026-12-04 | Hay solo 3 golpes: G1 levantar/dominar, G2 pase, G3 tiro al arco. Adornos, cabeza y chilena son variantes | Coordinador |
-| 2026-12-04 | MVP: el pase va a un bloque que hace de jugador 2, sin IA, solo para testear al jugador | Coordinador |
-| 2026-12-04 | Regla del toque: un toque = cadena de contactos del mismo jugador sin que la pelota toque el piso. Doble toque = tocar, piso, tocar de nuevo | Coordinador |
-| 2026-12-04 | La cuenta se reinicia cuando la pelota golpea a otro jugador, otro jugador la toca o el arquero la lanza. En testeo: pared del arco y bloque | Coordinador |
-| 2026-12-04 | Próxima sesión: dirección visual (dibujos, referencias, ideas) | Coordinador |
+"Claude" = propuesta generada con IA, sin decisión humana todavía.
+
+| Fecha | Decisión | Propuso | Validado por el equipo |
+|---|---|---|---|
+| 2026-12-04 | Se elige "25 Street Soccer" | Pudú | ⏳ |
+| 2026-12-04 | Mecánica y jugabilidad primero; reglamento después | Pudú | ⏳ |
+| 2026-12-04 | Godot 4.7.2 stable para los tres | Equipo | ✅ |
+| 2026-12-04 | Kurt trabaja en pista paralela; se comparan ambos caminos | Pudú | ⏳ |
+| 2026-12-04 | Cámara y dimensión se deciden por bocetos y pruebas | Pudú + Claude | ⏳ |
+| 2026-12-04 | Todas las reglas se derivan de un registro de eventos en la pelota | Claude | ⏳ |
+| 2026-12-04 | "Directo al arquero" = el arquero toma la pelota con las manos | Pudú | ⏳ |
+| 2026-12-04 | Hay solo 3 golpes: G1 levantar/dominar, G2 pase, G3 tiro al arco. Adornos, cabeza y chilena son variantes | Pudú | ⏳ |
+| 2026-12-04 | MVP: el pase va a un bloque que hace de jugador 2, sin IA, solo para testear al jugador | Pudú | ⏳ |
+| 2026-12-04 | Regla del toque: un toque = cadena de contactos del mismo jugador sin que la pelota toque el piso. Doble toque = tocar, piso, tocar de nuevo | Pudú | ⏳ |
+| 2026-12-04 | La cuenta se reinicia cuando la pelota golpea a otro jugador, otro jugador la toca o el arquero la lanza. En testeo: pared del arco y bloque | Pudú | ⏳ |
+| 2026-12-04 | El juego es 3D. Queda abierto el tipo de cámara | Pudú | ⏳ |
+| 2026-12-04 | Repo `puduh/EL25` con una carpeta por persona (proyecto en `<versión>/EL25/`); solo Pudú toca `main`; reglas para IA en `CLAUDE.md`; Git con GitHub Desktop | Pudú | ⏳ |
+| 2026-12-04 | Docs: versión oficial en el repo (`docs/`), copia de lectura y avances en Notion | Pudú | ⏳ |
+| 2026-12-04 | Alcance: foco en partidos; canchas y personajes deseados post-MVP; online pendiente | Pudú | ⏳ |
+| 2026-12-04 | Próxima sesión: dirección visual (dibujos, referencias, ideas) | Pudú | ⏳ |

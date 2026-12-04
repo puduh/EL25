@@ -1,8 +1,10 @@
-# Análisis de cámara — 25 Street Soccer (v0.1)
+# Análisis de cámara — 25 Street Soccer (v0.2)
 
-> Estado: 💡 propuesta del productor para la sección 11 del GDD. No es decisión: las notas finales las pone cada integrante después del greybox.
-> Godot 4.7.2 stable. 1 unidad = 1 metro.
-> Respuestas del coordinador que condicionan este análisis: controles **sin decidir** (se analizan teclado solo, mando y teclado + mouse), multijugador local **sin decidir**, cámara automática o rotable **sin decidir**, arte (modelos 3D o sprites) **sin decidir**.
+> Estado: 💡 propuesta de Claude para la sección 11 del GDD. No es decisión: las notas finales las pone cada integrante después del greybox.
+> Godot 4.7.2 stable. 1 unidad = 1 metro. Índice de documentos: `README.md`.
+> **Actualización v0.2:** el juego es **3D** (GDD v0.8). La opción A (2D) queda solo como referencia; la decisión es entre B (lateral) y C (diagonal). Primera persona y tercera persona pegada al jugador quedan para la lista post-MVP (repeticiones o celebraciones).
+> **Ojo:** la escena de prueba de Pudú (`Testing3d.tscn`) usa una cancha de 30 × 30 m con el arco en z = −15. Los números de esta guía asumen 20 × 10 con el arco en x = +10: **no se copian tal cual**, se adaptan.
+> Respuestas de Pudú que condicionan este análisis: controles **sin decidir** (se analizan teclado solo, mando y teclado + mouse), multijugador local **sin decidir**, cámara automática o rotable **sin decidir**, arte (modelos 3D o sprites) **sin decidir**.
 
 ---
 
@@ -21,9 +23,9 @@ La segunda idea: **lo que tapa y lo que se solapa depende de lo baja que esté l
 
 ## 1. Análisis de las imágenes
 
-### 1.1 Las 8 vistas del greybox (complemento a la opinión del coordinador)
+### 1.1 Las 8 vistas del greybox (complemento a la opinión de Pudú)
 
-| Vista | Lo que ya anotaste | Lo que agrego |
+| Vista | Lo que ya anotó Pudú | Lo que agrego |
 |---|---|---|
 | **1** Ras de piso, mirando al arco | Dramática, el jugador tapa la pantalla | La pelota se aleja de la cámara en cada tiro → altura ambigua. **Uso posible:** solo como cámara de repetición o de celebración del gol, nunca para jugar. |
 | **2** Sobre la cabeza, mirando al arco | Buena visión, difícil de tapar | En el cuadro de abajo la pelota está en el aire y su sombra queda lejos, corrida hacia un lado: es difícil saber qué sombra es de quién. Eso pasa porque el sol está inclinado (ver ayuda 3.1). |
@@ -32,7 +34,7 @@ La segunda idea: **lo que tapa y lo que se solapa depende de lo baja que esté l
 | **5** Diagonal aérea cerca del arco | Buena perspectiva, más difícil para el arquero | Los muros cercanos a la cámara ocupan media pantalla (la cuña naranja). Hay que esconderlos (ver 3.4). |
 | **6** Diagonal aérea lejos del arco | Clara, se ve el arco | Mi favorita para la opción C. Misma nota de los muros cercanos. |
 | **7** 3a persona pegada al jugador | Espectacular, uno se luce | Al dominar (G1) la pelota sube **por encima del jugador** y se sale por arriba del cuadro. Además obliga a cámara rotable, controles relativos a la cámara y evitar que la cámara atraviese muros: es mucho código. Es incompatible con multijugador en la misma pantalla. |
-| **8** 1a persona | Luce el ambiente | No te ves los pies ni la pelota al dominar. Choca de frente con G1. **Descartar.** |
+| **8** 1a persona | Luce el ambiente | No te ves los pies ni la pelota al dominar. Choca de frente con G1. **Descartar para jugar** (post-MVP como repetición). |
 
 ### 1.2 Referencia lateral (estilo "Head Soccer" / "Soccer Physics")
 
@@ -41,7 +43,7 @@ Funciona porque:
 - El **horizonte** (línea donde termina el pasto y empieza la tribuna) y el **travesaño** sirven de regla: sabes si la pelota va a la altura de la cabeza.
 - Los jugadores son grandes en pantalla → una chilena se vería clarísima.
 
-No funciona para: ángulos. Todo pasa sobre una línea. Por eso la descartaste.
+No funciona para: ángulos. Todo pasa sobre una línea. Por eso se descartó.
 
 ### 1.3 Referencia cenital inclinada (estilo "Pixel Cup Soccer")
 
@@ -79,7 +81,7 @@ CameraRig      (Node3D)   ← DÓNDE mira. Es lo único que se mueve si la cáma
 
 Ventaja: para cambiar el ángulo tocas solo `Pivot`; para alejar tocas solo la `position` de `Camera3D`; para seguir la pelota mueves solo `CameraRig`. Nunca se mezclan.
 
-Sugerencia de ubicación (respetando la arquitectura): `entities/camera_rig/camera_rig.tscn`. Se instancia dentro de la escena de la cancha. (Es una propuesta; la carpeta la deciden ustedes.)
+Ubicación según la arquitectura: `entities/camera_rig/camera_rig.tscn`. Se instancia dentro de la escena de la cancha.
 
 ### 2.3 Escena de prueba completa
 
@@ -108,7 +110,7 @@ CameraTest (Node3D)
 
 **Cómo comparar sin código:** las dos cámaras viven en la misma escena. En el Inspector de cada `Camera3D` está la casilla **Current**: solo una puede estar marcada; esa es la que se usa al apretar F6 (correr escena actual). En el editor, la casilla **Preview** que aparece arriba del visor 3D al seleccionar una cámara te muestra lo que esa cámara ve sin correr el juego.
 
-### 2.4 Opción B — 2.5D lateral
+### 2.4 Opción B — lateral
 
 **Perspectiva u ortogonal**
 - *Ortogonal* = sin perspectiva: las cosas no se achican con la distancia. Es como un plano técnico.
@@ -136,14 +138,14 @@ Si prefieren ortogonal: `Projection = Orthogonal`, `Size = 11` (son 11 m de alto
    - Player, Block y Keeper se ubican en z = 0, y al pedirle el movimiento a la IA se indica "el jugador nunca se mueve en Z".
 3. La parte de abajo de la pantalla puede verse vacía (la cámara mira más allá del borde del piso). Alarguen el piso 3–4 m hacia la cámara, como una vereda.
 
-### 2.5 Opción C — 3D diagonal estilo transmisión
+### 2.5 Opción C — diagonal estilo transmisión
 
 **Recomiendo perspectiva con FOV bajo (40)**, como las transmisiones de fútbol: el teleobjetivo hace que un jugador mida casi lo mismo en todo el campo (más fácil apuntar), pero conserva profundidad (más espectáculo que ortogonal). En ortogonal la ambigüedad "¿sube o se aleja?" es aún peor, porque se pierde la pista de tamaño.
 
 | Nodo | Propiedad | Valor | Por qué |
 |---|---|---|---|
 | `CameraRig_C` | Position | (0, 0, 0) | Mira al centro de la cancha, a nivel del piso. |
-| `Pivot` | Rotation | (−38, −25, 0) | −38 = inclinación hacia abajo (evita solapamientos). −25 = giro que corre la cámara hacia atrás del atacante: el arco queda arriba a la derecha (como tu vista 6). |
+| `Pivot` | Rotation | (−38, −25, 0) | −38 = inclinación hacia abajo (evita solapamientos). −25 = giro que corre la cámara hacia atrás del atacante: el arco queda arriba a la derecha (como la vista 6). |
 | `Camera3D` | Position | (0, 0, 18) | 18 m de "brazo". Queda ~11 m de alto y ~14 m de distancia horizontal. |
 | `Camera3D` | Projection | Perspective | |
 | `Camera3D` | FOV | 40 | |
@@ -193,21 +195,21 @@ Son unas 10 líneas. ⚠️ La regla de "nunca copiar Y" es crítica: si la cám
 
 ## 4. Notas por opción (1 a 5)
 
-> Son **mis estimaciones** para orientar. Según el GDD, cada integrante pone sus propias notas después de probar.
+> Son **estimaciones de Claude** para orientar. Según el GDD, cada integrante pone sus propias notas después de probar.
 
-### A. 2D lateral (solo referencias)
+### A. 2D lateral (solo referencia, el juego es 3D)
 - **a) Altura: 5.** La pelota siempre cruza de lado; el piso y el travesaño son regla.
 - **b) Pase: 2.** Puedes calibrar fuerza y altura con precisión, pero solo sobre una línea: el bloque tiene que estar adelante o atrás, nunca en ángulo.
 - **c) Chilena: 4.** El perfil lateral es *el* ángulo icónico de una chilena. Pierde un punto porque todo el impacto depende de animación 2D cuadro a cuadro (costo de arte).
 - **d) Esfuerzo: 4.** La física 2D de Godot es la más simple. Pero es otra familia de nodos: nada se reutiliza si después cambian.
 
-### B. 2.5D lateral
+### B. Lateral 3D
 - **a) Altura: 5.** Igual que A, más las franjas del muro.
-- **b) Pase: 2.** Mismo límite que A. Es la trampa escondida: **B se ve 3D pero juega como 2D.** Si descartaste A por no poder hacer goles en ángulo, B tiene el mismo problema.
+- **b) Pase: 2.** Mismo límite que A. Es la trampa escondida: **B se ve 3D pero juega como 2D.** Si A se descartó por no poder hacer goles en ángulo, B tiene el mismo problema.
 - **c) Chilena: 5.** Perfil lateral + luz 3D + la posibilidad de un corte de cámara barato.
 - **d) Esfuerzo: 4.** Pocos ajustes (bloqueo de ejes, muro escondido). Nada de controles relativos a la cámara.
 
-### C. 3D diagonal
+### C. Diagonal 3D
 - **a) Altura: 4 con ayudas (2 sin ayudas).** La diagonal mezcla "sube" con "se aleja". Con sol vertical y cuadrícula en el piso se lee bien; sin ellas es la peor de las tres.
 - **b) Pase: 4.** Se apunta en 360° sobre el piso. Con mando o mouse es un 5; con teclado solo es un 3 (solo 8 direcciones) y casi obliga al "pase asistido" (pregunta abierta en el GDD).
 - **c) Chilena: 3.** Desde 11 m de alto se ve chica. Sube a 4–5 con trucos: zoom, cámara lenta o una cámara lateral que se activa solo durante la chilena (ver recomendación).
@@ -240,9 +242,9 @@ Son unas 10 líneas. ⚠️ La regla de "nunca copiar Y" es crítica: si la cám
 Depende de con qué nodos se construya:
 
 1. **Nodos 3D + personajes como `Sprite3D`** (dibujos planos dentro de un mundo 3D; con la opción *Billboard* siempre miran a la cámara). → **Es 3D.** Toda la configuración de C aplica igual. La física de la pelota (rebote, gravedad, altura) la hace Godot gratis. ✅ Viable para el equipo.
-2. **Nodos 2D fingiendo altura** (como Pixel Cup Soccer): el "piso" es la pantalla y la altura es un número que ustedes inventan y dibujan desplazando la pelota hacia arriba y dibujando su sombra aparte. → **Es 2D.** Hay que programar a mano la gravedad, el rebote, la sombra, y si la pelota está a la altura de la cabeza o del pecho para cada toque. ⚠️ Mucho código propio y muchos bugs posibles. Daniel tiene la base física para hacerlo, pero supera el alcance de 8 h/semana. **Alternativa más simple:** la opción 1, que se ve casi igual.
+2. **Nodos 2D fingiendo altura** (como Pixel Cup Soccer): el "piso" es la pantalla y la altura es un número que ustedes inventan y dibujan desplazando la pelota hacia arriba y dibujando su sombra aparte. → **Es 2D.** Hay que programar a mano la gravedad, el rebote, la sombra, y si la pelota está a la altura de la cabeza o del pecho para cada toque. ⚠️ Mucho código propio y muchos bugs posibles. Supera el alcance de 8 h/semana. **Alternativa más simple:** la opción 1, que se ve casi igual.
 
-Conclusión: la decisión de cámara (2D o 3D) se puede tomar **ahora**, y la de arte (modelos o sprites) puede esperar, siempre que la cámara de C no sea rotable.
+Conclusión: con el juego ya decidido como 3D, la decisión de arte (modelos o sprites) puede esperar, siempre que la cámara no sea rotable.
 
 ---
 
@@ -250,13 +252,13 @@ Conclusión: la decisión de cámara (2D o 3D) se puede tomar **ahora**, y la de
 
 | Opción | a) Altura | b) Pase | c) Chilena | d) Esfuerzo (5 = poco) | Promedio a–c |
 |---|---|---|---|---|---|
-| A. 2D lateral | 5 | 2 | 4 | 4 | 3,7 |
-| B. 2.5D lateral | 5 | 2 | 5 | 4 | **4,0** |
-| C. 3D diagonal | 4* | 4 | 3 | 3 | 3,7 |
+| A. 2D lateral (referencia) | 5 | 2 | 4 | 4 | 3,7 |
+| B. Lateral 3D | 5 | 2 | 5 | 4 | **4,0** |
+| C. Diagonal 3D | 4* | 4 | 3 | 3 | 3,7 |
 
 \* Con sol vertical y cuadrícula en el piso. Sin ellas, 2.
 
-**⚠️ Contradicción de la regla de decisión:** aplicando la regla del GDD tal cual (mejor promedio a–c sin ser peor que 3 en d), **gana B**. Pero B tiene el mismo problema que hizo descartar A: no permite ángulos. La regla no tiene una pregunta sobre eso. Propuesta: agregar una **pregunta 5: "¿Permite jugadas en ángulo y usar el ancho de la cancha?"** como filtro (si es "no", la opción queda fuera). Con ese filtro, A y B quedan fuera y **gana C**.
+**⚠️ Contradicción de la regla de decisión:** aplicando la regla del GDD tal cual (mejor promedio a–c sin ser peor que 3 en d), **gana B**. Pero B tiene el mismo problema que hizo descartar A: no permite ángulos. Por eso el GDD agrega la **pregunta 5: "¿Permite jugadas en ángulo y usar el ancho de la cancha?"** como filtro (si es "no", la opción queda fuera). Con ese filtro, B queda fuera y **gana C**.
 
 **Recomendación: C, híbrida y por etapas.**
 1. **Greybox:** cámara C **fija** (rig con `Pivot` en −38/−25, FOV 40, brazo 18), sol vertical, cuadrícula en el piso, muros cercanos escondidos. Cero código de cámara.

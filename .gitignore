@@ -1,16 +1,32 @@
-# Godot 4+ specific ignores
+# ---- Godot 4 ----
+# Caché del editor: se regenera sola. NUNCA se sube.
 .godot/
+android/
 .nomedia
 
-# Godot-specific ignores
-.import/
-export.cfg
+# Credenciales de exportación: NUNCA se suben (pueden tener claves)
 export_credentials.cfg
+export.cfg
 
-# Imported translations (automatically generated from CSV files)
+# Traducciones generadas automáticamente
 *.translation
 
-# Mono-specific ignores
+# Mono / C# (por si acaso)
 .mono/
 data_*/
 mono_crash.*.json
+
+# Exportaciones del juego (los builds no se suben)
+builds/
+exports/
+
+# Respaldos
+*.bak
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IMPORTANTE: NO ignorar *.import ni *.uid
+# Godot los necesita para que las escenas abran bien en otro computador.
