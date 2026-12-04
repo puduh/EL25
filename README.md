@@ -21,11 +21,12 @@ Juego **3D** de fútbol callejero chileno ("el 25"): dominar la pelota en el air
 | `GUIA_GITHUB_EQUIPO.md` | Git paso a paso, Git LFS, tablero de tareas y notificaciones | Todos, una vez al empezar | `docs/` |
 | `GUIA_KURT_CLAUDE.md` | Cómo trabajar con tu Claude en el repo (decisiones y hábitos) | Kurt. También sirve a Daniel | `docs/` |
 | `PARA_EL_CLAUDE_DE_KURT.md` | Instrucciones para pegarle al Claude de Kurt: le explica todo y lo guía en la mudanza | El Claude de Kurt | `docs/` |
+| `PARA_EL_GPT_DE_DANIEL.md` | Instrucciones para el asistente de IA de Daniel (ChatGPT u otro): contexto, reglas y cómo orientarlo | El GPT de Daniel | `docs/` |
 | `ANALISIS_CAMARA.md` | Análisis técnico y valores para probar cámaras en el greybox | Quien arme la cámara | `docs/` |
 | `MECANICAS.md` y `CLAUDE.md` de versión | Registro de mecánicas y notas del estado de la escena de cada versión | Quien trabaja en esa versión | Dentro de cada `<versión>/EL25/` |
 | `.github/pull_request_template.md` | Checklist de revisión que aparece solo en cada Pull Request | Quien sube y quien revisa | `.github/` |
 
-**Orden de lectura recomendado:** README → GDD → Arquitectura → Guía GitHub → (Kurt: Guía Kurt) → Análisis de cámara cuando toque.
+**Orden de lectura recomendado:** README → GDD → Arquitectura → Guía GitHub → (Kurt: Guía Kurt; Daniel: le pasa a su GPT `PARA_EL_GPT_DE_DANIEL.md`) → Análisis de cámara cuando toque.
 
 **Fuente de verdad:** el repo. Los documentos cambian **primero en el repo** (`docs/`) y después se copian a Notion para leerlos cómodo (página EL25). **Los avances se postean en Notion.** El proyecto de Claude.ai "8vo wekkos" es el borrador de trabajo de Pudú.
 
