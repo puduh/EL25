@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://c5jw0ve5rhl5y" path="res://pj.gd" id="2_8vkxt"]
 [ext_resource type="Material" uid="uid://t81vjh1wun86" path="res://material/colores.tres" id="2_njfo5"]
 [ext_resource type="Material" uid="uid://bgwnhekaeh8pn" path="res://material/coloress.tres" id="4_p2nue"]
-[ext_resource type="Material" uid="uid://72583fmdjxgg" path="res://material/acoloress.tres" id="5_n6iuq"]
+[ext_resource type="PackedScene" uid="uid://dov6ar6e21xrr" path="res://escenas/pruebas/pelota/pelota.tscn" id="5_p2nue"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8vkxt"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -17,32 +17,25 @@ sky_material = SubResource("ProceduralSkyMaterial_8vkxt")
 background_mode = 2
 sky = SubResource("Sky_njfo5")
 
-[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_8vkxt"]
-data = PackedVector3Array(-15, 0.25, 15, 15, 0.25, 15, -15, -0.25, 15, 15, 0.25, 15, 15, -0.25, 15, -15, -0.25, 15, 15, 0.25, -15, -15, 0.25, -15, 15, -0.25, -15, -15, 0.25, -15, -15, -0.25, -15, 15, -0.25, -15, 15, 0.25, 15, 15, 0.25, -15, 15, -0.25, 15, 15, 0.25, -15, 15, -0.25, -15, 15, -0.25, 15, -15, 0.25, -15, -15, 0.25, 15, -15, -0.25, -15, -15, 0.25, 15, -15, -0.25, 15, -15, -0.25, -15, 15, 0.25, 15, -15, 0.25, 15, 15, 0.25, -15, -15, 0.25, 15, -15, 0.25, -15, 15, 0.25, -15, -15, -0.25, 15, 15, -0.25, 15, -15, -0.25, -15, 15, -0.25, 15, 15, -0.25, -15, -15, -0.25, -15)
+[sub_resource type="BoxShape3D" id="BoxShape3D_piso"]
+size = Vector3(30, 0.5, 30)
 
 [sub_resource type="BoxMesh" id="BoxMesh_xgukc"]
 size = Vector3(30, 10, 1)
 
-[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_njfo5"]
-data = PackedVector3Array(-15, 5, 0.5, 15, 5, 0.5, -15, -5, 0.5, 15, 5, 0.5, 15, -5, 0.5, -15, -5, 0.5, 15, 5, -0.5, -15, 5, -0.5, 15, -5, -0.5, -15, 5, -0.5, -15, -5, -0.5, 15, -5, -0.5, 15, 5, 0.5, 15, 5, -0.5, 15, -5, 0.5, 15, 5, -0.5, 15, -5, -0.5, 15, -5, 0.5, -15, 5, -0.5, -15, 5, 0.5, -15, -5, -0.5, -15, 5, 0.5, -15, -5, 0.5, -15, -5, -0.5, 15, 5, 0.5, -15, 5, 0.5, 15, 5, -0.5, -15, 5, 0.5, -15, 5, -0.5, 15, 5, -0.5, -15, -5, 0.5, 15, -5, 0.5, -15, -5, -0.5, 15, -5, 0.5, 15, -5, -0.5, -15, -5, -0.5)
+[sub_resource type="BoxShape3D" id="BoxShape3D_arco"]
+size = Vector3(30, 10, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_kxqy3"]
 size = Vector3(1, 10.029785, 30)
 
-[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_njfo5"]
-points = PackedVector3Array(-0.5, -5.0148926, -15, 0.5, -5.0148926, -15, -0.5, -5.0148926, 14.999998, -0.5, 5.0148926, -15, 0.5, 5.0148926, -15, 0.5, -5.0148926, 14.999998, -0.5, 5.0148926, 14.999998, 0.5, 5.0148926, 14.999998)
+[sub_resource type="BoxShape3D" id="BoxShape3D_pared"]
+size = Vector3(1, 10.029785, 30)
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_xgukc"]
 
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_qp674"]
 points = PackedVector3Array(-0.5, -1, 0, -0.49765074, -1, -0.049040705, -0.49765074, -1, 0.048942864, -0.5, 1, 0, -0.4904072, -1, -0.097592026, -0.49765074, 1, -0.049040705, -0.4904072, -1, 0.097494125, -0.49765074, 1, 0.048942864, -0.47856304, -1, -0.14516446, -0.4904072, 1, -0.097592026, -0.47856304, -1, 0.14506656, -0.4904072, 1, 0.097494125, -0.46202037, -1, -0.1913665, -0.47856304, 1, -0.14516446, -0.46202037, -1, 0.19126862, -0.47856304, 1, 0.14506656, -0.44097495, -1, -0.23570868, -0.46202037, 1, -0.1913665, -0.44097495, -1, 0.23561078, -0.46202037, 1, 0.19126862, -0.41581833, -1, -0.27779955, -0.44097495, 1, -0.23570868, -0.41581833, -1, 0.27770162, -0.44097495, 1, 0.23561078, -0.38655052, -1, -0.31724745, -0.41581833, 1, -0.27779955, -0.38655052, -1, 0.31714958, -0.41581833, 1, 0.27770162, -0.35356304, -1, -0.35356304, -0.38655052, 1, -0.31724745, -0.35356304, -1, 0.35346514, -0.38655052, 1, 0.31714958, -0.31724745, -1, -0.38655052, -0.35356304, 1, -0.35356304, -0.31724745, -1, 0.38645262, -0.35356304, 1, 0.35346514, -0.27779955, -1, -0.41581833, -0.31724745, 1, -0.38655052, -0.27779955, -1, 0.41572046, -0.31724745, 1, 0.38645262, -0.23570868, -1, -0.44097495, -0.27779955, 1, -0.41581833, -0.23570868, -1, 0.44087708, -0.27779955, 1, 0.41572046, -0.1913665, -1, -0.46202037, -0.23570868, 1, -0.44097495, -0.1913665, -1, 0.46192247, -0.23570868, 1, 0.44087708, -0.14516446, -1, -0.47856304, -0.1913665, 1, -0.46202037, -0.14516446, -1, 0.47846514, -0.1913665, 1, 0.46192247, -0.097592026, -1, -0.4904072, -0.14516446, 1, -0.47856304, -0.097592026, -1, 0.4903093, -0.14516446, 1, 0.47846514, -0.049040705, -1, -0.49765074, -0.097592026, 1, -0.4904072, -0.049040705, -1, 0.49755287, -0.097592026, 1, 0.4903093, 0, -1, -0.5, -0.049040705, 1, -0.49765074, 0, -1, 0.5, -0.049040705, 1, 0.49755287, 0.048942864, -1, -0.49765074, 0, 1, -0.5, 0.048942864, -1, 0.49755287, 0, 1, 0.5, 0.097494125, -1, -0.4904072, 0.048942864, 1, -0.49765074, 0.097494125, -1, 0.4903093, 0.048942864, 1, 0.49755287, 0.14506656, -1, -0.47856304, 0.097494125, 1, -0.4904072, 0.14506656, -1, 0.47846514, 0.097494125, 1, 0.4903093, 0.19126862, -1, -0.46202037, 0.14506656, 1, -0.47856304, 0.19126862, -1, 0.46192247, 0.14506656, 1, 0.47846514, 0.23561078, -1, -0.44097495, 0.19126862, 1, -0.46202037, 0.23561078, -1, 0.44087708, 0.19126862, 1, 0.46192247, 0.27770162, -1, -0.41581833, 0.23561078, 1, -0.44097495, 0.27770162, -1, 0.41572046, 0.23561078, 1, 0.44087708, 0.31714958, -1, -0.38655052, 0.27770162, 1, -0.41581833, 0.31714958, -1, 0.38645262, 0.27770162, 1, 0.41572046, 0.35346514, -1, -0.35356304, 0.31714958, 1, -0.38655052, 0.35346514, -1, 0.35346514, 0.31714958, 1, 0.38645262, 0.38645262, -1, -0.31724745, 0.35346514, 1, -0.35356304, 0.38645262, -1, 0.31714958, 0.35346514, 1, 0.35346514, 0.41572046, -1, -0.27779955, 0.38645262, 1, -0.31724745, 0.41572046, -1, 0.27770162, 0.38645262, 1, 0.31714958, 0.44087708, -1, -0.23570868, 0.41572046, 1, -0.27779955, 0.44087708, -1, 0.23561078, 0.41572046, 1, 0.27770162, 0.46192247, -1, -0.1913665, 0.44087708, 1, -0.23570868, 0.46192247, -1, 0.19126862, 0.44087708, 1, 0.23561078, 0.47846514, -1, -0.14516446, 0.46192247, 1, -0.1913665, 0.47846514, -1, 0.14506656, 0.46192247, 1, 0.19126862, 0.4903093, -1, -0.097592026, 0.47846514, 1, -0.14516446, 0.4903093, -1, 0.097494125, 0.47846514, 1, 0.14506656, 0.49755287, -1, -0.049040705, 0.4903093, 1, -0.097592026, 0.49755287, -1, 0.048942864, 0.4903093, 1, 0.097494125, 0.5, -1, 0, 0.49755287, 1, -0.049040705, 0.49755287, 1, 0.048942864, 0.5, 1, 0)
-
-[sub_resource type="SphereMesh" id="SphereMesh_kxqy3"]
-radius = 0.3
-height = 0.6
-
-[sub_resource type="SphereShape3D" id="SphereShape3D_pelota"]
-radius = 0.3
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_amarillo"]
 albedo_color = Color(0.95, 0.82, 0.1, 1)
@@ -73,7 +66,7 @@ collision_mask = 5
 mesh = ExtResource("1_oll11")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="piso" unique_id=2112710482]
-shape = SubResource("ConcavePolygonShape3D_8vkxt")
+shape = SubResource("BoxShape3D_piso")
 
 [node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=769313489]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.4434576, -15.277496)
@@ -85,7 +78,7 @@ cast_shadow = 0
 mesh = SubResource("BoxMesh_xgukc")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=722204754]
-shape = SubResource("ConcavePolygonShape3D_njfo5")
+shape = SubResource("BoxShape3D_arco")
 
 [node name="StaticBody3D2" type="StaticBody3D" parent="." unique_id=206977425]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.005246, 5.3006334, 0.058366776)
@@ -96,7 +89,7 @@ material_override = ExtResource("2_njfo5")
 mesh = SubResource("BoxMesh_kxqy3")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D2" unique_id=1270059191]
-shape = SubResource("ConvexPolygonShape3D_njfo5")
+shape = SubResource("BoxShape3D_pared")
 
 [node name="pj" type="CharacterBody3D" parent="." unique_id=1498326525]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.532651, 0)
@@ -113,8 +106,8 @@ mesh = SubResource("CylinderMesh_xgukc")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="pj" unique_id=1035614206]
 shape = SubResource("ConvexPolygonShape3D_qp674")
 
-[node name="pj2" type="RigidBody3D" parent="." unique_id=1218966482]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3751187, 1.532651, -6.7271075)
+[node name="pj2" type="CharacterBody3D" parent="." unique_id=1218966482]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3751187, 1.25, -6.7271075)
 
 [node name="mono2" type="MeshInstance3D" parent="pj2" unique_id=441679234]
 layers = 4
@@ -124,8 +117,8 @@ mesh = SubResource("CylinderMesh_xgukc")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="pj2" unique_id=1833494720]
 shape = SubResource("ConvexPolygonShape3D_qp674")
 
-[node name="arquero" type="RigidBody3D" parent="." unique_id=1592218960]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.490623, 1.532651, -11.32574)
+[node name="arquero" type="CharacterBody3D" parent="." unique_id=1592218960]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.490623, 1.25, -11.32574)
 
 [node name="mono3" type="MeshInstance3D" parent="arquero" unique_id=1462959382]
 layers = 4
@@ -135,15 +128,8 @@ mesh = SubResource("CylinderMesh_xgukc")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="arquero" unique_id=737952565]
 shape = SubResource("ConvexPolygonShape3D_qp674")
 
-[node name="pelota" type="RigidBody3D" parent="." unique_id=352901644]
+[node name="pelota" type="RigidBody3D" parent="." unique_id=352901644 instance=ExtResource("5_p2nue")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25880384, 7.9711246, -3.881382)
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="pelota" unique_id=1921529186]
-material_override = ExtResource("5_n6iuq")
-mesh = SubResource("SphereMesh_kxqy3")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="pelota" unique_id=136580093]
-shape = SubResource("SphereShape3D_pelota")
 
 [node name="paredlateral" type="StaticBody3D" parent="." unique_id=1406221837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 4.75, 0)

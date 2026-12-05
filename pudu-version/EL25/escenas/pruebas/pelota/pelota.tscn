@@ -1,0 +1,19 @@
+[gd_scene format=3 uid="uid://dov6ar6e21xrr"]
+
+[ext_resource type="Material" uid="uid://72583fmdjxgg" path="res://material/acoloress.tres" id="1_f27r7"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_kxqy3"]
+radius = 0.3
+height = 0.6
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_pelota"]
+radius = 0.3
+
+[node name="pelota" type="RigidBody3D" unique_id=352901644]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1921529186]
+material_override = ExtResource("1_f27r7")
+mesh = SubResource("SphereMesh_kxqy3")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=136580093]
+shape = SubResource("SphereShape3D_pelota")
