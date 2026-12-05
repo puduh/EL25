@@ -15,8 +15,8 @@ Es un **greybox de prueba de cámaras** (prototipo). Todavía no sigue la estruc
     - **Arco = muro de z = −15** (nodo `StaticBody3D`). Los jugadores atacan hacia −Z.
     - **Pared = muro de x = −15** (nodo `StaticBody3D2`).
     - ⚠️ Los nombres de las mallas estaban cruzados: la del arco se llamaba `muro` y la de la pared `arco`. Si todavía tienen esos nombres, guíate por la posición, no por el nombre.
-  - Los bordes x = +15 y z = +15 están abiertos. Se cerrarán con paredes invisibles cuando se elija la cámara.
-  - Jugador `pj`, `pj2` (bloque), `pj3` (arquero), `pelota`.
+  - Los bordes x = +15 y z = +15 están cerrados con **paredes invisibles** (solo colisión, sin malla): `paredlateral` (x = +15.5, 1 × 10 × 32 m) y `paredfondo` (z = +15.5, 32 × 10 × 1 m).
+  - Jugador `pj` (verde), `pj2` (bloque, amarillo), `arquero` (azul), `pelota` (roja, **0,6 m de diámetro**, colisión esférica de radio 0,3). Los colores de `pj2` y `arquero` son materiales internos de la escena.
   - Los números de cámara de `docs/ANALISIS_CAMARA.md` asumen otra cancha (20 × 10, arco en x = +10). **No se copian tal cual.**
   - Tres cámaras; se elige cuál se usa con la casilla **Current** (solo una marcada):
     - **cámara 1A** (antes `pj/Camera3D`): pegada al jugador.
