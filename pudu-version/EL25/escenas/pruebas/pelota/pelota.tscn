@@ -1,6 +1,11 @@
 [gd_scene format=3 uid="uid://dov6ar6e21xrr"]
 
 [ext_resource type="Material" uid="uid://72583fmdjxgg" path="res://material/acoloress.tres" id="1_f27r7"]
+[ext_resource type="Script" uid="uid://bt4k3nx68m8e0" path="res://escenas/pruebas/pelota/pelota.gd" id="2_script"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_pelota"]
+friction = 0.5
+bounce = 0.6
 
 [sub_resource type="SphereMesh" id="SphereMesh_kxqy3"]
 radius = 0.3
@@ -10,6 +15,15 @@ height = 0.6
 radius = 0.3
 
 [node name="pelota" type="RigidBody3D" unique_id=352901644]
+collision_layer = 4
+collision_mask = 9
+mass = 0.45
+script = ExtResource("2_script")
+physics_material_override = SubResource("PhysicsMaterial_pelota")
+linear_damp_mode = 1
+linear_damp = 0.1
+angular_damp_mode = 1
+angular_damp = 0.3
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1921529186]
 material_override = ExtResource("1_f27r7")

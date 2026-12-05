@@ -1,10 +1,12 @@
 [gd_scene format=3 uid="uid://kcobebkvq48o"]
 
 [ext_resource type="BoxMesh" uid="uid://cswmcfx2aueie" path="res://piso.tres" id="1_oll11"]
-[ext_resource type="Script" uid="uid://c5jw0ve5rhl5y" path="res://pj.gd" id="2_8vkxt"]
 [ext_resource type="Material" uid="uid://t81vjh1wun86" path="res://material/colores.tres" id="2_njfo5"]
-[ext_resource type="Material" uid="uid://bgwnhekaeh8pn" path="res://material/coloress.tres" id="4_p2nue"]
 [ext_resource type="PackedScene" uid="uid://dov6ar6e21xrr" path="res://escenas/pruebas/pelota/pelota.tscn" id="5_p2nue"]
+[ext_resource type="PackedScene" uid="uid://bn6cyuegrmpue" path="res://escenas/pruebas/pj/pj.tscn" id="6_pj"]
+[ext_resource type="PackedScene" uid="uid://rcpn44rovrvc" path="res://escenas/pruebas/arquero/arquero.tscn" id="7_arquero"]
+[ext_resource type="PackedScene" uid="uid://dclddg7yspc6w" path="res://escenas/pruebas/arco/arco.tscn" id="8_arco"]
+[ext_resource type="Script" uid="uid://krrknjgjd2y2" path="res://escenas/pruebas/partida/partida_prueba.gd" id="9_partida"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8vkxt"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -40,9 +42,6 @@ points = PackedVector3Array(-0.5, -1, 0, -0.49765074, -1, -0.049040705, -0.49765
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_amarillo"]
 albedo_color = Color(0.95, 0.82, 0.1, 1)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_azul"]
-albedo_color = Color(0.12, 0.35, 0.9, 1)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_paredlateral"]
 size = Vector3(1, 10, 32)
 
@@ -50,6 +49,7 @@ size = Vector3(1, 10, 32)
 size = Vector3(32, 10, 1)
 
 [node name="Node3D" type="Node3D" unique_id=759757986]
+script = ExtResource("9_partida")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=364996304]
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
@@ -59,7 +59,7 @@ shadow_enabled = true
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1643356537]
 environment = SubResource("Environment_qp674")
 
-[node name="piso" type="StaticBody3D" parent="." unique_id=1999127909]
+[node name="piso" type="StaticBody3D" parent="." groups=["piso"] unique_id=1999127909]
 collision_mask = 5
 
 [node name="mesh_piso" type="MeshInstance3D" parent="piso" unique_id=557096842]
@@ -91,22 +91,14 @@ mesh = SubResource("BoxMesh_kxqy3")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D2" unique_id=1270059191]
 shape = SubResource("BoxShape3D_pared")
 
-[node name="pj" type="CharacterBody3D" parent="." unique_id=1498326525]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.532651, 0)
-script = ExtResource("2_8vkxt")
+[node name="pj" parent="." unique_id=1498326525 instance=ExtResource("6_pj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
 
 [node name="Camara1a" type="Camera3D" parent="pj" unique_id=1756044302]
 transform = Transform3D(0.9996568, 0.0019207062, -0.026127446, 0, 0.99730885, 0.07331513, 0.02619795, -0.073289976, 0.99696654, 0.033294052, 1.243851, -0.4926052)
 
-[node name="mono" type="MeshInstance3D" parent="pj" unique_id=2025282272]
-layers = 4
-material_override = ExtResource("4_p2nue")
-mesh = SubResource("CylinderMesh_xgukc")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="pj" unique_id=1035614206]
-shape = SubResource("ConvexPolygonShape3D_qp674")
-
-[node name="pj2" type="CharacterBody3D" parent="." unique_id=1218966482]
+[node name="pj2" type="CharacterBody3D" parent="." groups=["bloque"] unique_id=1218966482]
+collision_layer = 8
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.3751187, 1.25, -6.7271075)
 
 [node name="mono2" type="MeshInstance3D" parent="pj2" unique_id=441679234]
@@ -117,19 +109,14 @@ mesh = SubResource("CylinderMesh_xgukc")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="pj2" unique_id=1833494720]
 shape = SubResource("ConvexPolygonShape3D_qp674")
 
-[node name="arquero" type="CharacterBody3D" parent="." unique_id=1592218960]
+[node name="arquero" parent="." unique_id=1592218960 instance=ExtResource("7_arquero")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.490623, 1.25, -11.32574)
 
-[node name="mono3" type="MeshInstance3D" parent="arquero" unique_id=1462959382]
-layers = 4
-material_override = SubResource("StandardMaterial3D_azul")
-mesh = SubResource("CylinderMesh_xgukc")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="arquero" unique_id=737952565]
-shape = SubResource("ConvexPolygonShape3D_qp674")
-
-[node name="pelota" type="RigidBody3D" parent="." unique_id=352901644 instance=ExtResource("5_p2nue")]
+[node name="pelota" parent="." unique_id=352901644 instance=ExtResource("5_p2nue")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25880384, 7.9711246, -3.881382)
+
+[node name="Arco" parent="." unique_id=1406221841 instance=ExtResource("8_arco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.25, -14.7775)
 
 [node name="paredlateral" type="StaticBody3D" parent="." unique_id=1406221837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 4.75, 0)
@@ -166,3 +153,16 @@ transform = Transform3D(0.9304176, -0.22564068, 0.28880692, 0, 0.7880108, 0.6156
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 2.955, 20)
 fov = 61.0
 size = 13.38
+
+[node name="PanelDebug" type="CanvasLayer" parent="." unique_id=1406221842]
+
+[node name="Texto" type="Label" parent="PanelDebug" unique_id=1406221843]
+offset_left = 12.0
+offset_top = 10.0
+offset_right = 700.0
+offset_bottom = 120.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 18
+text = "Panel de prueba"

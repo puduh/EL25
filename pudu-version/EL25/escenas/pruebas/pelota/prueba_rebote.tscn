@@ -1,0 +1,61 @@
+[gd_scene format=3 uid="uid://bf5jojal5vnef"]
+
+[ext_resource type="PhysicsMaterial" uid="uid://welo0hgto6n5" path="res://escenas/pruebas/pelota/cemento.tres" id="1_cemento"]
+[ext_resource type="PackedScene" uid="uid://dov6ar6e21xrr" path="res://escenas/pruebas/pelota/pelota.tscn" id="2_pelota"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_cielo"]
+
+[sub_resource type="Sky" id="Sky_cielo"]
+sky_material = SubResource("ProceduralSkyMaterial_cielo")
+
+[sub_resource type="Environment" id="Environment_cielo"]
+background_mode = 2
+sky = SubResource("Sky_cielo")
+
+[sub_resource type="BoxMesh" id="BoxMesh_piso"]
+size = Vector3(20, 0.5, 20)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cemento"]
+albedo_color = Color(0.62, 0.62, 0.6, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_piso"]
+size = Vector3(20, 0.5, 20)
+
+[sub_resource type="BoxMesh" id="BoxMesh_regla"]
+size = Vector3(0.05, 2, 0.05)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_regla"]
+albedo_color = Color(0.1, 0.1, 0.1, 1)
+
+[node name="PruebaRebote" type="Node3D"]
+
+[node name="Luz" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.8660254, -0.25, 0.43301266, 0, 0.8660254, 0.5, -0.5, -0.43301266, 0.75, 0, 6, 0)
+shadow_enabled = true
+
+[node name="Ambiente" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_cielo")
+
+[node name="PisoCemento" type="StaticBody3D" parent="." groups=["piso"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
+physics_material_override = ExtResource("1_cemento")
+
+[node name="Malla" type="MeshInstance3D" parent="PisoCemento"]
+mesh = SubResource("BoxMesh_piso")
+surface_material_override/0 = SubResource("StandardMaterial3D_cemento")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="PisoCemento"]
+shape = SubResource("BoxShape3D_piso")
+
+[node name="Regla2m" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, 1, 0)
+mesh = SubResource("BoxMesh_regla")
+surface_material_override/0 = SubResource("StandardMaterial3D_regla")
+
+[node name="pelota" parent="." instance=ExtResource("2_pelota")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0)
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 6)
+current = true
+fov = 50.0

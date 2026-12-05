@@ -1,0 +1,5 @@
+[gd_resource type="PhysicsMaterial" format=3 uid="uid://welo0hgto6n5"]
+
+[resource]
+friction = 0.6
+bounce = 0.25

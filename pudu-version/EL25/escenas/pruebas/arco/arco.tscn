@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://dclddg7yspc6w"]
+
+[ext_resource type="Script" uid="uid://davq7rvxd2x82" path="res://escenas/pruebas/arco/arco.gd" id="1_arco"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_gol"]
+size = Vector3(3, 2, 0.6)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fuera"]
+size = Vector3(40, 12, 0.6)
+
+[sub_resource type="BoxMesh" id="BoxMesh_palo"]
+size = Vector3(1, 1, 1)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_palo"]
+albedo_color = Color(0.95, 0.95, 0.95, 1)
+
+[node name="Arco" type="Node3D"]
+script = ExtResource("1_arco")
+
+[node name="AreaGol" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="AreaGol"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0.3)
+shape = SubResource("BoxShape3D_gol")
+
+[node name="AreaFuera" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="AreaFuera"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0.3)
+shape = SubResource("BoxShape3D_fuera")
+
+[node name="Palos" type="Node3D" parent="."]
+
+[node name="PaloIzquierdo" type="MeshInstance3D" parent="Palos"]
+mesh = SubResource("BoxMesh_palo")
+surface_material_override/0 = SubResource("StandardMaterial3D_palo")
+
+[node name="PaloDerecho" type="MeshInstance3D" parent="Palos"]
+mesh = SubResource("BoxMesh_palo")
+surface_material_override/0 = SubResource("StandardMaterial3D_palo")
+
+[node name="Travesano" type="MeshInstance3D" parent="Palos"]
+mesh = SubResource("BoxMesh_palo")
+surface_material_override/0 = SubResource("StandardMaterial3D_palo")
