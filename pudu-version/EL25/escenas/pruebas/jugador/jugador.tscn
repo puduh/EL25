@@ -11,6 +11,7 @@
 [ext_resource type="Script" uid="uid://dk4qo1cw7jn5j" path="res://escenas/pruebas/jugador/modelo/modelo_persona.gd" id="9_modelo"]
 [ext_resource type="Script" uid="uid://dixqsa6p358fx" path="res://escenas/pruebas/jugador/zona_atajada.gd" id="10_atajada"]
 [ext_resource type="Script" uid="uid://cki310s5uktmp" path="res://escenas/pruebas/feedback/anillo_carga.gd" id="11_anillo"]
+[ext_resource type="Script" uid="uid://5dtj3ml248ue" path="res://escenas/pruebas/feedback/destello_toque.gd" id="12_destello"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cuerpo"]
 top_radius = 0.2
@@ -114,6 +115,10 @@ script = ExtResource("6_remate")
 
 [node name="Feedback" type="Node3D" parent="." unique_id=1892919377 node_paths=PackedStringArray("jugador")]
 script = ExtResource("7_feedback")
+jugador = NodePath("..")
+
+[node name="Destello" type="Node3D" parent="." node_paths=PackedStringArray("jugador")]
+script = ExtResource("12_destello")
 jugador = NodePath("..")
 
 [node name="ZonaAtajada" type="Area3D" parent="." node_paths=PackedStringArray("jugador")]
