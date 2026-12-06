@@ -1,15 +1,22 @@
 # jugador.gd — Cuerpo del jugador: camina, salta, gira y lleva Pies y CuerpoFisico (empujan la pelota).
 # Los botones los lee Control; los golpes viven en Golpes (uno por script) y se piden con intentar_golpe().
 # Las zonas de toque las calcula Cuerpo/Zonas. Persona de 1,70 m: el centro está a 0,85 m de los pies.
+# DE ARQUERO (es_arquero): camina y salta mirando siempre a la cancha (+Z), no golpea y ataja con ZonaAtajada.
 extends CharacterBody3D
 
 ## El jugador le pegó a la pelota con este golpe ("dominar", "pase", "remate").
 signal golpeo(golpe: String)
 ## Se apretó un golpe pero la pelota no estaba en la zona de toque.
 signal sin_alcance(golpe: String)
+## De arquero, atajó la pelota con la cara (ZonaAtajada).
+signal atajada(pelota: Node3D)
 
 ## Nombre que aparece en pantalla en las faltas (por ejemplo "PLAYER 1 AL ARCO").
 @export var nombre_jugador: String = "PLAYER 1"
+
+@export_group("Rol")
+## Empieza de arquero. Durante el juego lo cambia el árbitro con poner_de_arquero() (el que hace falta va al arco).
+@export var es_arquero: bool = false
 
 @export_group("Movimiento")
 ## Rapidez al caminar (m/s).
@@ -48,6 +55,29 @@ func _ready() -> void:
 		_desfases.append(parte.position)
 		parte.top_level = true
 		parte.global_position = global_position + parte.position
+	$ZonaAtajada.atajada.connect(func(pelota): atajada.emit(pelota))
+	poner_de_arquero(es_arquero)
+
+
+## Cambia el rol: arquero (ataja, mira a la cancha, no golpea) o jugador.
+func poner_de_arquero(arquero: bool) -> void:
+	es_arquero = arquero
+	$ZonaAtajada.activa = arquero
+	if arquero:
+		add_to_group("arquero")
+		mirar_hacia(Vector3.BACK)
+	else:
+		remove_from_group("arquero")
+		mirar_hacia(Vector3.FORWARD)
+
+
+## Lo deja quieto en un lugar (al reiniciar el nivel), con sus partes físicas.
+func colocar(lugar: Vector3) -> void:
+	global_position = lugar
+	velocity = Vector3.ZERO
+	_pedir_salto = false
+	for i in _partes_fisicas.size():
+		_partes_fisicas[i].global_position = lugar + _desfases[i]
 
 
 func _physics_process(delta: float) -> void:
@@ -63,7 +93,8 @@ func _physics_process(delta: float) -> void:
 		if direccion_deseada.length() > 0.01:
 			velocity.x = direccion_deseada.x * velocidad
 			velocity.z = direccion_deseada.z * velocidad
-			mirar_hacia(direccion_deseada)
+			if not es_arquero:  # el arquero siempre mira a la cancha
+				mirar_hacia(direccion_deseada)
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, velocidad)
 			velocity.z = move_toward(velocity.z, 0.0, velocidad)
@@ -72,7 +103,8 @@ func _physics_process(delta: float) -> void:
 		var objetivo := direccion_deseada * velocidad * control_en_el_aire
 		velocity.x = move_toward(velocity.x, objetivo.x, velocidad * delta * 4.0)
 		velocity.z = move_toward(velocity.z, objetivo.z, velocidad * delta * 4.0)
-		mirar_hacia(direccion_deseada)
+		if not es_arquero:
+			mirar_hacia(direccion_deseada)
 	move_and_slide()
 	for i in _partes_fisicas.size():
 		_partes_fisicas[i].global_position = global_position + _desfases[i]
@@ -86,6 +118,9 @@ func saltar() -> void:
 ## Intenta un golpe por su nombre de nodo dentro de Golpes ("Dominar", "Pase", "Remate").
 ## Si sale, avisa golpeo; si la pelota no está al alcance, avisa sin_alcance.
 func intentar_golpe(nombre: String, carga: float = 0.0) -> void:
+	if es_arquero:
+		sin_alcance.emit(nombre.to_lower() + " (el arquero no golpea)")
+		return
 	var golpe := _golpes.get_node_or_null(nombre)
 	if golpe == null:
 		push_warning("jugador.gd: no hay un golpe llamado '%s' dentro de Golpes." % nombre)

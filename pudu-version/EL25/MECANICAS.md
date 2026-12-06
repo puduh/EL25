@@ -12,13 +12,16 @@
 | Dominar (también levanta del piso; cargable: mantener K) (prueba) | escenas/pruebas/jugador/jugador.tscn (Golpes/Dominar) | golpes/golpe_dominar.gd | `intentar()` | 🔧 | Pudú |
 | Pase con punto dulce; pie, rodilla, taco o cabeza (prueba) | jugador.tscn (Golpes/Pase) | golpes/golpe_pase.gd + golpe_dirigido.gd | `intentar()` en GolpeDirigido | 🔧 | Pudú |
 | Remate con punto dulce; pie, rodilla, taco, cabezazo o volea (prueba) | jugador.tscn (Golpes/Remate) | golpes/golpe_remate.gd + golpe_dirigido.gd | `intentar()` en GolpeDirigido | 🔧 | Pudú |
-| Control teclado / mando | jugador.tscn (Control) | control_teclado_mando.gd | `prefijo`, `mover_segun_camara` | 🔧 | Pudú |
-| Contador de dominadas (feedback) | jugador.tscn (Feedback) | escenas/pruebas/feedback/feedback_dominadas.gd | escucha `golpeo` y `toco_piso` | 🔧 | Pudú |
+| Control teclado / mando (P1 `p1_`, P2 `p2_`, P3 `p3_`) | jugador.tscn (Control) | control_teclado_mando.gd | `prefijo`, `mover_segun_camara`; salta las acciones que no existen | 🔧 | Pudú |
+| Contador de dominadas y último golpe (arriba a la izquierda) | jugador.tscn (Feedback) | escenas/pruebas/feedback/feedback_dominadas.gd | escucha `golpeo` y `toco_piso` | 🔧 | Pudú |
 | Zonas de toque: pies, taco, rodilla, pecho (solo recibe), frente (cabeza), cabeza (encima), volea | jugador.tscn (Cuerpo/Zonas) | zonas_toque.gd | `zona_de()`, `mostrar_zonas` | 🔧 | Pudú |
 | G2 pase | entities/player/player.tscn (KickHitbox) | player.gd | `apply_kick()` en Ball | ⏳ | |
 | G3 tiro | entities/player/player.tscn (KickHitbox) | player.gd | `apply_kick()` en Ball | ⏳ | |
 | Registro de eventos | entities/ball/ball.tscn | ball.gd | señal `ball_event` | ⏳ | |
 | Pies y cuerpo que empujan la pelota; taco; pecho amortigua (prueba) | jugador.tscn (Pies, CuerpoFisico) | jugador.gd + pelota.gd | grupo `"partes_jugador"`, capas 5 y 6; `tipo_de_toque()`; `golpeada(por, "taco"/"pies"/"pecho"/"cuerpo")` | 🔧 | Pudú |
-| Faltas de prueba: doble toque, fuera, directo al arquero | Testing3d.tscn | partida_prueba.gd | aviso "PLAYER 1 AL ARCO", `reiniciar_en_falta`, aviso "¡TACO!" | 🔧 | Pudú |
+| Faltas de prueba: doble toque, fuera, directo al arquero → reinicia el nivel y el culpable va al arco (el marcador sigue) | Testing3d.tscn | partida_prueba.gd | aviso "[nombre] AL ARCO" + la razón, `reiniciar_en_falta`, `_reiniciar_nivel()` | 🔧 | Pudú |
+| Rol de arquero (cualquier jugador): mira a la cancha, no golpea, ataja con la cara | jugador.tscn (ZonaAtajada) | jugador.gd + zona_atajada.gd | `es_arquero`, `poner_de_arquero()`, `colocar()`, señal `atajada` | 🔧 | Pudú |
+| Modelo 3D de persona (Quaternius, CC0): pelo/barba, polera y zapatillas de color, animación quieto/trotar/aire (solo visual) | jugador.tscn (Cuerpo/Modelo), Testing3d.tscn (pj2/Modelo), arquero.tscn (Modelo) | escenas/pruebas/jugador/modelo/modelo_persona.gd + polera.gdshader | `cuerpo` (de dónde lee la velocidad), grupo Apariencia | 🔧 | Pudú |
+| Marcador del 25 (prueba): puntos por tipo de gol, tramo 20–25, color según cercanía | Testing3d.tscn (lo crea partida_prueba.gd) | escenas/pruebas/partida/marcador_25.gd | `tipo_de_gol()`, señal `llegaron_a_la_meta` | 🔧 | Pudú |
 | Movimiento según cámara (prueba) | jugador.tscn (Control) | control_teclado_mando.gd | `_direccion_segun_camara()` | 🔧 | Pudú |
 | Detectar gol | entities/goal/goal.tscn | goal.gd | señal `goal_scored` | ⏳ | |

@@ -1,9 +1,9 @@
-# golpe_remate.gd — Remate (botón U): de pie, rodilla, taco, cabeza o VOLEA (pelota en el aire, más adelante
+# golpe_remate.gd — Remate (botón J): de pie, rodilla, taco, cabeza o VOLEA (pelota en el aire, más adelante
 # del alcance normal: zona rosada). Punto dulce y zonas: golpe_dirigido.gd.
 extends GolpeDirigido
 
 @export_group("Salida")
-## Rapidez de salida con calidad perfecta (m/s).
+## Rapidez de salida con calidad perfecta y carga máxima (m/s).
 @export var rapidez_remate: float = 16.0
 ## Ángulo hacia arriba (grados).
 @export var angulo_remate: float = 8.0

@@ -2,7 +2,7 @@
 extends GolpeDirigido
 
 @export_group("Salida")
-## Rapidez de salida con calidad perfecta (m/s).
+## Rapidez de salida con calidad perfecta y carga máxima (m/s).
 @export var rapidez_pase: float = 11.0
 ## Ángulo hacia arriba (grados). 0 = a ras de piso, 45 = globo.
 @export var angulo_pase: float = 15.0

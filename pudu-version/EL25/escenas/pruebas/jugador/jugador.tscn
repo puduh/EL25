@@ -7,7 +7,9 @@
 [ext_resource type="Script" uid="uid://oiwaysiuj77" path="res://escenas/pruebas/jugador/golpes/golpe_pase.gd" id="5_pase"]
 [ext_resource type="Script" uid="uid://bxv1vcolq47px" path="res://escenas/pruebas/jugador/golpes/golpe_remate.gd" id="6_remate"]
 [ext_resource type="Script" uid="uid://bhmc7wa72krxv" path="res://escenas/pruebas/feedback/feedback_dominadas.gd" id="7_feedback"]
-[ext_resource type="Script" path="res://escenas/pruebas/jugador/zonas_toque.gd" id="8_zonas"]
+[ext_resource type="Script" uid="uid://k5fqsvg74u38" path="res://escenas/pruebas/jugador/zonas_toque.gd" id="8_zonas"]
+[ext_resource type="Script" uid="uid://dk4qo1cw7jn5j" path="res://escenas/pruebas/jugador/modelo/modelo_persona.gd" id="9_modelo"]
+[ext_resource type="Script" uid="uid://dixqsa6p358fx" path="res://escenas/pruebas/jugador/zona_atajada.gd" id="10_atajada"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cuerpo"]
 top_radius = 0.2
@@ -36,6 +38,9 @@ radius = 0.3
 height = 1.45
 radius = 0.2
 
+[sub_resource type="SphereShape3D" id="SphereShape3D_cara"]
+radius = 0.7
+
 [node name="jugador" type="CharacterBody3D" unique_id=583573755]
 collision_layer = 2
 collision_mask = 9
@@ -45,17 +50,24 @@ velocidad = 3.0
 [node name="Cuerpo" type="Node3D" parent="." unique_id=1670943986]
 
 [node name="Malla" type="MeshInstance3D" parent="Cuerpo" unique_id=784982438]
+visible = false
 layers = 4
 material_override = ExtResource("2_verde")
 mesh = SubResource("CylinderMesh_cuerpo")
 
 [node name="Nariz" type="MeshInstance3D" parent="Cuerpo" unique_id=2062878435]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, -0.22)
+visible = false
 layers = 4
 mesh = SubResource("BoxMesh_nariz")
 surface_material_override/0 = SubResource("StandardMaterial3D_nariz")
 
-[node name="Zonas" type="Node3D" parent="Cuerpo" node_paths=PackedStringArray("jugador")]
+[node name="Modelo" type="Node3D" parent="Cuerpo" node_paths=PackedStringArray("cuerpo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.85, 0)
+script = ExtResource("9_modelo")
+cuerpo = NodePath("../..")
+
+[node name="Zonas" type="Node3D" parent="Cuerpo" unique_id=1409751125 node_paths=PackedStringArray("jugador")]
 script = ExtResource("8_zonas")
 jugador = NodePath("../..")
 alcance = 0.6
@@ -102,3 +114,13 @@ script = ExtResource("6_remate")
 [node name="Feedback" type="Node3D" parent="." unique_id=1892919377 node_paths=PackedStringArray("jugador")]
 script = ExtResource("7_feedback")
 jugador = NodePath("..")
+
+[node name="ZonaAtajada" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 4
+monitorable = false
+script = ExtResource("10_atajada")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ZonaAtajada"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+shape = SubResource("SphereShape3D_cara")

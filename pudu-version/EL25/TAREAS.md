@@ -8,7 +8,7 @@
 | Fecha | Decisión |
 |---|---|
 | 2026-12-05 | **Todos los personajes son `CharacterBody3D`.** `pj2` (bloque) y `arquero` sin IA y sin controles: quietos. |
-| 2026-12-05 | **La pelota no choca con el cuerpo del jugador.** Se relacionan por una **zona de toque** delante de los pies. Por ahora la zona de toque vive **dentro del script del PJ**; después se analiza si se separa. |
+| 2026-12-05 | **La pelota no choca con el cuerpo del jugador.** Se relacionan por una **zona de toque** delante de los pies. ~~Por ahora la zona de toque vive dentro del script del jugador~~ → hoy está en `Cuerpo/Zonas` (`zonas_toque.gd`), y desde el 2026-12-06 el cuerpo sí choca (amortigua). |
 | 2026-12-05 | **Arquero:** por ahora solo una **zona de atajada centrada en la cara**. La zona de desvío (costados) queda para después. |
 | 2026-12-05 | **"Fuera" = la pelota pasa por los lados o por arriba del arco**, es decir, pega en el muro del arco pero fuera del área de gol. Hoy es un muro para controlarlo mejor; después puede ser espacio vacío con solo el área que detecta. Si la pelota se va de la cancha por otro lado (costados de la cancha o por encima de todo), no es "fuera": **solo se reinicia el juego**. |
 | 2026-12-05 | **Canchas de barrio, sin pasto:** cemento de calle, cancha de cemento y cancha de tierra. Cada superficie con su material físico. |
@@ -29,6 +29,12 @@
 | 2026-12-06 | **El pecho solo recibe y amortigua:** no golpea. **Taco:** pase y remate también por detrás (sale hacia la espalda). **Cabezazo:** solo remate, con la pelota delante de la cara. Pase y remate solo a la altura de los pies, con **punto dulce** chico: si fallas, sale débil y desviada. Las faltas pueden no reiniciar (`reiniciar_en_falta`). |
 | 2026-12-06 | **Sin timing.** No hay ventana de tiempo (perfecto/bueno/malo): el momento justo lo da la física y la calidad sale del **punto dulce** (posición). Queda como sensación, no como mecánica. |
 | 2026-12-06 | **Pase** también de rodilla y de cabeza. **Remate de volea**: zona propia más adelante y a media altura (rosada). |
+| 2026-12-06 | **Pase y remate se cargan:** golpean al soltar L / J; mantener = más fuerza y más error. |
+| 2026-12-06 | **Marcador del 25** arriba al centro (cambia de color hacia el 25). Goles: cabeza 10, volea 5, taco 5, normal 1 (chilena 15 cuando exista); del 20 al 25 solo especiales, 1 cada uno. ⏳ Supuesto: antes de 20, un gol que pasaría de 20 se queda en 20. Volea = remate o pase desde la zona de volea o de la rodilla. |
+| 2026-12-06 | **Feedback de dominadas** pasa arriba a la izquierda, con la letra del panel. Aviso de falta: "PLAYER 1 AL ARCO" + la razón ("la tocó dos veces", "tiró fuera", "tiró directo al arquero"). Sin cartel de "¡TACO!". |
+| 2026-12-06 | **Modelos 3D** (Quaternius, CC0) para los tres: P1 hombre pelado polera azul, P2 mujer con moño polera naranja, arquero con barba sin polera. Solo visual; patada todavía sin animación. |
+| 2026-12-06 | **Todos se mueven con teclas:** pj2 pasa a ser PLAYER 2 (instancia de jugador.tscn: flechas, Num0 salta, Num1/2/3 golpes). Arquero camina y salta (TFGH, Y), sin golpes. P1 ya no usa las flechas. |
+| 2026-12-06 | **Los tres son jugadores y pueden ser arquero.** pj3 (TFGH, Y, V/B/N) empieza de arquero. El arquero no golpea, mira a la cancha y ataja. **Falta = reinicio del nivel** (no del marcador) y el culpable pasa al arco. Remate en **J** (U es incómoda). |
 
 ---
 
@@ -64,16 +70,16 @@
 ### A5. Jugador ↔ pelota (pasos D y E)
 | # | Tarea | Estado |
 |---|---|---|
-| 10 | PJ en su propia escena (hoy `escenas/pruebas/jugador/jugador.tscn`) | ✅ |
-| 11 | Zona de toque dentro del script del PJ (función `pelota_en_zona`); la pelota no choca con su cuerpo | ✅ |
-| 12 | Golpes: **levantar** (J), **dominar** (K), **pasar** (L) y **rematar** (U) | ✅ |
+| 10 | Jugador en su propia escena (`escenas/pruebas/jugador/jugador.tscn`, antes `pj`) | ✅ |
+| 11 | Zona de toque del jugador (función `pelota_en_zona`; hoy la calcula `Cuerpo/Zonas`) | ✅ |
+| 12 | Golpes: **dominar** (K, también levanta), **pasar** (L) y **rematar** (J) | ✅ |
 
 ### Controles y capas de choque (prueba)
 | Tecla | Acción |
 |---|---|
 | WASD / flechas | Mover **según la cámara activa** (W = hacia el fondo de la pantalla). Interruptor `mover_segun_camara` en `jugador/Control` |
 | Espacio | Saltar |
-| K / L / U | Dominar (también levanta del piso) / pase / remate. J ya no hace nada |
+| K / L / J | Dominar (también levanta del piso) / pase / remate. U (p1_levantar) no hace nada |
 | R | Reiniciar la pelota |
 
 | Capa | Nombre | Quién está ahí |

@@ -1,6 +1,7 @@
 # golpe_dirigido.gd — Lo común del pase y el remate (no va solo en un nodo).
 # Zonas: PIES y RODILLA → hacia donde miras · TACO → hacia tu espalda · FRENTE → de cabeza.
 # PUNTO DULCE: justo en el punto ideal de la zona = 100 %. Si fallas, sale desviada (y un poco más débil).
+# CARGA: mantener L / J = más fuerza y más error (desvío al azar).
 class_name GolpeDirigido
 extends GolpeBase
 
@@ -17,6 +18,12 @@ extends GolpeBase
 ## Error de distancia y de altura con que el golpe vale 0 (m). Más chico = punto dulce más chico.
 @export var tolerancia_distancia: float = 0.25
 @export var tolerancia_altura: float = 0.35
+
+@export_group("Carga (mantener y soltar)")
+## Toque corto (sin carga): sale con esta parte de la rapidez (0,45 = 45 %). Carga máxima = 100 %.
+@export_range(0.0, 1.0) var fuerza_sin_carga: float = 0.45
+## Con carga máxima, desvío extra al azar hacia un lado (grados): más fuerza = más error.
+@export var error_carga: float = 12.0
 
 @export_group("Si fallas el punto dulce")
 ## Con calidad 0, la pelota sale con esta parte de la fuerza (0,75 = 75 %). El castigo fuerte es la dirección.
@@ -37,10 +44,11 @@ func intentar(jugador: CharacterBody3D) -> bool:
 			ideal.y, tolerancia_distancia, tolerancia_altura)
 	ultima_zona = zona
 	var falla := 1.0 - calidad_ultimo_toque
-	hacia = hacia.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * desvio_maximo * falla))
+	var desvio := desvio_maximo * falla + error_carga * carga
+	hacia = hacia.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * desvio))
 	var salida := _salida(zona)  # x = rapidez, y = ángulo
-	pelota.golpear(velocidad_con_angulo(hacia, salida.x * lerpf(1.0, fuerza_minima, falla), salida.y),
-			jugador, name.to_lower())
+	var rapidez := salida.x * lerpf(fuerza_sin_carga, 1.0, carga) * lerpf(1.0, fuerza_minima, falla)
+	pelota.golpear(velocidad_con_angulo(hacia, rapidez, salida.y), jugador, "%s %s" % [name.to_lower(), zona])
 	return true
 
 
@@ -49,7 +57,7 @@ func _acepta(zona: String) -> bool:
 	return zona in ["pies", "taco", "rodilla", "frente"]
 
 
-## Rapidez (x, m/s) y ángulo hacia arriba (y, grados) con calidad perfecta. Cada golpe la reemplaza.
+## Rapidez (x, m/s) y ángulo (y, grados) con calidad perfecta y carga máxima. Cada golpe la reemplaza.
 func _salida(_zona: String) -> Vector2:
 	return Vector2.ZERO
 

@@ -116,7 +116,7 @@ func intentar(jugador: CharacterBody3D) -> bool:
 		var adelante: float = (destino - jugador.global_position - avance_del_jugador).dot(jugador.mirando)
 		if adelante < avance_minimo:
 			destino += jugador.mirando * (avance_minimo - adelante)
-	pelota.golpear(velocidad_hacia_arriba(pelota, altura, destino), jugador, "dominar")
+	pelota.golpear(velocidad_hacia_arriba(pelota, altura, destino), jugador, "dominar " + ultima_zona)
 	return true
 
 

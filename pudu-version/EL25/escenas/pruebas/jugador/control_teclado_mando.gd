@@ -1,6 +1,7 @@
 # control_teclado_mando.gd — El ÚNICO script que lee botones (la IA será otro "Control" que llama a lo mismo).
-# WASD/stick → dirección según la cámara activa; Espacio salta; K dominar (golpea al soltar: mantener = carga);
-# L pase; U remate. Acciones del Mapa de entrada con prefijo: p1_izquierda, p1_dominar...
+# Mover → dirección según la cámara activa; saltar. Dominar, pase y remate golpean al SOLTAR;
+# mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_):
+# p1 WASD, Espacio, K dominar, L pase, J remate · p2 flechas, Num0, Num1/2/3 · p3 (arquero) TFGH, Y.
 extends Node
 
 ## El jugador que este control mueve (normalmente el nodo padre).
@@ -9,16 +10,20 @@ extends Node
 @export var prefijo: String = "p1_"
 ## Encendido: W = hacia el fondo de la pantalla según la cámara activa. Apagado: W = siempre hacia el arco (−Z).
 @export var mover_segun_camara: bool = true
-## Dominar: si mantienes K menos que esto (s), es un toque normal sin carga.
+## Si mantienes el botón menos que esto (s), es un toque sin carga.
 @export var toque_corto: float = 0.12
 ## Dominar: segundos manteniendo K para llegar a la carga máxima.
 @export var tiempo_carga_max: float = 0.5
+## Pase y remate: segundos manteniendo L o U para llegar a la fuerza máxima.
+@export var tiempo_carga_tiro: float = 0.8
 
-var _inicio_carga_ms: int = 0
+# Acción del Mapa de entrada (sin prefijo) → nodo del golpe. Todos golpean al SOLTAR el botón.
+const GOLPES := {"dominar": "Dominar", "pasar": "Pase", "rematar": "Remate"}
+var _inicio_carga_ms: Dictionary = {}
 
 
 func _ready() -> void:
-	# Este nodo corre ANTES que el jugador en cada ciclo de física, así el jugador usa los botones de este ciclo.
+	# Corre ANTES que el jugador en cada ciclo de física: el jugador usa los botones de este ciclo.
 	process_physics_priority = -1
 
 
@@ -29,16 +34,16 @@ func _physics_process(_delta: float) -> void:
 	jugador.direccion_deseada = _direccion_segun_camara(entrada)
 	if Input.is_action_just_pressed(prefijo + "saltar"):
 		jugador.saltar()
-	# Dominar se suelta para golpear: mientras más tiempo mantienes K, más carga (más alto sube).
-	if Input.is_action_just_pressed(prefijo + "dominar"):
-		_inicio_carga_ms = Time.get_ticks_msec()
-	if Input.is_action_just_released(prefijo + "dominar"):
-		var segundos := (Time.get_ticks_msec() - _inicio_carga_ms) / 1000.0
-		jugador.intentar_golpe("Dominar", clampf((segundos - toque_corto) / (tiempo_carga_max - toque_corto), 0.0, 1.0))
-	if Input.is_action_just_pressed(prefijo + "pasar"):
-		jugador.intentar_golpe("Pase")
-	if Input.is_action_just_pressed(prefijo + "rematar"):
-		jugador.intentar_golpe("Remate")
+	for accion in GOLPES:
+		if not InputMap.has_action(prefijo + accion):
+			continue  # personaje sin ese golpe (por ejemplo el arquero: p3_ solo camina y salta)
+		if Input.is_action_just_pressed(prefijo + accion):
+			_inicio_carga_ms[accion] = Time.get_ticks_msec()
+		if Input.is_action_just_released(prefijo + accion) and _inicio_carga_ms.has(accion):
+			var segundos: float = (Time.get_ticks_msec() - _inicio_carga_ms[accion]) / 1000.0
+			var maximo: float = tiempo_carga_max if accion == "dominar" else tiempo_carga_tiro
+			_inicio_carga_ms.erase(accion)
+			jugador.intentar_golpe(GOLPES[accion], clampf((segundos - toque_corto) / (maximo - toque_corto), 0.0, 1.0))
 
 
 ## Convierte las teclas en una dirección en la cancha.

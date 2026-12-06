@@ -148,7 +148,7 @@ Además, `Pies` y `CuerpoFisico` (en `jugador.tscn`) tienen un material físico 
 
 Las zonas se **ven** en pantalla y la que tiene la pelota **se ilumina**. Lo que ves es lo que vale. Alturas = desde los pies al centro de la pelota.
 
-| Zona | Color | Dónde | Dominar (K) | Pase (L) / Remate (U) |
+| Zona | Color | Dónde | Dominar (K) | Pase (L) / Remate (J) |
 |---|---|---|---|---|
 | **Pies** | azul | delante, 0–0,35 m | Sí (en el piso, la **levanta**) | Sí, hacia donde miras |
 | **Taco** | morado | **detrás**, 0–0,35 m | No | Sí, **hacia tu espalda** |
@@ -183,6 +183,9 @@ Cada pase o remate tiene una **calidad** (0–100 %) según qué tan cerca del *
 | Punto dulce → **Tolerancia Altura** | 0,35 m | Lo mismo para la altura. |
 | Si fallas → **Fuerza Minima** | 0,75 | Con calidad 0 sale con el 75 % de la fuerza: fallar castiga poco la potencia. |
 | Si fallas → **Desvio Maximo** | 40° | Con calidad 0 se desvía hasta 40° hacia un lado: **el castigo principal es la dirección**. |
+| Carga → **Fuerza Sin Carga** | 0,45 | Toque corto de L / J: sale con el 45 % de la rapidez. Mantener 0,8 s = 100 %. |
+| Carga → **Error Carga** | 12° | Con carga máxima, desvío extra al azar: **más fuerza = más error**. |
+| `Control` → **Tiempo Carga Tiro** | 0,8 s | Segundos manteniendo L o U para la fuerza máxima. |
 | Remate → Salida → **Rapidez / Angulo Cabezazo** | 9 m/s / 0° | Fuerza y altura del remate de cabeza. |
 | Pase → Salida → **Rapidez / Angulo Pase Cabeza** | 7 m/s / 15° | Pase de cabeza. |
 | Remate → Volea → **Rapidez / Angulo Volea** | 17 m/s / 6° | Remate de volea. |
