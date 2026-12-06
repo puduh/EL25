@@ -1,4 +1,5 @@
 # pruebas_auto.gd — PRUEBAS AUTOMÁTICAS: arma la escena de juego (Testing3d), juega sola unos segundos y
+# LARGO (~290 líneas): se acepta porque son pruebas (no son parte del juego) y cada una es corta e independiente. Si crece mucho: separar en un archivo por tema dentro de pruebas_auto/.
 # revisa que lo importante siga funcionando (levantar, buffer, doble toque, puntos, quemar, saque).
 # Cómo usarla: abrir pruebas_auto/pruebas_auto.tscn y apretar F6. El resultado sale en pantalla y en Salida.
 # Sin pantalla (Claude, antes de cada commit): Godot --headless res://pruebas_auto/pruebas_auto.tscn
@@ -22,6 +23,7 @@ var _pelota: RigidBody3D
 var _arbitro: Node
 var _puntos: Node
 var _fallas: int = 0
+var _piso: float = 0.0  # altura de los pies del jugador parado (se mide al empezar)
 var _texto: Label
 
 
@@ -46,6 +48,7 @@ func _ready() -> void:
 func _correr() -> void:
 	await _esperar(40)
 	_pelota = get_tree().get_first_node_in_group("pelota")
+	_piso = _pj.global_position.y - _pj.media_altura
 	_anotar("PRUEBAS AUTOMÁTICAS")
 	_revisar("Levantar en el punto dulce pasa sobre la cabeza", await _levantar(Vector3(0, 0, -0.45)) >= altura_cabeza)
 	_revisar("Levantar de costado llega al menos al pecho", await _levantar(Vector3(0.58, 0, -0.16)) >= altura_pecho)
@@ -58,6 +61,11 @@ func _correr() -> void:
 	var volea := [await _volea(0.95), await _volea(1.1), await _volea(1.25)]
 	_anotar("   (volea a 0,95 / 1,1 / 1,25 m: calidad %d / %d / %d %%)" % [volea[0] * 100, volea[1] * 100, volea[2] * 100])
 	_revisar("Volea en el medio de la zona rosada sale casi perfecta", volea[1] >= 0.9)
+	_revisar("Saltando: remate de cabeza (frente) en el aire", await _cabezazo_saltando("Remate"))
+	_revisar("Saltando: pase de cabeza (frente) en el aire", await _cabezazo_saltando("Pase"))
+	_revisar("Segundo salto en el aire no vuelve a saltar (espacio de la chilena)", await _segundo_salto())
+	_revisar("Globo: mantener pase + apretar dominar = pase alto, y uno solo", await _globo())
+	_revisar("Toque perfecto destella y toque malo no", await _destello())
 	_anotar("\nRESULTADO: %s" % ("TODO BIEN ✔" if _fallas == 0 else "%d FALLARON ✘" % _fallas))
 	if DisplayServer.get_name() == "headless":
 		get_tree().quit(_fallas)
@@ -160,7 +168,86 @@ func _volea(distancia: float) -> float:
 	return remate.calidad_ultimo_toque
 
 
+## Salta y, en lo más alto, pone la pelota delante de la cara (punto dulce de cabeza) y golpea.
+func _cabezazo_saltando(golpe: String) -> bool:
+	await _esperar_reloj(0.4)
+	_preparar(Vector3(0, 0, -4.0))  # pelota lejos mientras salta
+	await _esperar(5)
+	_pj.saltar()
+	await _esperar(3)
+	while _pj.velocity.y > 0.0:
+		await get_tree().physics_frame
+	var nodo := _pj.get_node("Golpes/" + golpe)
+	var pies: float = _pj.global_position.y - _pj.media_altura
+	var altura_salto: float = pies - _piso
+	_pelota.colocar(_pj.global_position + _pj.mirando * nodo.distancia_ideal_cabeza
+			+ Vector3(0, pies - _pj.global_position.y + nodo.altura_ideal_cabeza, 0))
+	await _esperar(3)
+	var en_el_aire := not _pj.is_on_floor()
+	var salio: bool = _pj.intentar_golpe(golpe)
+	_anotar("   (%s saltando: pies a %.2f m del piso, zona %s, calidad %d %%)" % [golpe.to_lower(), altura_salto,
+			nodo.ultima_zona, nodo.calidad_ultimo_toque * 100])
+	await _esperar(60)  # que aterrice
+	return salio and en_el_aire and altura_salto > 0.5 and nodo.ultima_zona == "frente"
+
+
+func _segundo_salto() -> bool:
+	await _esperar_reloj(0.4)
+	_preparar(Vector3(0, 0, -4.0))
+	await _esperar(5)
+	_pj.saltar()
+	await _esperar(3)
+	while _pj.velocity.y > 0.0:
+		await get_tree().physics_frame
+	_pj.saltar()  # segundo salto en lo más alto
+	await _esperar(3)
+	var no_salto := _pj.velocity.y <= 0.0
+	await _esperar(60)
+	return no_salto
+
+
+## Mantiene pase (L), y sin soltarlo aprieta dominar (K) con la pelota en el punto dulce.
+func _globo() -> bool:
+	await _esperar_reloj(0.5)
+	_preparar(Vector3(0, 0, -0.5))
+	await _esperar(5)
+	var golpes := [0]
+	var anotar := func(_golpe): golpes[0] += 1
+	_pj.golpeo.connect(anotar)
+	Input.action_press("p1_pasar")
+	await _esperar_reloj(0.3)
+	Input.action_press("p1_dominar")
+	await _esperar(3)
+	var v := _pelota.linear_velocity
+	var angulo := rad_to_deg(atan2(v.y, Vector2(v.x, v.z).length()))
+	Input.action_release("p1_dominar")
+	await _esperar(3)
+	Input.action_release("p1_pasar")
+	await _esperar(5)
+	_pj.golpeo.disconnect(anotar)
+	_anotar("   (globo: sale a %d° hacia arriba, golpes: %d, texto: %s)" % [angulo, golpes[0], _pj.get_node("Golpes/Pase").variante])
+	return angulo > 35.0 and golpes[0] == 1
+
+
+func _destello() -> bool:
+	var destello := _pj.get_node("Destello")
+	await _esperar_reloj(0.5)
+	_preparar(Vector3(0, 0, -0.5))
+	await _esperar(5)
+	_pj.intentar_golpe("Pase")
+	await _esperar(2)
+	var bueno: bool = _pj.get_node("Golpes/Pase").calidad_ultimo_toque >= destello.desde_calidad and destello.get_child_count() > 0
+	await _esperar_reloj(0.5)
+	_preparar(Vector3(0, 0, -0.85))  # borde de la zona: toque malo
+	await _esperar(5)
+	_pj.intentar_golpe("Pase")
+	await _esperar(2)
+	var malo: bool = _pj.get_node("Golpes/Pase").calidad_ultimo_toque < destello.desde_calidad and destello.get_child_count() == 0
+	return bueno and malo
+
+
 # ---------------------------------------------------------------- Ayudantes
+
 
 ## Jugador quieto mirando a −Z en un lugar libre y la pelota en "lugar" (respecto a él), en el piso.
 func _preparar(lugar: Vector3, velocidad := Vector3.ZERO) -> void:
