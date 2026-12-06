@@ -78,6 +78,7 @@ p1_rematar={
 3d_physics/layer_2="jugador"
 3d_physics/layer_3="pelota"
 3d_physics/layer_4="personajes_quietos"
+3d_physics/layer_5="pies"
 
 [physics]
 

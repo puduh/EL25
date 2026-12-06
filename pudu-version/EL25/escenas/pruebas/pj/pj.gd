@@ -1,13 +1,16 @@
 # pj.gd — Jugador de prueba (greybox), controlado con teclado.
 # Qué hace: se mueve, salta y le pega a la pelota con 4 golpes:
 #           levantar (G1), dominar (G1 encadenado), pasar (G2) y rematar (G3).
+#           Se mueve según la cámara activa (W = hacia el fondo de la pantalla), interruptor mover_segun_camara.
 #           La "zona de toque" vive aquí mismo (función pelota_en_zona): por ahora no es un nodo aparte.
 # Depende de: acciones del Mapa de entrada (p1_izquierda, p1_derecha, p1_adelante, p1_atras,
 #             p1_saltar, p1_levantar, p1_dominar, p1_pasar, p1_rematar);
 #             una pelota en el grupo "pelota" con la función golpear() (pelota.gd);
 #             opcional: un bloque en el grupo "bloque" (destino del pase) y un arco en el grupo "arco".
 # Señales que emite: golpeo(golpe), sin_alcance(golpe).
-# Nodos: Cuerpo (gira hacia donde mira: Malla + Nariz), CollisionShape3D.
+# Nodos: Cuerpo (gira hacia donde mira: Malla + Nariz), CollisionShape3D,
+#        Pies (AnimatableBody3D, capa 5 "pies", grupo "pies"): cilindro bajo que empuja la pelota al caminar.
+#        Su tamaño se cambia en Pies → CollisionShape3D → Shape (radio y alto).
 extends CharacterBody3D
 
 ## El PJ le pegó a la pelota con este golpe ("levantar", "dominar", "pasar", "rematar").
@@ -15,11 +18,17 @@ signal golpeo(golpe: String)
 ## Se apretó un golpe pero la pelota no estaba en la zona de toque.
 signal sin_alcance(golpe: String)
 
+## Nombre que aparece en pantalla en las faltas (por ejemplo "PLAYER 1 AL ARCO").
+@export var nombre_jugador: String = "PLAYER 1"
+
 @export_group("Movimiento")
 ## Rapidez al caminar (m/s).
 @export var velocidad: float = 5.0
 ## Fuerza del salto (m/s hacia arriba).
 @export var salto: float = 4.5
+## Encendido: las teclas se mueven según la cámara activa (W = hacia el fondo de la pantalla).
+## Apagado: W va siempre hacia el arco, sin importar la cámara.
+@export var mover_segun_camara: bool = true
 
 @export_group("Zona de toque")
 ## Distancia horizontal máxima entre el centro del PJ y la pelota para poder tocarla (m).
@@ -63,10 +72,18 @@ signal sin_alcance(golpe: String)
 var mirando: Vector3 = Vector3.FORWARD
 
 @onready var _cuerpo: Node3D = $Cuerpo
+@onready var _pies: AnimatableBody3D = $Pies
+# Dónde van los pies respecto al centro del PJ (se lee de la posición de Pies en el editor).
+var _desfase_pies: Vector3
 
 
 func _ready() -> void:
 	add_to_group("jugadores")
+	# Los pies se mueven "sueltos" (top_level) y este script los lleva a su lugar en cada ciclo de física.
+	# Colgados del PJ sin más, Godot no les calcula la velocidad y atraviesan la pelota sin empujarla.
+	_desfase_pies = _pies.position
+	_pies.top_level = true
+	_pies.global_position = global_position + _desfase_pies
 
 
 func _physics_process(delta: float) -> void:
@@ -86,9 +103,8 @@ func _mover(delta: float) -> void:
 		velocity += get_gravity() * delta
 	if Input.is_action_just_pressed("p1_saltar") and is_on_floor():
 		velocity.y = salto
-	# Movimiento en ejes del mundo: adelante = hacia el arco (−Z).
 	var entrada := Input.get_vector("p1_izquierda", "p1_derecha", "p1_adelante", "p1_atras")
-	var direccion := Vector3(entrada.x, 0.0, entrada.y).normalized()
+	var direccion := _direccion_segun_camara(entrada)
 	if direccion != Vector3.ZERO:
 		velocity.x = direccion.x * velocidad
 		velocity.z = direccion.z * velocidad
@@ -97,6 +113,27 @@ func _mover(delta: float) -> void:
 		velocity.x = move_toward(velocity.x, 0.0, velocidad)
 		velocity.z = move_toward(velocity.z, 0.0, velocidad)
 	move_and_slide()
+	_pies.global_position = global_position + _desfase_pies
+
+
+## Convierte las teclas (W/A/S/D) en una dirección en la cancha.
+## Con "mover_segun_camara" encendido: W = alejarse de la cámara, S = acercarse, A/D = izquierda/derecha
+## de la pantalla. Sirve con cualquier cámara marcada como Current (vfifa23, vopuesta, 1A...).
+## Apagado: ejes fijos del mundo (W = hacia el arco, −Z), como antes.
+func _direccion_segun_camara(entrada: Vector2) -> Vector3:
+	var camara := get_viewport().get_camera_3d()
+	if not mover_segun_camara or camara == null:
+		return Vector3(entrada.x, 0.0, entrada.y).normalized()
+	# Frente y derecha de la cámara, aplastados al piso (sin la inclinación hacia abajo).
+	var frente := -camara.global_basis.z
+	frente.y = 0.0
+	var derecha := camara.global_basis.x
+	derecha.y = 0.0
+	if frente.length() < 0.01:
+		# Cámara mirando justo hacia abajo: se usa su "arriba" de pantalla como frente.
+		frente = camara.global_basis.y
+		frente.y = 0.0
+	return (derecha.normalized() * entrada.x - frente.normalized() * entrada.y).normalized()
 
 
 ## Gira el cuerpo (no la raíz, para no girar la cámara pegada al PJ) hacia una dirección horizontal.

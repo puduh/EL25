@@ -6,15 +6,20 @@
 #           Tamaño real: 0,22 m de diámetro. El radio se cambia SOLO en la forma de choque
 #           (CollisionShape3D) y en la malla; los demás scripts lo leen con radio().
 # Depende de: que los pisos estén en el grupo "piso" (pestaña Nodo → Grupos).
-# Señales que emite: toco_piso, toco_cuerpo(cuerpo), golpeada(por, golpe).
+#             Los pies de los jugadores en el grupo "pies" (capa 5): su empujón cuenta como toque.
+# Señales que emite: toco_piso, toco_cuerpo(cuerpo), golpeada(por, golpe), reiniciada.
+#   La pelota NO sabe de reglas: solo avisa. Las faltas las decide partida_prueba.gd.
 extends RigidBody3D
 
 ## Avisa cada vez que la pelota toca un piso (base de la regla del doble toque).
 signal toco_piso
 ## Avisa cuando la pelota toca algo que no es piso (muro, bloque, arquero...).
 signal toco_cuerpo(cuerpo: Node)
-## Avisa cuando alguien golpea la pelota (quién y con qué golpe).
+## Avisa cuando alguien toca la pelota (quién y con qué golpe). También cuando los pies
+## de un jugador la empujan al caminar: en ese caso el golpe es "pies".
 signal golpeada(por: Node, golpe: String)
+## Avisa cuando la pelota vuelve a su posición inicial (con R, al caer del mapa o porque la partida la reinicia).
+signal reiniciada
 
 ## Cuánto frena la pelota al rodar por el piso (m/s por segundo). Más alto = rueda menos.
 @export var frenado_rodando: float = 1.0
@@ -22,12 +27,18 @@ signal golpeada(por: Node, golpe: String)
 @export var reinicio_con_r: bool = true
 ## Si la pelota cae por debajo de esta altura (se salió del mapa), se reinicia sola.
 @export var altura_caida_reinicio: float = -5.0
+## Segundos después de un toque en que NO se avisa "toco_piso" aunque la pelota siga en el piso.
+## Es el tiempo que tarda en despegar del piso tras el golpe. Más alto = más permisivo con el doble toque.
+@export var gracia_piso_tras_toque: float = 0.15
 
 var _transform_inicial: Transform3D
 var _pedir_reinicio: bool = false
 var _pedir_velocidad: bool = false
 var _velocidad_pedida: Vector3 = Vector3.ZERO
 var _posicion_pedida: Vector3 = Vector3.ZERO
+# Segundos desde el último toque, y si ya se avisó que la pelota tocó el piso después de ese toque.
+var _tiempo_desde_toque: float = 0.0
+var _piso_avisado: bool = true
 
 
 func _ready() -> void:
@@ -43,16 +54,38 @@ func _ready() -> void:
 
 func _al_tocar(cuerpo: Node) -> void:
 	if cuerpo.is_in_group("piso"):
-		toco_piso.emit()
+		_avisar_piso()
+	elif cuerpo.is_in_group("pies"):
+		# Los pies de un jugador la empujaron: cuenta como toque de ese jugador.
+		# El dueño (owner) del nodo Pies es la raíz de la escena del jugador.
+		_anotar_toque()
+		golpeada.emit(cuerpo.owner, "pies")
 	else:
 		toco_cuerpo.emit(cuerpo)
 
 
 func _physics_process(delta: float) -> void:
+	_tiempo_desde_toque += delta
 	if global_position.y < altura_caida_reinicio:
 		reiniciar()
 	if _esta_en_el_piso():
 		_frenar_al_rodar(delta)
+		# Si la pelota rueda sin despegarse, Godot no vuelve a avisar el choque con el piso;
+		# por eso se revisa aquí si ya tocó el piso después del último toque.
+		if not _piso_avisado and _tiempo_desde_toque > gracia_piso_tras_toque:
+			_avisar_piso()
+
+
+func _avisar_piso() -> void:
+	if _tiempo_desde_toque <= gracia_piso_tras_toque:
+		return  # todavía está despegando del golpe: no cuenta
+	_piso_avisado = true
+	toco_piso.emit()
+
+
+func _anotar_toque() -> void:
+	_tiempo_desde_toque = 0.0
+	_piso_avisado = false
 
 
 ## Radio de la pelota (m), leído de su forma de choque. Así nadie escribe el tamaño a mano.
@@ -67,6 +100,8 @@ func radio() -> float:
 ## Devuelve la pelota a su posición inicial, quieta.
 func reiniciar() -> void:
 	colocar(_transform_inicial.origin)
+	_piso_avisado = true
+	reiniciada.emit()
 
 
 ## Pone la pelota en un punto (coordenadas globales) con una velocidad de partida (por defecto, quieta).
@@ -83,6 +118,7 @@ func golpear(nueva_velocidad: Vector3, por: Node = null, golpe: String = "") -> 
 	_velocidad_pedida = nueva_velocidad
 	_pedir_velocidad = true
 	sleeping = false
+	_anotar_toque()
 	golpeada.emit(por, golpe)
 
 

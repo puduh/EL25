@@ -12,4 +12,7 @@
 | G2 pase | entities/player/player.tscn (KickHitbox) | player.gd | `apply_kick()` en Ball | ⏳ | |
 | G3 tiro | entities/player/player.tscn (KickHitbox) | player.gd | `apply_kick()` en Ball | ⏳ | |
 | Registro de eventos | entities/ball/ball.tscn | ball.gd | señal `ball_event` | ⏳ | |
+| Pies que empujan la pelota (prueba) | escenas/pruebas/pj/pj.tscn (nodo Pies) | pj.gd + pelota.gd | grupo `"pies"`, capa 5; `golpeada(por, "pies")` | 🔧 | Pudú |
+| Faltas de prueba: doble toque, fuera, directo al arquero | Testing3d.tscn | partida_prueba.gd | aviso "PLAYER 1 AL ARCO" | 🔧 | Pudú |
+| Movimiento según cámara (prueba) | escenas/pruebas/pj/pj.tscn | pj.gd | `_direccion_segun_camara()` | 🔧 | Pudú |
 | Detectar gol | entities/goal/goal.tscn | goal.gd | señal `goal_scored` | ⏳ | |

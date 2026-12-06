@@ -16,6 +16,9 @@
 | 2026-12-06 | **Física a 120 ciclos por segundo** (antes 60): mejor precisión para el timing de los golpes. Si algún día el juego anda lento en un PC débil, se puede volver a 60 sin romper nada. |
 | 2026-12-06 | **Pelota de tamaño real: 0,22 m** (radio 0,11). El radio solo se cambia en `pelota.tscn`; los scripts lo leen con `radio()`. |
 | 2026-12-05 | **Escenas de prueba:** todo lo que es testeo vive en `escenas/pruebas/<tema>/` (por ejemplo `escenas/pruebas/pelota/prueba_rebote.tscn`). Lo que funcione se saca después a la carpeta de escenas general. La estructura de esta versión la decide Pudú. ⚠️ **Posible cambio a la arquitectura de `main`** (hoy usa `entities/`): se revisa **en conjunto con el equipo**, no se cambia por separado. |
+| 2026-12-05 | **Pies que empujan:** el jugador tiene un nodo `Pies` (capa 5) que empuja la pelota con la física al caminar; cuenta como toque. Reemplaza "la pelota no choca con el jugador" solo para los pies. |
+| 2026-12-05 | **Doble toque = toque → piso → toque** del mismo jugador (también con los pies). Faltas (doble toque, fuera, directo al arquero) muestran "PLAYER 1 AL ARCO" y reinician la pelota. |
+| 2026-12-05 | **Movimiento según la cámara activa** (W = fondo de la pantalla), para poder jugar con cualquier cámara. |
 | 2026-12-05 | **Sin empujones.** Es todos contra el arquero (que va rotando): no hay botón de empujar. |
 
 ---
@@ -59,7 +62,7 @@
 ### Controles y capas de choque (prueba)
 | Tecla | Acción |
 |---|---|
-| WASD / flechas | Mover (W = hacia el arco) |
+| WASD / flechas | Mover **según la cámara activa** (W = hacia el fondo de la pantalla). Interruptor `mover_segun_camara` en `pj` |
 | Espacio | Saltar |
 | J / K / L / U | Levantar / dominar / pasar / rematar |
 | R | Reiniciar la pelota |
@@ -70,8 +73,9 @@
 | 2 | jugador | `pj` |
 | 3 | pelota | `pelota` |
 | 4 | personajes_quietos | `pj2` (bloque) y `arquero` |
+| 5 | pies | `pj/Pies` (cilindro bajo que empuja la pelota) |
 
-La pelota choca con mundo y personajes quietos, **no** con el jugador. Las áreas (gol, fuera, atajada) solo miran la capa pelota.
+La pelota choca con mundo, personajes quietos y **pies** (capa 5). **No** choca con el cuerpo del jugador. Las áreas (gol, fuera, atajada) solo miran la capa pelota.
 
 ### Prueba automática (2026-12-05)
 | Prueba | Resultado |
