@@ -59,7 +59,7 @@ Prototipo (greybox). Todavía no sigue la estructura de carpetas de la arquitect
   | P2 | flechas | Num0 | Num1 | Num2 | Num3 | Num5 |
   | P3 | T F G H | Y | V | B | N | C |
 
-  R reinicia la pelota · F1 ayudas visuales.
+  **Globo:** mantener Pase y, sin soltarlo, apretar Dominar · **Salto en el aire** = chilena (por ahora no hace nada) · R reinicia la pelota · F1 ayudas visuales.
 - **Capas de choque:** 1 mundo, 2 jugador, 3 pelota, 4 personajes_quietos (sin uso), 5 pies, 6 cuerpo_jugador. La pelota choca con pies y cuerpo (cuenta como toque), no con el choque de mundo del jugador. Piso y muros: `BoxShape3D`.
 - **Cámaras** (se elige con la casilla **Current**, solo una): **1A** pegada al jugador · **4** lateral al arco (desde x ≈ +10, z = −6, ~3 m de alto, FOV 40) · **3** aérea trasera (~38° hacia abajo, FOV 61). Los números de `docs/ANALISIS_CAMARA.md` son de otra cancha: no se copian tal cual.
 - `escenas/pruebas/<tema>/` — todo lo de testeo: `jugador/` (con `golpes/` y `modelo/`, modelos Quaternius CC0), `pelota/` (con `prueba_rebote.tscn`: teclas 1, 2, 3), `arco/`, `partida/`, `feedback/`, `escenarios/` (`escenario_pase.tscn`, F6). Los pisos van en el grupo `"piso"`.

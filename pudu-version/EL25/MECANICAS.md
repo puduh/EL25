@@ -10,10 +10,13 @@
 | Banco de pruebas de la pelota (60 vs 120 ciclos) | escenas/pruebas/pelota/prueba_rebote.tscn | prueba_rebote.gd | teclas 1 / 2 / 3 | ✅ | Pudú |
 | Dominar (también levanta del piso: mínimo al pecho, en el punto dulce o cargado sobre la cabeza; cargable: mantener K) (prueba) | escenas/pruebas/jugador/jugador.tscn (Golpes/Dominar) | golpes/golpe_dominar.gd | `intentar()`, `se_puede()`, `altura_desde_piso` (mínimo), `altura_ideal_cabeza` (máximo) | 🔧 | Pudú |
 | Pase con punto dulce; pie, rodilla, taco o cabeza (prueba) | jugador.tscn (Golpes/Pase) | golpes/golpe_pase.gd + golpe_dirigido.gd | `intentar()` en GolpeDirigido | 🔧 | Pudú |
+| Globo: mantener pase + apretar dominar = pase alto (también con buffer) | jugador.tscn (Control, Golpes/Pase) | control_teclado_mando.gd (`_globo()`) + golpes/golpe_pase.gd | `variante` "globo", `angulo_globo` | 🔧 | Pudú |
+| Espacio para la chilena: saltar de nuevo en el aire (sin golpe todavía) | jugador.tscn | jugador.gd | `saltar()` → `intentar_golpe("Chilena")` si existe `Golpes/Chilena` | ⏳ | Pudú |
 | Remate con punto dulce; pie, rodilla, taco, cabezazo o volea (prueba) | jugador.tscn (Golpes/Remate) | golpes/golpe_remate.gd + golpe_dirigido.gd | `intentar()` en GolpeDirigido | 🔧 | Pudú |
 | Control teclado / mando (P1 `p1_`, P2 `p2_`, P3 `p3_`) | jugador.tscn (Control) | control_teclado_mando.gd | `prefijo`, `mover_segun_camara`; salta las acciones que no existen | 🔧 | Pudú |
 | Buffer de golpes: apretar antes de que llegue la pelota igual vale (sale apenas entra a la zona) | jugador.tscn (Control) | control_teclado_mando.gd + jugador.gd (`golpe_listo()`) | `buffer` | 🔧 | Pudú |
 | Sonido de dominada | jugador.tscn (Feedback) | escenas/pruebas/feedback/feedback_dominadas.gd + dominada.wav | `sonido_dominada`, `volumen` | 🔧 | Pudú |
+| Destello en la pelota con toque casi perfecto (≥ 90 %) | jugador.tscn (Destello) | escenas/pruebas/feedback/destello_toque.gd | `desde_calidad`, `destellar()`; escucha `golpeo` | 🔧 | Pudú |
 | Contador de dominadas y último golpe (arriba a la izquierda) | jugador.tscn (Feedback) | escenas/pruebas/feedback/feedback_dominadas.gd | escucha `golpeo` y `toco_piso` | 🔧 | Pudú |
 | Anillo de carga en los pies (verde dominar, azul pase, naranja remate; solo mientras se carga) | jugador.tscn (AnilloCarga) | escenas/pruebas/feedback/anillo_carga.gd + anillo_carga.gdshader | señal `carga_cambio` del Control | 🔧 | Pudú |
 | Escenario de prueba: P2 le pasa a P1 a los 2 s (a donde esté en ese momento) | escenas/pruebas/escenarios/escenario_pase.tscn (instancia Testing3d como Nivel) | escenario_pase.gd | `espera`, `altura_pase`, `caer_antes` | 🔧 | Pudú |

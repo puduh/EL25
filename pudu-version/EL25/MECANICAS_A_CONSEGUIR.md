@@ -26,9 +26,9 @@
 | **Dominar** | Toque con la zona donde está la pelota (pies, rodilla, cabeza; pecho = control). **Con la pelota en el piso, la levanta** (no hay botón Levantar, decisión 2026-12-06). |
 | **Pase** | Pase con fuerza regulable (mantener). Con la pelota atrás = **taco**. |
 | **Remate** | Tiro al arco (mantener para cargar). Con la pelota atrás = **taco**. |
-| **Salto** | **Solo agrega altura.** En el aire se usan los mismos botones con la zona donde quede la pelota: cabeza → cabezazo; por encima de la cabeza + Remate → chilena. |
+| **Salto** | **Solo agrega altura.** En el aire se usan los mismos botones con la zona donde quede la pelota: delante de la cara → pase o remate de cabeza. **Saltar de nuevo en el aire = chilena** (hoy solo está el espacio, §5.7). No hay doble salto. |
 | **Atajar** | Al arco: mantener para tomar la pelota con las manos (§8). |
-| **Globo** | ⏳ Se hacía con Pase + Levantar; Levantar ya no existe (§14). |
+| **Globo** | **Mantener Pase y, sin soltarlo, apretar Dominar** cerca de la pelota: pase alto (45°) con la fuerza cargada en Pase. Si la pelota no llegó, espera como el buffer. |
 
 - **El golpe se hace según la zona del cuerpo donde está la pelota** y su **punto dulce** (§4).
 - Los golpes salen **al soltar** el botón (mantener = carga).
@@ -96,7 +96,7 @@
 ### 5.4 Pase ✅
 - **Fuerza regulable**: mantener el botón. Sin cono de asistencia (se descartó).
 - Si el cuerpo mira para otro lado, el pase sale peor. **Excepción:** con la pelota detrás sale **taco**.
-- ⏳ **Globo** (§14).
+- **Globo** ✅: ver §2. `Golpes/Pase` → **Angulo Globo** (45°).
 
 ### 5.5 Remate ✅
 - Se apunta con la **dirección** (stick / WASD).
@@ -109,7 +109,7 @@
 - **Taco**: sirve para **pase y remate**, no para dominar.
 
 ### 5.7 Chilena ✅ (se construye al final, pero se deja planificada)
-- **No es automática ni de un solo botón:** **Salto** y, en el aire, **Remate**, con la **pelota por encima de la cabeza** y **bajando**.
+- **Un salto, y saltar de nuevo en el aire para golpear con chilena**, con la **pelota por encima de la cabeza** y **bajando**. Hoy el segundo salto llega a `jugador.saltar()` y no hace nada (espacio listo: falta `golpes/golpe_chilena.gd` en un nodo `Golpes/Chilena`, sin gesto ni efecto todavía).
 - **No importa hacia dónde mira el jugador.** Se puede intentar también **desde un pase alto**.
 - ⏳ Antes: "con 4 cargas sale buena, sin ellas fallo". Depende de si siguen las cargas (§14).
 - **El fallo tiene probabilidad de lesión**: se mueve más lento un rato. `@export`: `probabilidad_lesion`, `duracion_lesion` (s), `velocidad_lesionado` (%).
@@ -119,8 +119,8 @@
 ---
 
 ## 6. Feedback y debug ✅
-- **Sonido en cada dominada** ✅. Toque **perfecto** → **sonido + destello** (falta el destello).
-- **Vibración** del mando en golpes y atajadas (falta).
+- **Sonido en cada dominada** ✅. **Destello** en la pelota cuando un golpe sale con calidad ≥ 90 % ✅ (nodo `Destello`, `destello_toque.gd`).
+- **Vibración** del mando en golpes y atajadas: se agrega al final.
 - **Panel de debug** (`PanelDebug`, con las ayudas F1): zona de la pelota, calidad del último toque, fuerza cargada, altura y rapidez de la pelota, último evento, quién está al arco, puntaje.
 
 ---
@@ -237,10 +237,10 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 | 4 | Persona 1,70 m + zonas visibles + punto dulce y calidad. | ✅ | Se ven zona y calidad del toque. |
 | 5 | Levantar = Dominar desde el piso (sin timing), generoso. | ✅ | Prueba automática: pecho siempre, cabeza en el punto dulce. |
 | 6 | Dominar con calidad, control y desvío; pecho que amortigua; carga. | 🟡 falta: cargas (⏳ §14) | Dominar seguido exige acomodarse. |
-| 7 | Pase (fuerza, orientación) + taco + globo. | 🟡 falta: globo (⏳ §14) | Pase al bloque. |
+| 7 | Pase (fuerza, orientación) + taco + globo. | ✅ | Prueba automática: el globo sale a ~45° y es un solo golpe. |
 | 8 | Remate (carga y error, volea, taco). | ✅ | Goles con error según calidad y carga. |
-| 9 | Salto + cabezazo (pase y remate de cabeza). | 🟡 falta: probarlo saltando en juego | Saltar y cabecear de pase y de remate. |
-| 10 | Feedback: sonido, destello, vibración. | 🟡 hecho: sonido de dominada · falta: destello, vibración | Se siente el toque perfecto. |
+| 9 | Salto + cabezazo (pase y remate de cabeza). Espacio para la chilena (segundo salto). | ✅ | Pruebas automáticas: cabecea saltando (pies a ~1 m), segundo salto no salta. |
+| 10 | Feedback: sonido, destello, vibración. | 🟡 falta: vibración (al final, decisión de Pudú) | Se siente el toque perfecto. |
 | 11 | Arquero: moverse, atajar / rechazar, saque y quemar; control humano. | ✅ | Prueba automática: saque y quemar. |
 | 12 | IA del arquero con perfiles. | ⬜ | Bots distintos atajan distinto. |
 | 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | 🟡 falta: minijuego de inicio (⏳ §14) | Pruebas automáticas: puntos, doble toque, quemar. |
@@ -259,12 +259,11 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 3. **Patadas animadas**: hoy son gestos de huesos; ¿buscamos animaciones (por ejemplo Mixamo)?
 4. **"Solo golpear la pelota bajando"** y la escalera de alturas pie → rodilla → cabeza: ¿siguen siendo regla? Hoy no están.
 5. **Cargas** (§5.2) y su relación con la chilena: ¿siguen en el plan?
-6. **Globo**: ¿con qué botón, ahora que no existe Levantar?
-7. **Puntos antes de los 20**: hoy un gol no pasa de 20 (supuesto de Claude). ¿Así?
-8. **Minijuego de dominar al inicio**: ¿cuándo lo hacemos?
-9. **Reglas del `CLAUDE.md` de la raíz**: conversar con el equipo la propuesta de Kurt antes de cambiarlo (en `main`, lo edita Pudú).
-10. **Tecla para cambiar de cámara**: F1 ya es de las ayudas visuales.
-11. **Fase 17 en red**: ¿se analiza o se queda en la misma PC?
+6. **Puntos antes de los 20**: hoy un gol no pasa de 20 (supuesto de Claude). ¿Así?
+7. **Minijuego de dominar al inicio**: ¿cuándo lo hacemos?
+8. **Reglas del `CLAUDE.md` de la raíz**: conversar con el equipo la propuesta de Kurt antes de cambiarlo (en `main`, lo edita Pudú).
+9. **Tecla para cambiar de cámara**: F1 ya es de las ayudas visuales.
+10. **Fase 17 en red**: ¿se analiza o se queda en la misma PC?
 
 ---
 
