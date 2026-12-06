@@ -1,8 +1,9 @@
 # partida_prueba.gd — Árbitro de prueba + panel de datos en pantalla (más adelante: arbitro_25.gd).
-# Escucha a la pelota, el arco y a los jugadores. Faltas ("[nombre] AL ARCO" + la razón): doble toque, fuera y
-# directo al arquero. Con "reiniciar_en_falta", la falta reinicia el nivel: todos a su lugar de inicio y el que
-# hizo la falta pasa a ser el arquero (cambia de lugar con el arquero anterior). El marcador NO se reinicia.
-# Gol y salida de la cancha reinician solo la pelota. Crea el marcador del 25 (marcador_25.gd).
+# Escucha a la pelota, el arco y a los jugadores. Faltas ("[nombre] AL ARCO" + la razón): doble toque, fuera,
+# directo al arquero (la tomó con las manos sin que picara) y quemado (el arquero le pegó con un lanzamiento).
+# Con "reiniciar_en_falta", la falta reinicia el nivel: todos a su lugar de inicio, el culpable pasa al arco y
+# empieza con la pelota en las manos. El marcador NO se reinicia. El que está al arco puede tocarla las veces
+# que quiera y quemar del 20 al 24. Gol y salida de la cancha reinician solo la pelota. Crea el marcador del 25.
 extends Node3D
 
 const MARCADOR := preload("marcador_25.gd")
@@ -35,13 +36,17 @@ var _toques_en_cadena: int = 0
 var _aviso: Label
 # Lugar de inicio de cada jugador. El lugar del arco pasa al que hace falta.
 var _inicio: Dictionary = {}
+var _marcador: Node
+# El arquero que acaba de quemar (hasta que la pelota pique o toque a alguien).
+var _quemando_por: Node = null
 
 @onready var _texto: Label = $PanelDebug/Texto
 
 
 func _ready() -> void:
 	_crear_aviso()
-	add_child(MARCADOR.new())
+	_marcador = MARCADOR.new()
+	add_child(_marcador)
 	_pelota = get_tree().get_first_node_in_group("pelota") as RigidBody3D
 	if _pelota != null:
 		_pelota.golpeada.connect(_al_tocar_pelota)
@@ -50,7 +55,7 @@ func _ready() -> void:
 	var arco := get_tree().get_first_node_in_group("arco")
 	if arco != null:
 		arco.gol.connect(func(_p): _evento("¡GOL!", true))
-		arco.fuera.connect(func(_p): _falta_o_evento("tiró fuera", "FUERA (lado o arriba del arco)"))
+		arco.fuera.connect(func(_p): _al_salir_fuera())
 	for jugador in get_tree().get_nodes_in_group("jugadores"):
 		_inicio[jugador] = jugador.global_position
 		jugador.sin_alcance.connect(func(golpe): _evento("Sin alcance para " + golpe))
@@ -68,6 +73,10 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if _pelota == null:
 		return
+	# Del 20 al 24 el que está al arco puede quemar.
+	var tramo_final: bool = _marcador.puntos >= _marcador.inicio_tramo_final and _marcador.puntos < _marcador.meta
+	for jugador in _inicio:
+		jugador.puede_quemar = tramo_final
 	# Altura de la parte de abajo de la pelota sobre el piso (por eso se resta el radio).
 	var altura: float = _pelota.global_position.y - altura_piso - _pelota.radio()
 	var rapidez := _pelota.linear_velocity.length()
@@ -75,7 +84,7 @@ func _process(_delta: float) -> void:
 	_texto.text = "Pelota: altura %.2f m · rapidez %.1f m/s\nÚltimo toque: %s · toques en la cadena: %d · picó: %s\nÚltimo evento: %s\n\n%s" % [
 		max(altura, 0.0), rapidez, quien, _toques_en_cadena, "sí" if _pico_despues_del_toque else "no",
 		_ultimo_evento,
-		"P1: WASD, Espacio, K dominar · L pase · J remate · P2: flechas, Num0, Num1/2/3 · P3: TFGH, Y, V/B/N\nGolpes al soltar (mantener = más fuerte) · el arquero no golpea, ataja · falta = al arco · R reinicia la pelota"]
+		"P1: WASD, Espacio, K/L/J, I atajar · P2: flechas, Num0, Num1/2/3, Num5 · P3: TFGH, Y, V/B/N, C\nAl arco: mantener atajar = tomarla · con ella en las manos: pase = saque, remate = quemar (20–24) · R pelota"]
 
 
 # ---------------------------------------------------------------- Cadena de toques
@@ -83,7 +92,16 @@ func _process(_delta: float) -> void:
 func _al_tocar_pelota(por: Node, golpe: String) -> void:
 	if por == null or _reiniciando:
 		return
-	if por == _ultimo_toque and _pico_despues_del_toque:
+	if _quemando_por != null and por != _quemando_por:
+		_quemando_por = null
+		if not " " in golpe:  # le pegó en el cuerpo ("pies", "pecho"...), no fue un golpe suyo: quemado
+			_falta(por, "lo quemaron")
+			return
+	if golpe.ends_with(" manos"):
+		# Saque o quemar: el lanzamiento del arquero reinicia la cadena de toques.
+		_reiniciar_cadena()
+		_quemando_por = por if golpe.begins_with("quemar") else null
+	elif por == _ultimo_toque and _pico_despues_del_toque and not por.al_arco:
 		_falta(por, "la tocó dos veces")
 		if reiniciar_en_falta:
 			return
@@ -98,6 +116,7 @@ func _al_tocar_pelota(por: Node, golpe: String) -> void:
 
 
 func _al_picar() -> void:
+	_quemando_por = null  # quemar que pica en el piso: no pasa nada
 	if _ultimo_toque != null:
 		_pico_despues_del_toque = true
 
@@ -121,14 +140,24 @@ func _falta_o_evento(motivo: String, texto_sin_culpable: String) -> void:
 		_evento(texto_sin_culpable, true)
 
 
-## Atajó el arquero: si la tiró otro, es falta de ese ("directo al arquero"); si no, solo se reinicia la pelota.
+## Fuera: falta del último que la tocó. Si fue un quemar que no le pegó a nadie, no pasa nada.
+func _al_salir_fuera() -> void:
+	if _quemando_por != null:
+		_quemando_por = null
+		_evento("Quemar fallido: no pasa nada", true)
+	else:
+		_falta_o_evento("tiró fuera", "FUERA (lado o arriba del arco)")
+
+
+## El arquero la tomó con las manos. Si venía directo del tiro de otro (sin picar): falta de ese.
+## Si no (picó, o la tocó él mismo), se la queda en las manos y puede sacar o quemar.
 func _al_atajar(arquero: Node) -> void:
 	if _reiniciando:
 		return
-	if _ultimo_toque != null and _ultimo_toque != arquero:
+	if _ultimo_toque != null and _ultimo_toque != arquero and not _pico_despues_del_toque:
 		_falta(_ultimo_toque, "tiró directo al arquero")
 	else:
-		_evento("Atajada de " + _nombre(arquero), true)
+		_evento("%s la tomó con las manos" % _nombre(arquero))
 
 
 func _falta(jugador: Node, motivo: String) -> void:
@@ -150,11 +179,17 @@ func _reiniciar_nivel(culpable: Node) -> void:
 		var lugar_del_arco: Vector3 = _inicio[arquero]
 		_inicio[arquero] = _inicio[culpable]
 		_inicio[culpable] = lugar_del_arco
-		arquero.poner_de_arquero(false)
-		culpable.poner_de_arquero(true)
+		arquero.poner_al_arco(false)
+		culpable.poner_al_arco(true)
 	for jugador in _inicio:
+		jugador.soltar_pelota()
 		jugador.colocar(_inicio[jugador])
 	_pelota.reiniciar()
+	_quemando_por = null
+	# El que está al arco empieza con la pelota en las manos (saque; del 20 al 24 puede quemar).
+	var nuevo_arquero := get_tree().get_first_node_in_group("arquero")
+	if nuevo_arquero != null:
+		nuevo_arquero.dar_pelota(_pelota)
 	_reiniciando = false
 
 
@@ -173,7 +208,10 @@ func _evento(texto: String, reiniciar_pelota: bool = false) -> void:
 	if reiniciar_pelota and not _reiniciando:
 		_reiniciando = true
 		await get_tree().create_timer(espera_reinicio).timeout
+		for jugador in _inicio:
+			jugador.soltar_pelota()
 		_pelota.reiniciar()
+		_quemando_por = null
 		_reiniciando = false
 
 

@@ -39,7 +39,7 @@ height = 1.45
 radius = 0.2
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_cara"]
-radius = 0.7
+radius = 0.9
 
 [node name="jugador" type="CharacterBody3D" unique_id=583573755]
 collision_layer = 2
@@ -115,12 +115,13 @@ script = ExtResource("6_remate")
 script = ExtResource("7_feedback")
 jugador = NodePath("..")
 
-[node name="ZonaAtajada" type="Area3D" parent="."]
+[node name="ZonaAtajada" type="Area3D" parent="." node_paths=PackedStringArray("jugador")]
 collision_layer = 0
 collision_mask = 4
 monitorable = false
 script = ExtResource("10_atajada")
+jugador = NodePath("..")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="ZonaAtajada"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 shape = SubResource("SphereShape3D_cara")

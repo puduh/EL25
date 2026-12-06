@@ -1,7 +1,8 @@
 # control_teclado_mando.gd — El ÚNICO script que lee botones (la IA será otro "Control" que llama a lo mismo).
 # Mover → dirección según la cámara activa; saltar. Dominar, pase y remate golpean al SOLTAR;
 # mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_):
-# p1 WASD, Espacio, K dominar, L pase, J remate · p2 flechas, Num0, Num1/2/3 · p3 (arquero) TFGH, Y.
+# p1 WASD, Espacio, K dominar, L pase, J remate, I atajar · p2 flechas, Num0, Num1/2/3, Num5 atajar
+# · p3 TFGH, Y, V/B/N, C atajar. Atajar solo sirve al arco (se mantiene).
 extends Node
 
 ## El jugador que este control mueve (normalmente el nodo padre).
@@ -34,9 +35,12 @@ func _physics_process(_delta: float) -> void:
 	jugador.direccion_deseada = _direccion_segun_camara(entrada)
 	if Input.is_action_just_pressed(prefijo + "saltar"):
 		jugador.saltar()
+	# Atajar (solo sirve al arco): mientras se mantiene, toma la pelota apenas entra a las manos.
+	if InputMap.has_action(prefijo + "atajar") and Input.is_action_pressed(prefijo + "atajar"):
+		jugador.atajar()
 	for accion in GOLPES:
 		if not InputMap.has_action(prefijo + accion):
-			continue  # personaje sin ese golpe (por ejemplo el arquero: p3_ solo camina y salta)
+			continue  # esa tecla no está en el Mapa de entrada para este prefijo
 		if Input.is_action_just_pressed(prefijo + accion):
 			_inicio_carga_ms[accion] = Time.get_ticks_msec()
 		if Input.is_action_just_released(prefijo + accion) and _inicio_carga_ms.has(accion):

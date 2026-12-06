@@ -107,7 +107,7 @@ posicion = Vector2(12, 262)
 [node name="pj3" parent="." unique_id=1592218960 instance=ExtResource("6_pj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.490623, 1.1, -11.32574)
 nombre_jugador = "PLAYER 3"
-es_arquero = true
+al_arco = true
 
 [node name="Modelo" parent="pj3/Cuerpo"]
 pelo = "corto"

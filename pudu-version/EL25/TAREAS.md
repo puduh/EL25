@@ -35,6 +35,7 @@
 | 2026-12-06 | **Modelos 3D** (Quaternius, CC0) para los tres: P1 hombre pelado polera azul, P2 mujer con moño polera naranja, arquero con barba sin polera. Solo visual; patada todavía sin animación. |
 | 2026-12-06 | **Todos se mueven con teclas:** pj2 pasa a ser PLAYER 2 (instancia de jugador.tscn: flechas, Num0 salta, Num1/2/3 golpes). Arquero camina y salta (TFGH, Y), sin golpes. P1 ya no usa las flechas. |
 | 2026-12-06 | **Los tres son jugadores y pueden ser arquero.** pj3 (TFGH, Y, V/B/N) empieza de arquero. El arquero no golpea, mira a la cancha y ataja. **Falta = reinicio del nivel** (no del marcador) y el culpable pasa al arco. Remate en **J** (U es incómoda). |
+| 2026-12-06 | **Estado "al arco"** (`al_arco`): movimiento libre, puede tocarla las veces que quiera, **tomarla con la mano** (mantener atajar: I / Num5 / C), empieza el nivel en el arco con la pelota, pase = saque, remate = **quemar** (solo 20–24). Directo al arquero = tomarla de un tiro sin pique. Quemar fallido (pica o sale) no es falta. |
 
 ---
 
