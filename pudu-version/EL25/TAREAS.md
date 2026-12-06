@@ -13,6 +13,8 @@
 | 2026-12-05 | **"Fuera" = la pelota pasa por los lados o por arriba del arco**, es decir, pega en el muro del arco pero fuera del área de gol. Hoy es un muro para controlarlo mejor; después puede ser espacio vacío con solo el área que detecta. Si la pelota se va de la cancha por otro lado (costados de la cancha o por encima de todo), no es "fuera": **solo se reinicia el juego**. |
 | 2026-12-05 | **Canchas de barrio, sin pasto:** cemento de calle, cancha de cemento y cancha de tierra. Cada superficie con su material físico. |
 | 2026-12-05 | **Pelota:** hoy 0,6 m (greybox). Quedará más chica: los números se ajustan siempre según la pelota con que se trabaje. |
+| 2026-12-06 | **Física a 120 ciclos por segundo** (antes 60): mejor precisión para el timing de los golpes. Si algún día el juego anda lento en un PC débil, se puede volver a 60 sin romper nada. |
+| 2026-12-06 | **Pelota de tamaño real: 0,22 m** (radio 0,11). El radio solo se cambia en `pelota.tscn`; los scripts lo leen con `radio()`. |
 | 2026-12-05 | **Escenas de prueba:** todo lo que es testeo vive en `escenas/pruebas/<tema>/` (por ejemplo `escenas/pruebas/pelota/prueba_rebote.tscn`). Lo que funcione se saca después a la carpeta de escenas general. La estructura de esta versión la decide Pudú. ⚠️ **Posible cambio a la arquitectura de `main`** (hoy usa `entities/`): se revisa **en conjunto con el equipo**, no se cambia por separado. |
 | 2026-12-05 | **Sin empujones.** Es todos contra el arquero (que va rotando): no hay botón de empujar. |
 
@@ -82,6 +84,29 @@ La pelota choca con mundo y personajes quietos, **no** con el jugador. Las área
 | Tiro al muro, fuera del arco | fuera |
 | Pelota por encima de 12 m | reinicio |
 
+### A6. Fase 1 — Pelota a tamaño real + 60 vs 120 ciclos (2026-12-06)
+| # | Tarea | Estado |
+|---|---|---|
+| 13 | Pelota a **0,22 m** de diámetro (radio 0,11). Masa, rebote, fricción y frenados se mantienen (se re-midieron y siguen bien) | ✅ |
+| 14 | `pelota.gd`: funciones `radio()` (lee el radio de la forma de choque) y `colocar(posición, velocidad)` (para pruebas). El panel de la partida ya no usa "0,3" fijo | ✅ |
+| 15 | `prueba_rebote.tscn` con script `prueba_rebote.gd`: tecla 1 botes, 2 rodar, 3 disparo a un muro delgado de 0,1 m (`MuroDelgado`). Muestra los ciclos de física actuales | ✅ |
+| 16 | Ciclos de física: **120 por segundo** (Ajustes del proyecto → Physics → Common → Physics Ticks per Second). Cuesta poco (pocos cuerpos) y mide el timing con el doble de detalle | ✅ |
+
+**Resultados (prueba automática, pelota de 0,22 m sobre cemento):**
+| Prueba | 60 ciclos | 120 ciclos |
+|---|---|---|
+| Soltar desde 2 m: botes | 1,29 · 0,88 · 0,60 · 0,43 · 0,30 m | 1,34 · 0,90 · 0,62 · 0,43 · 0,31 m |
+| Cada bote respecto al anterior | 65–71 % | 67–71 % |
+| Rodar a 5 m/s | 6,22 m, se para en 3,7 s | 6,23 m, se para en 3,7 s |
+| Disparo a muro de 0,1 m (30, 40, 60 y 80 m/s) | no lo atraviesa | no lo atraviesa |
+| Levantar (escena principal) | sube 1,49 m | — |
+| Dominar seguido (acomodándose bajo la pelota) | 12 toques sin tocar el piso | — |
+| Remate al centro | gol | — |
+
+Conclusión: la física casi no cambia (diferencias de 2–5 cm en los botes). La diferencia importante es el **timing**:
+un ciclo dura 16,7 ms a 60 y 8,3 ms a 120. La ventana "perfecto" (± 0,05 s) son ~6 ciclos a 60 y ~12 a 120,
+así que 120 mide el timing con el doble de detalle.
+
 ---
 
 ## B. VERSIÓN FINAL (después del testeo, siguiendo la arquitectura)
@@ -92,7 +117,6 @@ La pelota choca con mundo y personajes quietos, **no** con el jugador. Las área
 | Rotación del arquero | Quién va al arco cuando hay falta o la pelota sale por el muro del arco. |
 | Arquero: zona de desvío | A los costados: desvía la pelota hacia afuera. |
 | Superficies tierra y calle | Después del cemento. Tierra: rebota poco, frena más, bote algo irregular. |
-| Achicar la pelota | Al achicarla, reajustar fuerzas, alturas y frenados. |
 
 ## 🗄️ En el tintero (sin fecha, prioridad baja)
 | Tema | Nota |

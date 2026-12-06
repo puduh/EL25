@@ -34,7 +34,8 @@ signal sin_alcance(golpe: String)
 @export var altura_levantar: float = 1.6
 ## Dónde cae la pelota: metros delante del PJ.
 @export var avance_levantar: float = 0.6
-## Altura máxima de la pelota (desde los pies) para poder levantarla: tiene que estar abajo.
+## Altura máxima del CENTRO de la pelota (desde los pies) para poder levantarla: tiene que estar abajo.
+## Con la pelota quieta en el piso, su centro está a 0,11 m (el radio).
 @export var altura_maxima_levantar: float = 0.8
 
 @export_group("G1 dominar")
@@ -42,7 +43,8 @@ signal sin_alcance(golpe: String)
 @export var altura_dominar: float = 1.0
 ## Dónde cae la pelota: metros delante del PJ.
 @export var avance_dominar: float = 0.5
-## Altura mínima de la pelota (desde los pies) para dominar: tiene que estar en el aire.
+## Altura mínima del CENTRO de la pelota (desde los pies) para dominar: tiene que estar en el aire
+## (en el piso el centro está a 0,11 m).
 @export var altura_minima_dominar: float = 0.45
 
 @export_group("G2 pase")

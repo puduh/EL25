@@ -23,14 +23,14 @@ Es un **greybox de prueba de cámaras** (prototipo). Todavía no sigue la estruc
   - La raíz tiene el script `escenas/pruebas/partida/partida_prueba.gd` (árbitro de prueba: gol, fuera, atajada, salida de cancha → reinicia la pelota) y el panel `PanelDebug/Texto` con altura, rapidez y último evento.
   - Capas de choque (Ajustes del proyecto → Nombres de capas): 1 mundo, 2 jugador, 3 pelota, 4 personajes_quietos. La pelota no choca con el jugador.
   - Colisiones del piso y de todos los muros: `BoxShape3D`.
-  - `pelota`: **instancia** de `escenas/pruebas/pelota/pelota.tscn` (para cambiar la pelota se edita esa escena, no la principal). Roja, **0,6 m de diámetro**, colisión esférica de radio 0,3. Los colores de `pj2` y `arquero` son materiales internos de la escena.
+  - `pelota`: **instancia** de `escenas/pruebas/pelota/pelota.tscn` (para cambiar la pelota se edita esa escena, no la principal). Roja, **0,22 m de diámetro** (tamaño real), colisión esférica de radio 0,11. Los scripts leen el radio con `radio()`. Los colores de `pj2` y `arquero` son materiales internos de la escena.
   - Los números de cámara de `docs/ANALISIS_CAMARA.md` asumen otra cancha (20 × 10, arco en x = +10). **No se copian tal cual.**
   - Tres cámaras; se elige cuál se usa con la casilla **Current** (solo una marcada):
     - **cámara 1A** (antes `pj/Camera3D`): pegada al jugador.
     - **cámara 4** (antes `vision4/Pivot/Camera3D`): lateral respecto al arco, mira hacia −X desde x ≈ +10, z = −6, a ~3 m de alto, inclinada ~6° hacia abajo, FOV 40.
     - **cámara 3** (antes `vision 3/Pivot/Camera3D`): aérea trasera, inclinada ~38° hacia abajo, FOV 61, mira de frente al arco con la pared a la izquierda.
 - `pj.gd` (raíz) — script viejo del jugador (plantilla de Godot). **Ya no lo usa ninguna escena**; se reemplazó por `escenas/pruebas/pj/pj.gd`.
-- `escenas/pruebas/<tema>/` — **escenas de testeo** (decisión de Pudú para esta versión, en vez de `entities/` de la arquitectura). Hoy: `pj/`, `arco/`, `arquero/`, `partida/` y `escenas/pruebas/pelota/` con `pelota.tscn` + `pelota.gd` (señales `toco_piso` y `toco_cuerpo`, frenado al rodar, tecla R para reiniciar; los pisos deben estar en el grupo `"piso"`), `cemento.tres` (material físico) y `prueba_rebote.tscn` (suelta la pelota desde 2 m sobre cemento; barra negra de 2 m como referencia).
+- `escenas/pruebas/<tema>/` — **escenas de testeo** (decisión de Pudú para esta versión, en vez de `entities/` de la arquitectura). Hoy: `pj/`, `arco/`, `arquero/`, `partida/` y `escenas/pruebas/pelota/` con `pelota.tscn` + `pelota.gd` (señales `toco_piso` y `toco_cuerpo`, frenado al rodar, tecla R para reiniciar; los pisos deben estar en el grupo `"piso"`), `cemento.tres` (material físico) y `prueba_rebote.tscn` + `prueba_rebote.gd` (banco de pruebas: tecla 1 suelta la pelota desde 2 m y mide los botes, 2 la hace rodar a 5 m/s, 3 la dispara contra `MuroDelgado`; barra negra de 2 m como referencia).
 - `TAREAS.md` — **lista ordenada de tareas y decisiones de esta versión.** Se trabaja una tarea a la vez, preguntándole a Pudú en cada paso.
 - `material/` y `piso.tres` — materiales de prueba.
 

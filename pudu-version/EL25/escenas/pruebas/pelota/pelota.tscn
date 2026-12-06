@@ -8,11 +8,11 @@ friction = 0.5
 bounce = 0.6
 
 [sub_resource type="SphereMesh" id="SphereMesh_kxqy3"]
-radius = 0.3
-height = 0.6
+radius = 0.11
+height = 0.22
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_pelota"]
-radius = 0.3
+radius = 0.11
 
 [node name="pelota" type="RigidBody3D" unique_id=352901644]
 collision_layer = 4

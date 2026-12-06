@@ -16,7 +16,8 @@ signal fuera(pelota: Node3D)
 @export var ancho: float = 3.0
 ## Alto del arco en metros (del piso al travesaño).
 @export var alto: float = 2.0
-## Cuánto sobresalen las áreas desde el muro hacia la cancha. La pelota (radio 0,3) debe caber.
+## Cuánto sobresalen las áreas desde el muro hacia la cancha (m). Debe ser mayor que el diámetro
+## de la pelota (0,22) más lo que avanza en un ciclo de física (un remate de 16 m/s avanza 0,27 m a 60 ciclos).
 @export var profundidad: float = 0.6
 ## Grosor de los palos dibujados (solo visual).
 @export var grosor_palos: float = 0.12

@@ -48,7 +48,8 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	if _pelota == null:
 		return
-	var altura := _pelota.global_position.y - altura_piso - 0.3
+	# Altura de la parte de abajo de la pelota sobre el piso (por eso se resta el radio).
+	var altura: float = _pelota.global_position.y - altura_piso - _pelota.radio()
 	var rapidez := _pelota.linear_velocity.length()
 	_texto.text = "Pelota: altura %.2f m · rapidez %.1f m/s\nÚltimo evento: %s\n\n%s" % [
 		max(altura, 0.0), rapidez, _ultimo_evento,

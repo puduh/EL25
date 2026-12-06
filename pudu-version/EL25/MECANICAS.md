@@ -6,7 +6,8 @@
 | Mecánica | Escena | Script | Función / señal clave | Estado | Responsable |
 |---|---|---|---|---|---|
 | Moverse | entities/player/player.tscn | player.gd | `_physics_process` | ⏳ | |
-| Pelota física | entities/ball/ball.tscn | ball.gd | — | ⏳ | |
+| Pelota física (0,22 m, prueba) | escenas/pruebas/pelota/pelota.tscn | pelota.gd | `golpear()`, `radio()`, `colocar()`; señales `toco_piso`, `golpeada` | 🔧 | Pudú |
+| Banco de pruebas de la pelota (60 vs 120 ciclos) | escenas/pruebas/pelota/prueba_rebote.tscn | prueba_rebote.gd | teclas 1 / 2 / 3 | ✅ | Pudú |
 | G1 levantar / dominar | entities/player/player.tscn | player.gd | `apply_touch()` en Ball | ⏳ | |
 | G2 pase | entities/player/player.tscn (KickHitbox) | player.gd | `apply_kick()` en Ball | ⏳ | |
 | G3 tiro | entities/player/player.tscn (KickHitbox) | player.gd | `apply_kick()` en Ball | ⏳ | |

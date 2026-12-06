@@ -1,7 +1,10 @@
 # pelota.gd — Pelota de prueba (greybox).
 # Qué hace: avisa cuando toca el piso u otro cuerpo y cuando alguien la golpea,
 #           frena al rodar por el piso y vuelve a su posición inicial con la tecla R
-#           o si cae fuera del mapa. Otros nodos la golpean con golpear() o la frenan con detener().
+#           o si cae fuera del mapa. Otros nodos la golpean con golpear(), la frenan con detener()
+#           o la ponen en un punto con colocar() (escenas de prueba).
+#           Tamaño real: 0,22 m de diámetro. El radio se cambia SOLO en la forma de choque
+#           (CollisionShape3D) y en la malla; los demás scripts lo leen con radio().
 # Depende de: que los pisos estén en el grupo "piso" (pestaña Nodo → Grupos).
 # Señales que emite: toco_piso, toco_cuerpo(cuerpo), golpeada(por, golpe).
 extends RigidBody3D
@@ -24,6 +27,7 @@ var _transform_inicial: Transform3D
 var _pedir_reinicio: bool = false
 var _pedir_velocidad: bool = false
 var _velocidad_pedida: Vector3 = Vector3.ZERO
+var _posicion_pedida: Vector3 = Vector3.ZERO
 
 
 func _ready() -> void:
@@ -51,8 +55,25 @@ func _physics_process(delta: float) -> void:
 		_frenar_al_rodar(delta)
 
 
+## Radio de la pelota (m), leído de su forma de choque. Así nadie escribe el tamaño a mano.
+func radio() -> float:
+	var forma := $CollisionShape3D.shape as SphereShape3D
+	if forma == null:
+		push_warning("pelota.gd: la forma de choque no es una esfera; radio() devuelve 0.")
+		return 0.0
+	return forma.radius
+
+
 ## Devuelve la pelota a su posición inicial, quieta.
 func reiniciar() -> void:
+	colocar(_transform_inicial.origin)
+
+
+## Pone la pelota en un punto (coordenadas globales) con una velocidad de partida (por defecto, quieta).
+## Lo usan las escenas de prueba para repetir siempre el mismo lanzamiento.
+func colocar(posicion: Vector3, velocidad_inicial: Vector3 = Vector3.ZERO) -> void:
+	_posicion_pedida = posicion
+	_velocidad_pedida = velocidad_inicial
 	_pedir_reinicio = true
 	sleeping = false  # despierta la pelota: si "duerme", Godot no aplica el cambio
 
@@ -77,8 +98,8 @@ func _integrate_forces(estado: PhysicsDirectBodyState3D) -> void:
 	if _pedir_reinicio:
 		_pedir_reinicio = false
 		_pedir_velocidad = false
-		estado.transform = _transform_inicial
-		estado.linear_velocity = Vector3.ZERO
+		estado.transform = Transform3D(_transform_inicial.basis, _posicion_pedida)
+		estado.linear_velocity = _velocidad_pedida
 		estado.angular_velocity = Vector3.ZERO
 	elif _pedir_velocidad:
 		_pedir_velocidad = false
