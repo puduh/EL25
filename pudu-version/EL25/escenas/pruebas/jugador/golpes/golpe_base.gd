@@ -9,6 +9,8 @@ extends Node
 var motivo_fallo: String = ""
 ## Cuánto se cargó el golpe (0 = sin carga, 1 = carga máxima). Lo pone el jugador antes de intentar().
 var carga: float = 0.0
+## Variante del golpe ("" = normal, "globo" = pase alto). La pone el jugador antes de intentar().
+var variante: String = ""
 ## Calidad del último toque (0 = malo, 1 = punto dulce) y zona con que se dio. Los muestra el Feedback.
 var calidad_ultimo_toque: float = 1.0
 var ultima_zona: String = ""

@@ -100,7 +100,8 @@ func _mostrar_golpe(golpe: String) -> void:
 		_texto_golpe.text = ""
 		return
 	var calidad: float = nodo.calidad_ultimo_toque
-	var texto := "%s %s · toque %d%%" % [golpe.to_upper(), nodo.ultima_zona.to_upper(), roundi(calidad * 100.0)]
+	var nombre: String = nodo.variante if nodo.variante != "" else golpe  # "globo" se muestra como GLOBO
+	var texto := "%s %s · toque %d%%" % [nombre.to_upper(), nodo.ultima_zona.to_upper(), roundi(calidad * 100.0)]
 	if golpe == "dominar":
 		calidad = nodo.control
 		texto += " · control %d%%" % roundi(calidad * 100.0)

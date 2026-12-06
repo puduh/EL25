@@ -1,5 +1,5 @@
 # jugador.gd — Cuerpo del jugador: camina, salta, gira y lleva Pies y CuerpoFisico (empujan la pelota).
-# LARGO (~220 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos) y las preguntas de zonas.
+# LARGO (~230 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos) y las preguntas de zonas.
 # Los botones los lee Control; los golpes viven en Golpes (uno por script) y se piden con intentar_golpe().
 # Las zonas de toque las calcula Cuerpo/Zonas. Persona de 1,70 m: el centro está a 0,85 m de los pies.
 # AL ARCO (al_arco): se mueve y golpea igual, pero además usa las manos (ZonaAtajada): atajar() la toma y,
@@ -144,13 +144,21 @@ func _physics_process(delta: float) -> void:
 
 
 ## Pide un salto (sale en el próximo ciclo si está en el piso).
+## Saltar de nuevo EN EL AIRE = chilena (no hay doble salto).
 func saltar() -> void:
+	if not is_on_floor():
+		# ESPACIO PARA LA CHILENA: cuando exista Golpes/Chilena (golpes/golpe_chilena.gd), este segundo
+		# salto la intenta. Hoy no hace nada: sin golpe, sin gesto, sin efecto.
+		if _golpes.has_node("Chilena"):
+			intentar_golpe("Chilena")
+		return
 	_pedir_salto = true
 
 
 ## Intenta un golpe por su nombre de nodo dentro de Golpes ("Dominar", "Pase", "Remate").
+## "variante": "" normal, "globo" = pase alto (mantener pase + apretar dominar).
 ## Si sale, avisa golpeo y devuelve true; si la pelota no está al alcance, avisa sin_alcance y devuelve false.
-func intentar_golpe(nombre: String, carga: float = 0.0) -> bool:
+func intentar_golpe(nombre: String, carga: float = 0.0, variante: String = "") -> bool:
 	if _manos.pelota_en_manos != null:
 		# Con la pelota en las manos: pase = saque, remate = quemar (si se puede; si no, saque).
 		if nombre == "Dominar":
@@ -165,6 +173,7 @@ func intentar_golpe(nombre: String, carga: float = 0.0) -> bool:
 		return false
 	golpe.motivo_fallo = ""
 	golpe.carga = carga
+	golpe.variante = variante
 	if golpe.intentar(self):
 		golpeo.emit(nombre.to_lower())
 		return true
