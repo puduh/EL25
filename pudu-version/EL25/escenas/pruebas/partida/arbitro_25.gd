@@ -1,4 +1,5 @@
 # arbitro_25.gd — El ÁRBITRO del 25: escucha a la pelota, el arco y los jugadores, lleva la cuenta y decide.
+# LARGO (~200 líneas): se acepta porque todas las reglas del 25 tienen que leerse juntas para no contradecirse. En la versión base: separar faltas y reinicio del nivel.
 # Reglas: cadena de toques, faltas (doble toque, fuera, directo al arquero, quemado), quién va al arco,
 # quemar (del 20 al 24) y reinicios. No dibuja nada: AVISA con señales y los demás escuchan
 # (puntos_25.gd los goles; marcador_25.gd las faltas; panel_partida.gd todo, para depurar).

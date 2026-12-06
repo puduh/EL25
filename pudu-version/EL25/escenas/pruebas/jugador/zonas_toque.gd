@@ -1,4 +1,5 @@
 # zonas_toque.gd — Zonas del cuerpo donde se puede tocar la pelota, y su dibujo en pantalla.
+# LARGO (~180 líneas): se acepta porque la mitad es el DIBUJO de las zonas (ayuda visual). En la versión base: el dibujo va en su propio script.
 # Zonas (alturas desde los pies al CENTRO de la pelota):
 #   PIES, RODILLA, PECHO: delante del jugador. TACO: a la altura de los pies, DETRÁS.
 #   CABEZA: justo encima de la cabeza (dominar). FRENTE: delante de la cara (pase y remate de cabeza).

@@ -1,4 +1,5 @@
 # jugador.gd — Cuerpo del jugador: camina, salta, gira y lleva Pies y CuerpoFisico (empujan la pelota).
+# LARGO (~220 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos) y las preguntas de zonas.
 # Los botones los lee Control; los golpes viven en Golpes (uno por script) y se piden con intentar_golpe().
 # Las zonas de toque las calcula Cuerpo/Zonas. Persona de 1,70 m: el centro está a 0,85 m de los pies.
 # AL ARCO (al_arco): se mueve y golpea igual, pero además usa las manos (ZonaAtajada): atajar() la toma y,

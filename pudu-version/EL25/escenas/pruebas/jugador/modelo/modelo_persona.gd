@@ -1,4 +1,5 @@
 # modelo_persona.gd — Modelo 3D de persona (Quaternius, CC0): solo se ve, no choca con nada.
+# LARGO (~215 líneas): se acepta porque es solo visual (apariencia + animaciones). En la versión base: separar la apariencia (pelo, polera) de la elección de animaciones y gestos.
 # Carga el cuerpo (hombre o mujer), le pone pelo o barba, pinta polera y zapatillas (polera.gdshader)
 # y elige la animación (quieto, trotar, en el aire) según la velocidad de "cuerpo".
 # GESTOS: escucha los golpes de "cuerpo" (señal golpeo) y los toques de la pelota (señal golpeada):
