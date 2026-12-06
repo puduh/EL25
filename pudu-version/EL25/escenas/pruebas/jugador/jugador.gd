@@ -40,6 +40,7 @@ var direccion_deseada: Vector3 = Vector3.ZERO
 var puede_quemar: bool = false
 
 var _pedir_salto: bool = false
+var _ultimo_atajar_ms: int = -1000
 # Dónde van las partes físicas respecto al centro del jugador (se lee de su posición en el editor).
 var _partes_fisicas: Array[Node3D] = []
 var _desfases: Array[Vector3] = []
@@ -79,7 +80,18 @@ func poner_al_arco(si: bool) -> void:
 ## Al arco: intenta tomar la pelota con las manos (el Control lo llama mientras se mantiene el botón).
 func atajar() -> void:
 	if al_arco:
+		_ultimo_atajar_ms = Time.get_ticks_msec()
 		_manos.tomar()
+
+
+## Está al arco y manteniendo atajar ahora mismo (el modelo estira los brazos).
+func esta_atajando() -> bool:
+	return al_arco and Time.get_ticks_msec() - _ultimo_atajar_ms < 100
+
+
+## Tiene la pelota en las manos (el modelo pone los brazos adelante).
+func tiene_pelota_en_manos() -> bool:
+	return _manos.pelota_en_manos != null
 
 
 ## Al arco: empieza con la pelota en las manos (al reiniciar el nivel).
@@ -136,26 +148,34 @@ func saltar() -> void:
 
 
 ## Intenta un golpe por su nombre de nodo dentro de Golpes ("Dominar", "Pase", "Remate").
-## Si sale, avisa golpeo; si la pelota no está al alcance, avisa sin_alcance.
-func intentar_golpe(nombre: String, carga: float = 0.0) -> void:
+## Si sale, avisa golpeo y devuelve true; si la pelota no está al alcance, avisa sin_alcance y devuelve false.
+func intentar_golpe(nombre: String, carga: float = 0.0) -> bool:
 	if _manos.pelota_en_manos != null:
 		# Con la pelota en las manos: pase = saque, remate = quemar (si se puede; si no, saque).
 		if nombre == "Dominar":
-			return
+			return false
 		var quemar: bool = nombre == "Remate" and puede_quemar
 		_manos.lanzar(quemar)
 		golpeo.emit("quemar" if quemar else "saque")
-		return
+		return true
 	var golpe := _golpes.get_node_or_null(nombre)
 	if golpe == null:
 		push_warning("jugador.gd: no hay un golpe llamado '%s' dentro de Golpes." % nombre)
-		return
+		return false
 	golpe.motivo_fallo = ""
 	golpe.carga = carga
 	if golpe.intentar(self):
 		golpeo.emit(nombre.to_lower())
+		return true
 	else:
 		sin_alcance.emit(nombre.to_lower() + golpe.motivo_fallo)
+	return false
+
+
+## ¿Saldría ese golpe ahora? Lo usa el buffer del Control (un apretón temprano espera a la pelota).
+func golpe_listo(nombre: String) -> bool:
+	var golpe := _golpes.get_node_or_null(nombre)
+	return golpe != null and _manos.pelota_en_manos == null and golpe.se_puede(self)
 
 
 ## Gira el cuerpo (no la raíz, para no girar la cámara pegada al jugador) hacia una dirección horizontal.

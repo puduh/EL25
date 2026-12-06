@@ -52,6 +52,10 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	return true
 
 
+func se_puede(jugador: CharacterBody3D) -> bool:
+	return _acepta(jugador.zona_de_la_pelota())
+
+
 ## Zonas desde donde se puede dar este golpe.
 func _acepta(zona: String) -> bool:
 	return zona in ["pies", "taco", "rodilla", "frente"]

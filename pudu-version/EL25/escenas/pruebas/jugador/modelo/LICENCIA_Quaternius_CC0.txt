@@ -1,5 +1,6 @@
 Personajes y animaciones de Quaternius (quaternius.itch.io): "Universal Base Characters [Standard]"
-y "Universal Animation Library [Standard]". Descargados el 2026-12-06. Licencia CC0: uso libre, también comercial.
+y "Universal Animation Library [Standard]" + "Universal Animation Library 2 [Standard]" (animaciones_UAL2.glb).
+Descargados el 2026-12-06. Licencia CC0: uso libre, también comercial.
 Se usan en modelo_persona.gd (cuerpos, pelos Hair_*, barba y animaciones_UAL1.glb).
 
 -------------------------------------------------------

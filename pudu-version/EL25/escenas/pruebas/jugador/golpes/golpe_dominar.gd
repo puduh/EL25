@@ -1,4 +1,5 @@
-# golpe_dominar.gd — Dominar (botón K). También LEVANTA la pelota del piso.
+# golpe_dominar.gd — Dominar (botón K). También LEVANTA la pelota del piso: generoso (fluidez), siempre al menos
+#   al pecho; en el punto dulce o cargado sube a la altura ideal de cabeza.
 # Zonas: PIES (en el piso la levanta; en el aire la domina), RODILLA y CABEZA (solo encima).
 #   Pecho, frente y taco NO dominan.
 # CARGA: K golpea al SOLTAR; mantenerlo sube más y más recta la dominada de pie o rodilla (llega a la cabeza).
@@ -11,8 +12,9 @@ extends GolpeBase
 ## Cuenta como "en el piso" si el centro de la pelota está a esta altura o menos y casi no se mueve en vertical.
 ## Quieta en el piso, su centro está a 0,11 m (el radio).
 @export var altura_maxima_piso: float = 0.18
-## Cuánto sube al sacarla del piso (m).
-@export var altura_desde_piso: float = 1.6
+## Lo MÍNIMO que sube al sacarla del piso (m): 1,3 = pecho. En el punto dulce (distancia_ideal) o con
+## carga sube hasta "altura_ideal_cabeza" (sobre la cabeza).
+@export var altura_desde_piso: float = 1.3
 ## Dónde cae al sacarla del piso (m delante del jugador).
 @export var avance_desde_piso: float = 0.6
 
@@ -45,7 +47,7 @@ extends GolpeBase
 ## Segundos después de apretar en que no se puede volver a golpear.
 @export var enfriamiento: float = 0.35
 ## Encendido = apretar en falso (sin pelota en una zona válida) también activa el enfriamiento.
-@export var castigar_apretar_en_falso: bool = true
+@export var castigar_apretar_en_falso: bool = false
 
 @export_group("Calidad del toque y control")
 ## Altura ideal del centro de la pelota (desde los pies) en cada zona (m).
@@ -53,11 +55,11 @@ extends GolpeBase
 @export var altura_ideal_rodilla: float = 0.55
 @export var altura_ideal_cabeza: float = 1.95
 ## Error de altura con que el toque vale 0 (m).
-@export var tolerancia_altura: float = 0.35
+@export var tolerancia_altura: float = 0.45
 ## Distancia ideal delante del jugador con pie o rodilla (m). En la cabeza es 0 (justo encima).
 @export var distancia_ideal: float = 0.45
 ## Error de distancia con que el toque vale 0 (m).
-@export var tolerancia_distancia: float = 0.5
+@export var tolerancia_distancia: float = 0.6
 ## Cuánto pesa el último toque en el control (más alto = el control cambia más rápido).
 @export_range(0.0, 1.0) var peso_ultimo_toque: float = 0.5
 ## Con control 0, cuánto varía la altura (0,5 = ±50 %).
@@ -92,7 +94,9 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	var desvio := Vector3.ZERO
 	if en_el_piso:
 		ultima_zona = "piso"
-		calidad_ultimo_toque = 1.0
+		calidad_ultimo_toque = _calidad(jugador, pelota, "piso")
+		var hasta_cabeza: float = altura_ideal_cabeza - jugador.altura_sobre_pies(pelota)
+		altura = lerpf(altura_desde_piso, hasta_cabeza, maxf(calidad_ultimo_toque, carga))
 		control = 1.0
 	else:
 		ultima_zona = zona
@@ -120,10 +124,18 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	return true
 
 
+## Para el buffer del Control: ¿saldría ahora? (sin enfriamiento y con la pelota en una zona de dominar).
+func se_puede(jugador: CharacterBody3D) -> bool:
+	return Time.get_ticks_msec() - _ultimo_apreton_ms >= int(enfriamiento * 1000.0) \
+			and jugador.zona_de_la_pelota() in ["pies", "rodilla", "cabeza"]
+
+
 func _calidad(jugador: CharacterBody3D, pelota: RigidBody3D, zona: String) -> float:
 	var altura_ideal := altura_ideal_pies
 	var distancia := distancia_ideal
-	if zona == "rodilla":
+	if zona == "piso":
+		altura_ideal = jugador.altura_sobre_pies(pelota)  # en el piso solo cuenta la distancia
+	elif zona == "rodilla":
 		altura_ideal = altura_ideal_rodilla
 	elif zona == "cabeza":
 		altura_ideal = altura_ideal_cabeza

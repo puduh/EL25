@@ -1,11 +1,17 @@
 # modelo_persona.gd — Modelo 3D de persona (Quaternius, CC0): solo se ve, no choca con nada.
 # Carga el cuerpo (hombre o mujer), le pone pelo o barba, pinta polera y zapatillas (polera.gdshader)
 # y elige la animación (quieto, trotar, en el aire) según la velocidad de "cuerpo".
+# GESTOS: escucha los golpes de "cuerpo" (señal golpeo) y los toques de la pelota (señal golpeada):
+#   patadas, rodilla, taco, cabezazo y pecho → gestos_modelo.gd (gira huesos, va dentro del Skeleton3D);
+#   saque y quemar → animación OverhandThrow (librería 2); pelota en el cuerpo del arquero → Punch_Jab (rechazo);
+#   pelota en las manos o atajando → brazos adelante.
 # El nodo se pone a la altura de los PIES del personaje, mirando hacia −Z (su "adelante").
 extends Node3D
 
 const RUTA := "res://escenas/pruebas/jugador/modelo/"
 const ANIMACIONES := preload(RUTA + "animaciones_UAL1.glb")
+const ANIMACIONES_2 := preload(RUTA + "animaciones_UAL2.glb")
+const GESTOS := preload(RUTA + "gestos_modelo.gd")
 const POLERA := preload(RUTA + "polera.gdshader")
 const PELOS := {"pelado": "", "corto": "Hair_Buzzed", "moño": "Hair_Buns"}
 const HUESOS_POLERA := ["spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r"]
@@ -35,7 +41,20 @@ const HUESOS_ZAPATILLAS := ["foot_l", "foot_r", "ball_l", "ball_r"]
 ## Segundos que tarda en pasar de una animación a otra.
 @export var mezcla: float = 0.2
 
+@export_group("Gestos")
+## Velocidad del lanzamiento con la mano (saque y quemar). 1 = normal.
+@export var velocidad_lanzar: float = 1.6
+## Segundo de la animación de lanzar desde el que se empieza (se salta la preparación lenta).
+@export var inicio_lanzar: float = 0.22
+## Velocidad del manotazo (rechazo del arquero). 1 = normal.
+@export var velocidad_rechazo: float = 1.3
+## Qué tan rápido suben y bajan los brazos al tomar la pelota (más alto = más rápido).
+@export var rapidez_brazos: float = 6.0
+
 var _animador: AnimationPlayer
+var _gestos: SkeletonModifier3D
+# Hasta cuándo (ms) se está haciendo una animación entera (lanzar, rechazo): mientras, no se cambia.
+var _accion_hasta_ms: int = 0
 
 
 func _ready() -> void:
@@ -55,12 +74,22 @@ func _ready() -> void:
 	_animador.add_animation_library("", ANIMACIONES.instantiate().find_child("AnimationPlayer", true, false).get_animation_library(""))
 	for nombre in ["Idle", "Jog_Fwd", "Jump"]:
 		_animador.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
+	_animador.add_animation_library("ual2", ANIMACIONES_2.instantiate().find_child("AnimationPlayer", true, false).get_animation_library(""))
 	_animador.play("Idle")
+	_crear_gestos(modelo, esqueleto)
+	if cuerpo != null:
+		cuerpo.golpeo.connect(_al_golpear)
+		_conectar_pelota.call_deferred()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if cuerpo == null:
 		return
+	var con_brazos: bool = cuerpo.has_method("tiene_pelota_en_manos") \
+			and (cuerpo.tiene_pelota_en_manos() or cuerpo.esta_atajando())
+	_gestos.peso_brazos = move_toward(_gestos.peso_brazos, 1.0 if con_brazos else 0.0, rapidez_brazos * delta)
+	if Time.get_ticks_msec() < _accion_hasta_ms:
+		return  # lanzando o rechazando: se deja terminar
 	var rapidez := Vector2(cuerpo.velocity.x, cuerpo.velocity.z).length()
 	var animacion := "Idle"
 	var velocidad_animacion := 1.0
@@ -72,6 +101,67 @@ func _process(_delta: float) -> void:
 	if _animador.current_animation != animacion:
 		_animador.play(animacion, mezcla)
 	_animador.speed_scale = velocidad_animacion
+
+
+# ---------------------------------------------------------------- Gestos
+
+## Crea gestos_modelo.gd dentro del esqueleto y le dice dónde es adelante y arriba para ese esqueleto.
+func _crear_gestos(modelo: Node3D, esqueleto: Skeleton3D) -> void:
+	_gestos = GESTOS.new()
+	esqueleto.add_child(_gestos)
+	var base := (modelo.global_transform.affine_inverse() * esqueleto.global_transform).basis.inverse()
+	_gestos.preparar(base * Vector3.BACK, base * Vector3.UP)  # el modelo, sin girar, mira hacia +Z
+
+
+func _conectar_pelota() -> void:
+	var pelota := get_tree().get_first_node_in_group("pelota")
+	if pelota != null:
+		pelota.golpeada.connect(_al_tocar_pelota)
+
+
+## Golpe con botón: el gesto depende del golpe y de la zona donde estaba la pelota.
+func _al_golpear(golpe: String) -> void:
+	if golpe == "saque" or golpe == "quemar":
+		_accion("ual2/OverhandThrow", inicio_lanzar, velocidad_lanzar)
+		return
+	var nodo := cuerpo.get_node_or_null("Golpes/" + golpe.capitalize())
+	var zona: String = nodo.ultima_zona if nodo != null else ""
+	var carga: float = nodo.carga if nodo != null else 0.0
+	var gesto := golpe  # "dominar", "pase" o "remate" con el pie
+	match zona:
+		"frente", "cabeza", "pecho", "taco", "volea":
+			gesto = zona
+		"rodilla":
+			gesto = "rodilla" if golpe == "dominar" else "volea"
+	_gestos.hacer(gesto, _pelota_a_la_derecha(), carga)
+
+
+## Toques sin botón (la pelota chocó con el cuerpo): pecho y taco tienen gesto;
+## al arco, en el pecho o el cuerpo = manotazo (rechazo con la mano).
+func _al_tocar_pelota(por: Node, golpe: String) -> void:
+	if por != cuerpo:
+		return
+	if cuerpo.al_arco and (golpe == "pecho" or golpe == "cuerpo"):
+		_accion("Punch_Jab", 0.0, velocidad_rechazo)
+	elif golpe == "pecho" or golpe == "taco":
+		_gestos.hacer(golpe, _pelota_a_la_derecha())
+
+
+## Una animación entera (lanzar, rechazo), empezando en "desde" segundos.
+func _accion(nombre: String, desde: float, velocidad: float) -> void:
+	_animador.speed_scale = 1.0
+	_animador.play(nombre, 0.08, velocidad)
+	if desde > 0.0:
+		_animador.seek(desde, true)
+	_accion_hasta_ms = Time.get_ticks_msec() + int((_animador.current_animation_length - desde) / velocidad * 1000.0)
+
+
+## La pelota está a la derecha del jugador (patea con la pierna derecha).
+func _pelota_a_la_derecha() -> bool:
+	var pelota := get_tree().get_first_node_in_group("pelota") as Node3D
+	if pelota == null:
+		return true
+	return (pelota.global_position - cuerpo.global_position).dot(cuerpo.mirando.cross(Vector3.UP)) >= 0.0
 
 
 ## La malla de la piel (la más grande; las otras son ojos y cejas).

@@ -4,6 +4,17 @@
 > Estado: ⏳ pendiente · 🔧 en progreso · ✅ hecha · 🗄️ en el tintero
 > Las decisiones de diseño de esta lista se llevan al GDD (`docs/`) cuando el equipo las valide.
 
+## Principio de diseño: FLUIDEZ (manda sobre todo lo demás)
+El juego debe sentirse **fluido** en su ciclo principal, que se repite todo el partido:
+1. **Levantarla** (del piso).
+2. **Dar un pase.**
+3. El que recibe, **levantarla** (o dominarla).
+4. **Dar pase o rematar.**
+5. **Fallar y al arco**, o **gol y sumar puntos**.
+6. **Repetir.**
+
+Si levantarla o pasarla se complica, el juego se frena y aburre. Por eso estas acciones son **generosas**: zona amplia, buffer (apretar un poco antes igual vale) y un resultado mínimo garantizado. La dificultad va en el punto dulce (hacerlo **mejor**), no en lograrlo. Toda mecánica nueva se revisa contra este ciclo.
+
 ## Decisiones tomadas
 | Fecha | Decisión |
 |---|---|
@@ -37,6 +48,10 @@
 | 2026-12-06 | **Los tres son jugadores y pueden ser arquero.** pj3 (TFGH, Y, V/B/N) empieza de arquero. El arquero no golpea, mira a la cancha y ataja. **Falta = reinicio del nivel** (no del marcador) y el culpable pasa al arco. Remate en **J** (U es incómoda). |
 | 2026-12-06 | **Estado "al arco"** (`al_arco`): movimiento libre, puede tocarla las veces que quiera, **tomarla con la mano** (mantener atajar: I / Num5 / C), empieza el nivel en el arco con la pelota, pase = saque, remate = **quemar** (solo 20–24). Directo al arquero = tomarla de un tiro sin pique. Quemar fallido (pica o sale) no es falta. |
 | 2026-12-06 | **Anillo de carga** en los pies: aparece y late solo mientras se mantiene un golpe (verde dominar, azul pase, naranja remate). **Escenario de pase** (`escenarios/escenario_pase.tscn`, F6): a los 2 s P2 le pasa a donde está P1. |
+| 2026-12-06 | **Árbitro definitivo (de prueba) separado en partes:** `Arbitro` decide y avisa con señales, `Puntos` cuenta, `Marcador` muestra, `PanelDebug` muestra datos. **Ayudas visuales con un clic:** casilla `Mostrar Ayudas` (raíz de Testing3d) o F1. |
+| 2026-12-06 | **Animaciones:** patadas, cabezazo, pecho y brazos son **gestos hechos por código** (`gestos_modelo.gd`; no hay animaciones gratis de patear). Saque y quemar = `OverhandThrow` (librería 2 de Quaternius, CC0). Rechazo del arquero = `Punch_Jab`. ⏳ Pudú revisa Mixamo por si hay patadas mejores. |
+| 2026-12-06 | **Levantar generoso (fluidez), usando lo que ya existía:** zonas más amplias para todos (`alcance` 0,6 → 0,9 en jugador.tscn, `angulo_zona` 60° → 80°, `alcance_volea` 1,0 → 1,3 para que la volea no se achique). Desde el piso sube como mínimo `altura_desde_piso` (1,6 → 1,3 = pecho) y, en el punto dulce (`distancia_ideal`) o cargado, hasta `altura_ideal_cabeza` (sobre la cabeza). **Buffer** (lo único nuevo): si sueltas el golpe antes de que llegue la pelota, espera hasta 0,4 s y sale solo (`buffer` en el Control). Apretar en falso ya no castiga (`castigar_apretar_en_falso` apagado). Dominadas con más tolerancia (altura 0,35 → 0,45, distancia 0,5 → 0,6). **Sonido** en cada dominada (`feedback/dominada.wav`). |
+| 2026-12-06 | **Regla de trabajo: respetar lo que existe.** Cada ajuste (sobre todo de feeling) modifica primero valores de lo que ya hay. Solo se agrega algo nuevo si es una mecánica que no existía, preguntando antes. La primera versión del levantar agregó ~150 líneas; rehecha con lo existente quedó en una fracción. |
 
 ---
 

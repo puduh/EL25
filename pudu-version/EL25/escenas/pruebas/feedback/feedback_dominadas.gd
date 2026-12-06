@@ -2,6 +2,8 @@
 #   1) dominadas seguidas y récord (cambia de color a los 5, 10 y 20);
 #   2) el último golpe: zona, calidad, carga y control ("DOMINAR RODILLA · toque 80% · control 65%").
 # La serie termina cuando la pelota toca el piso, se reinicia o se da un pase / remate.
+# SONIDO: cada dominada (también levantarla del piso) suena.
+#   El sonido NO es ayuda visual: sigue sonando con F1 apagado.
 extends Node3D
 
 ## El jugador al que se le cuentan las dominadas (normalmente el nodo padre).
@@ -20,7 +22,14 @@ extends Node3D
 @export var color_10: Color = Color(1.0, 0.5, 0.1)
 @export var color_20: Color = Color(1.0, 0.2, 0.6)
 
+@export_group("Sonido")
+## Sonido de cada dominada (vacío = sin sonido).
+@export var sonido_dominada: AudioStream = preload("res://escenas/pruebas/feedback/dominada.wav")
+## Volumen (dB). 0 = como viene el archivo; −6 = la mitad.
+@export var volumen: float = -4.0
+
 var _cuenta: int = 0
+var _sonido: AudioStreamPlayer
 var _ultima_serie: int = 0
 var _record: int = 0
 var _texto_dominadas: Label
@@ -30,6 +39,11 @@ var _texto_golpe: Label
 func _ready() -> void:
 	_crear_textos()
 	_actualizar_dominadas()
+	_sonido = AudioStreamPlayer.new()
+	_sonido.stream = sonido_dominada
+	_sonido.volume_db = volumen
+	_sonido.max_polyphony = 3  # dos dominadas muy seguidas no se cortan
+	add_child(_sonido)
 	if jugador != null:
 		jugador.golpeo.connect(_al_golpear)
 	# La pelota entra a su grupo en su propio _ready, que puede correr después de este.
@@ -48,6 +62,8 @@ func _al_golpear(golpe: String) -> void:
 		_cuenta += 1
 		_record = max(_record, _cuenta)
 		_actualizar_dominadas()
+		if _sonido.stream != null:
+			_sonido.play()
 	else:
 		_terminar_serie()
 	_mostrar_golpe(golpe)
@@ -96,6 +112,8 @@ func _mostrar_golpe(golpe: String) -> void:
 
 func _crear_textos() -> void:
 	var capa := CanvasLayer.new()
+	# AYUDA VISUAL (debug): este texto se prende y apaga con "Mostrar Ayudas" (raíz de la escena) o F1.
+	capa.add_to_group("ayudas_visuales")
 	add_child(capa)
 	_texto_dominadas = _crear_label(capa, posicion)
 	_texto_golpe = _crear_label(capa, posicion + Vector2(0, tamano_letra * 1.5))

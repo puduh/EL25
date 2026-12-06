@@ -71,7 +71,7 @@ cuerpo = NodePath("../..")
 [node name="Zonas" type="Node3D" parent="Cuerpo" unique_id=1409751125 node_paths=PackedStringArray("jugador")]
 script = ExtResource("8_zonas")
 jugador = NodePath("../..")
-alcance = 0.6
+alcance = 0.9
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=182976615]
 shape = SubResource("CylinderShape3D_cuerpo")

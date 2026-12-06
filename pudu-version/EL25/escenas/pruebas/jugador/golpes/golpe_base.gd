@@ -19,6 +19,11 @@ func intentar(_jugador: CharacterBody3D) -> bool:
 	return false
 
 
+## ¿Saldría el golpe si se intenta ahora? (sin efectos). La usa el buffer del Control. Cada golpe la reemplaza.
+func se_puede(_jugador: CharacterBody3D) -> bool:
+	return false
+
+
 ## Gravedad que siente la pelota (m/s²).
 func gravedad_de(pelota: RigidBody3D) -> float:
 	return float(ProjectSettings.get_setting("physics/3d/default_gravity")) * pelota.gravity_scale

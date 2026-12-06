@@ -22,11 +22,11 @@ const VOLEA := "volea"
 ## Distancia horizontal máxima entre el centro del jugador y la pelota (m), para pies, rodilla, pecho y taco.
 @export var alcance: float = 1.2
 ## Ángulo hacia cada lado (grados): de donde mira (pies, rodilla, pecho, frente) y de su espalda (taco).
-@export_range(10.0, 90.0) var angulo_zona: float = 60.0
+@export_range(10.0, 90.0) var angulo_zona: float = 80.0
 ## Distancia máxima delante de la cara para el cabezazo (m).
 @export var alcance_frente: float = 0.6
 ## La VOLEA llega hasta esta distancia (m), más allá del alcance normal.
-@export var alcance_volea: float = 1.0
+@export var alcance_volea: float = 1.3
 
 @export_group("Alturas (desde los pies al centro de la pelota)")
 ## Hasta aquí es PIES (y TACO detrás). Es también donde empieza la rodilla.
@@ -64,6 +64,8 @@ var _materiales: Dictionary = {}
 
 
 func _ready() -> void:
+	# AYUDA VISUAL (debug): las zonas de colores se prenden y apagan con la casilla "Mostrar Ayudas" o F1.
+	add_to_group("ayudas_visuales")
 	if mostrar_zonas:
 		_dibujar_zonas()
 

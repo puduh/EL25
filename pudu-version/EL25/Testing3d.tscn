@@ -7,6 +7,10 @@
 [ext_resource type="PackedScene" uid="uid://dclddg7yspc6w" path="res://escenas/pruebas/arco/arco.tscn" id="8_arco"]
 [ext_resource type="Script" uid="uid://krrknjgjd2y2" path="res://escenas/pruebas/partida/partida_prueba.gd" id="9_partida"]
 [ext_resource type="Script" uid="uid://dk4qo1cw7jn5j" path="res://escenas/pruebas/jugador/modelo/modelo_persona.gd" id="10_modelo"]
+[ext_resource type="Script" uid="uid://dmryc6nqo4p8q" path="res://escenas/pruebas/partida/arbitro_25.gd" id="11_arbitro"]
+[ext_resource type="Script" uid="uid://bi4m5cbnh2nep" path="res://escenas/pruebas/partida/puntos_25.gd" id="12_puntos"]
+[ext_resource type="Script" uid="uid://dfrchdxs7f85c" path="res://escenas/pruebas/partida/marcador_25.gd" id="13_marcador"]
+[ext_resource type="Script" uid="uid://bfmv3g25e2hni" path="res://escenas/pruebas/partida/panel_partida.gd" id="14_panel"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8vkxt"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -164,7 +168,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 2.56, 20)
 fov = 61.0
 size = 13.38
 
-[node name="PanelDebug" type="CanvasLayer" parent="." unique_id=1406221842]
+[node name="Arbitro" type="Node" parent="." node_paths=PackedStringArray("puntos")]
+script = ExtResource("11_arbitro")
+puntos = NodePath("../Puntos")
+
+[node name="Puntos" type="Node" parent="." node_paths=PackedStringArray("arbitro")]
+script = ExtResource("12_puntos")
+arbitro = NodePath("../Arbitro")
+
+[node name="Marcador" type="CanvasLayer" parent="." node_paths=PackedStringArray("puntos", "arbitro")]
+script = ExtResource("13_marcador")
+puntos = NodePath("../Puntos")
+arbitro = NodePath("../Arbitro")
+
+[node name="PanelDebug" type="CanvasLayer" parent="." unique_id=1406221842 node_paths=PackedStringArray("arbitro")]
+script = ExtResource("14_panel")
+arbitro = NodePath("../Arbitro")
 
 [node name="Texto" type="Label" parent="PanelDebug" unique_id=1406221843]
 offset_left = 12.0

@@ -3,6 +3,8 @@
 # mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_):
 # p1 WASD, Espacio, K dominar, L pase, J remate, I atajar · p2 flechas, Num0, Num1/2/3, Num5 atajar
 # · p3 TFGH, Y, V/B/N, C atajar. Atajar solo sirve al arco (se mantiene).
+# BUFFER (generoso): si sueltas un golpe y la pelota todavía no llega, el apretón queda guardado unos
+# instantes y sale solo apenas la pelota entra a la zona (jugador.golpe_listo()). Así no se frena el juego.
 extends Node
 
 ## Mientras se mantiene un golpe: su nombre ("Dominar", "Pase", "Remate") y la carga (0 a 1).
@@ -22,9 +24,15 @@ signal carga_cambio(golpe: String, fraccion: float)
 ## Pase y remate: segundos manteniendo L o J para llegar a la fuerza máxima.
 @export var tiempo_carga_tiro: float = 0.8
 
+@export_group("Buffer (apretar antes de tiempo)")
+## Segundos que un golpe apretado antes de tiempo espera a la pelota. 0 = sin buffer.
+@export var buffer: float = 0.4
+
 # Acción del Mapa de entrada (sin prefijo) → nodo del golpe. Todos golpean al SOLTAR el botón.
 const GOLPES := {"dominar": "Dominar", "pasar": "Pase", "rematar": "Remate"}
 var _inicio_carga_ms: Dictionary = {}
+# Golpes guardados por el buffer: nombre del golpe → [carga, hasta cuándo (ms)].
+var _guardados: Dictionary = {}
 var _avisando: bool = false
 
 
@@ -51,8 +59,23 @@ func _physics_process(_delta: float) -> void:
 		if Input.is_action_just_released(prefijo + accion) and _inicio_carga_ms.has(accion):
 			var carga := _carga(accion)
 			_inicio_carga_ms.erase(accion)
-			jugador.intentar_golpe(GOLPES[accion], carga)
+			_guardados.erase(GOLPES[accion])
+			if not jugador.intentar_golpe(GOLPES[accion], carga):
+				if buffer > 0.0:
+					_guardados[GOLPES[accion]] = [carga, Time.get_ticks_msec() + int(buffer * 1000.0)]
+	_soltar_guardados()
 	_avisar_carga()
+
+
+## Buffer: un golpe guardado sale apenas se puede; si pasa su tiempo, se olvida.
+func _soltar_guardados() -> void:
+	for golpe in _guardados.keys():
+		if Time.get_ticks_msec() > _guardados[golpe][1]:
+			_guardados.erase(golpe)
+		elif jugador.golpe_listo(golpe):
+			var carga: float = _guardados[golpe][0]
+			_guardados.erase(golpe)
+			jugador.intentar_golpe(golpe, carga)
 
 
 ## Carga de un golpe que se está manteniendo: 0 hasta "toque_corto", 1 al llegar al máximo.
