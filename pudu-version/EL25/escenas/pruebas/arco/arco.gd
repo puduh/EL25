@@ -1,10 +1,5 @@
-# arco.gd — Arco de prueba pegado al muro del arco (greybox).
-# Qué hace: detecta si la pelota llega al muro DENTRO del arco (gol)
-#           o por los lados / por arriba del arco (fuera), y lo avisa.
-# Depende de: que la pelota esté en el grupo "pelota" (lo hace pelota.gd).
-#             El nodo raíz va justo en la cara del muro, a ras de piso, mirando hacia la cancha (+Z local).
-# Señales que emite: gol(pelota), fuera(pelota).
-# Nodos: AreaGol (rectángulo del arco), AreaFuera (todo el muro), Palos (solo se ven, no chocan).
+# arco.gd — Arco de prueba pegado al muro: avisa gol (entra al rectángulo) o fuera (pega en el resto del muro).
+# La raíz va en la cara del muro, a ras de piso, mirando a la cancha (+Z). Los palos solo se ven.
 extends Node3D
 
 ## La pelota llegó al muro dentro del arco.
@@ -50,11 +45,6 @@ func _ajustar_medidas() -> void:
 	_palo_derecho.position = Vector3(ancho * 0.5 + medio, alto * 0.5, medio)
 	_travesano.scale = Vector3(ancho + grosor_palos * 2.0, grosor_palos, grosor_palos)
 	_travesano.position = Vector3(0.0, alto + medio, medio)
-
-
-## Punto al que se apunta para rematar: el centro del arco, un poco delante del muro.
-func centro_del_arco() -> Vector3:
-	return to_global(Vector3(0.0, alto * 0.5, 0.5))
 
 
 func _al_entrar_gol(cuerpo: Node3D) -> void:

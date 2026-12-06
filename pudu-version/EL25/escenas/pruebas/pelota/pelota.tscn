@@ -16,14 +16,15 @@ radius = 0.11
 
 [node name="pelota" type="RigidBody3D" unique_id=352901644]
 collision_layer = 4
-collision_mask = 25
+collision_mask = 57
 mass = 0.45
-script = ExtResource("2_script")
 physics_material_override = SubResource("PhysicsMaterial_pelota")
 linear_damp_mode = 1
 linear_damp = 0.1
 angular_damp_mode = 1
 angular_damp = 0.3
+script = ExtResource("2_script")
+rapidez_maxima_toque_cuerpo = 1.5
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1921529186]
 material_override = ExtResource("1_f27r7")

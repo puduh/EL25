@@ -1,9 +1,4 @@
-# arquero.gd — Arquero de prueba (greybox). No se mueve y no tiene IA.
-# Qué hace: si la pelota entra a la zona de atajada (centrada en la cara), la ataja:
-#           la deja quieta y avisa "atajada" (regla "directo al arquero").
-# Depende de: que la pelota esté en el grupo "pelota" y tenga la función detener() (pelota.gd).
-# Señales que emite: atajada(pelota).
-# Nodos: Cuerpo (malla azul), CollisionShape3D (choque del cuerpo), ZonaAtajada (Area3D en la cara).
+# arquero.gd — Arquero de prueba, quieto: si la pelota entra a ZonaAtajada (la cara), la detiene y avisa atajada.
 extends CharacterBody3D
 
 ## El arquero atajó la pelota.

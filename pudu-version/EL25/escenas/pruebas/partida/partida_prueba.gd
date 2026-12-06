@@ -1,15 +1,6 @@
-# partida_prueba.gd — Árbitro de la escena de prueba + panel de datos en pantalla.
-# Qué hace: escucha los avisos de la pelota (toques, piso, reinicio), del arco (gol, fuera)
-#           y del arquero (atajada), los muestra en pantalla y reinicia la pelota cuando corresponde.
-#           Marca las FALTAS con un aviso grande "PLAYER 1 AL ARCO":
-#             - doble toque: el mismo jugador toca → la pelota pica en el piso → la vuelve a tocar
-#               (también cuenta el empujón de los pies al caminar);
-#             - fuera: la pelota pega en el muro del arco, fuera del área de gol;
-#             - directo al arquero: el arquero la ataja.
-#           Si la pelota se va de la cancha por otro lado (costados o por encima de todo), solo reinicia.
-# Depende de: nodos en los grupos "pelota", "arco", "arquero" y "jugadores" (cada script se agrega solo),
-#             y de un nodo hijo PanelDebug/Texto (Label). El aviso grande lo crea este script solo.
-# Señales que emite: ninguna (solo escucha). Más adelante esto lo hará arbitro_25.gd.
+# partida_prueba.gd — Árbitro de prueba + panel de datos en pantalla (más adelante: arbitro_25.gd).
+# Escucha a la pelota, el arco y el arquero. Faltas ("PLAYER 1 AL ARCO"): doble toque (toque → piso → toque),
+# fuera y directo al arquero. Gol y salida de la cancha reinician la pelota. Anuncia "¡TACO!".
 extends Node3D
 
 ## Segundos que espera antes de reiniciar la pelota después de un gol, falta o salida.
@@ -22,6 +13,8 @@ extends Node3D
 @export var altura_piso: float = 0.25
 
 @export_group("Aviso de falta")
+## Apagado: la falta se avisa y la pelota sigue en juego (para probar muchos toques). Encendido: se reinicia.
+@export var reiniciar_en_falta: bool = false
 ## Segundos que se ve el aviso grande "PLAYER 1 AL ARCO".
 @export var duracion_aviso: float = 2.5
 ## Tamaño de la letra del aviso grande.
@@ -75,7 +68,7 @@ func _process(_delta: float) -> void:
 	_texto.text = "Pelota: altura %.2f m · rapidez %.1f m/s\nÚltimo toque: %s · toques en la cadena: %d · picó: %s\nÚltimo evento: %s\n\n%s" % [
 		max(altura, 0.0), rapidez, quien, _toques_en_cadena, "sí" if _pico_despues_del_toque else "no",
 		_ultimo_evento,
-		"Mover: WASD / flechas (según la cámara) · Saltar: Espacio\nJ levantar · K dominar · L pasar · U rematar · R reiniciar pelota"]
+		"Mover: WASD / flechas (según la cámara) · Saltar: Espacio\nK dominar (mantener = cargar) · L pase · U remate (pie, taco o cabeza) · R reiniciar pelota"]
 
 
 # ---------------------------------------------------------------- Cadena de toques
@@ -85,13 +78,18 @@ func _al_tocar_pelota(por: Node, golpe: String) -> void:
 		return
 	if por == _ultimo_toque and _pico_despues_del_toque:
 		_falta(por, "DOBLE TOQUE (toque → piso → toque)")
-		return
+		if reiniciar_en_falta:
+			return
+		# Sin reinicio: este toque empieza una cadena nueva.
+		_toques_en_cadena = 0
 	if por != _ultimo_toque:
 		_toques_en_cadena = 0
 	_ultimo_toque = por
 	_pico_despues_del_toque = false
 	_toques_en_cadena += 1
 	_evento("Toque de %s: %s" % [_nombre(por), golpe])
+	if golpe == "taco":
+		_anunciar("¡TACO!")
 
 
 func _al_picar() -> void:
@@ -120,11 +118,17 @@ func _falta_o_evento(motivo: String, texto_sin_culpable: String) -> void:
 
 func _falta(jugador: Node, motivo: String) -> void:
 	var titulo := "%s AL ARCO" % _nombre(jugador)
-	_aviso.text = "%s\n%s" % [titulo, motivo]
+	_evento("FALTA: %s (%s)" % [titulo, motivo], reiniciar_en_falta)
+	_anunciar("%s\n%s" % [titulo, motivo])
+
+
+## Muestra un texto grande en el centro de la pantalla por "duracion_aviso" segundos.
+func _anunciar(texto: String) -> void:
+	_aviso.text = texto
 	_aviso.visible = true
-	_evento("FALTA: %s (%s)" % [titulo, motivo], true)
 	await get_tree().create_timer(duracion_aviso).timeout
-	_aviso.visible = false
+	if _aviso.text == texto:  # si otro aviso lo reemplazó, ese se encarga de esconderse
+		_aviso.visible = false
 
 
 func _evento(texto: String, reiniciar_pelota: bool = false) -> void:

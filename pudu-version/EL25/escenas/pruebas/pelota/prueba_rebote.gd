@@ -1,13 +1,5 @@
-# prueba_rebote.gd — Banco de pruebas de la pelota (para comparar 60 y 120 ciclos de física).
-# Qué hace: con tres teclas lanza siempre la misma prueba y muestra los resultados en pantalla:
-#           1 = soltar desde una altura y medir cada bote,
-#           2 = hacerla rodar y medir cuántos metros recorre hasta pararse,
-#           3 = dispararla contra un muro delgado y ver si lo atraviesa.
-#           Arriba muestra los ciclos de física actuales (Ajustes del proyecto → Physics → Common →
-#           Physics Ticks per Second). Para comparar: probar con 60, cambiar a 120 y probar de nuevo.
-# Depende de: una pelota en el grupo "pelota" con colocar() y radio() (pelota.gd),
-#             y de los nodos hijos MuroDelgado (StaticBody3D) y Texto (Label).
-# Señales que emite: ninguna.
+# prueba_rebote.gd — Banco de pruebas de la pelota (comparar 60 y 120 ciclos de física). Resultados en pantalla.
+# Teclas: 1 = soltar y medir botes · 2 = rodar y medir distancia · 3 = disparar contra MuroDelgado.
 extends Node3D
 
 @export_group("Prueba 1: botes")

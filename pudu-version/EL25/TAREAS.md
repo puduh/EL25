@@ -13,13 +13,22 @@
 | 2026-12-05 | **"Fuera" = la pelota pasa por los lados o por arriba del arco**, es decir, pega en el muro del arco pero fuera del área de gol. Hoy es un muro para controlarlo mejor; después puede ser espacio vacío con solo el área que detecta. Si la pelota se va de la cancha por otro lado (costados de la cancha o por encima de todo), no es "fuera": **solo se reinicia el juego**. |
 | 2026-12-05 | **Canchas de barrio, sin pasto:** cemento de calle, cancha de cemento y cancha de tierra. Cada superficie con su material físico. |
 | 2026-12-05 | **Pelota:** hoy 0,6 m (greybox). Quedará más chica: los números se ajustan siempre según la pelota con que se trabaje. |
-| 2026-12-06 | **Física a 120 ciclos por segundo** (antes 60): mejor precisión para el timing de los golpes. Si algún día el juego anda lento en un PC débil, se puede volver a 60 sin romper nada. |
+| 2026-12-06 | **Física a 120 ciclos por segundo** (antes 60): mejor precisión de los golpes. Si algún día el juego anda lento en un PC débil, se puede volver a 60 sin romper nada. |
 | 2026-12-06 | **Pelota de tamaño real: 0,22 m** (radio 0,11). El radio solo se cambia en `pelota.tscn`; los scripts lo leen con `radio()`. |
 | 2026-12-05 | **Escenas de prueba:** todo lo que es testeo vive en `escenas/pruebas/<tema>/` (por ejemplo `escenas/pruebas/pelota/prueba_rebote.tscn`). Lo que funcione se saca después a la carpeta de escenas general. La estructura de esta versión la decide Pudú. ⚠️ **Posible cambio a la arquitectura de `main`** (hoy usa `entities/`): se revisa **en conjunto con el equipo**, no se cambia por separado. |
 | 2026-12-05 | **Pies que empujan:** el jugador tiene un nodo `Pies` (capa 5) que empuja la pelota con la física al caminar; cuenta como toque. Reemplaza "la pelota no choca con el jugador" solo para los pies. |
 | 2026-12-05 | **Doble toque = toque → piso → toque** del mismo jugador (también con los pies). Faltas (doble toque, fuera, directo al arquero) muestran "PLAYER 1 AL ARCO" y reinician la pelota. |
 | 2026-12-05 | **Movimiento según la cámara activa** (W = fondo de la pantalla), para poder jugar con cualquier cámara. |
+| 2026-12-06 | **Levantar y Dominar son un solo golpe: Dominar (K)**, que también saca la pelota del piso. La tecla J queda libre (cambia la regla 5.1 del documento). |
+| 2026-12-06 | **Sin asistencia en pase y remate:** salen hacia donde mira el jugador (se quitaron los interruptores de ayuda). |
+| 2026-12-06 | **Cuerpo con física:** la pelota rebota en el cuerpo (cilindro de 1,70 m, radio 0,2) y cuenta como toque. |
+| 2026-12-06 | **3 zonas para dominar: pies, rodilla y cabeza.** En el pecho no se domina ni se levanta. En la cabeza solo se domina con la pelota POR ENCIMA de la cabeza, no delante de la cara. Zonas en `zonas_toque.gd` (nodo `Cuerpo/Zonas`), visibles en pantalla. |
+| 2026-12-06 | **Sin conducción:** no hay mecánica de correr con la pelota (tocar → piso → tocar = al arco). El roce sin querer con pies o cuerpo se **amortigua** (sale lenta, casi sin rebote). Dominar caminando hace que la pelota avance contigo. Valores de sensación en `FEELING_PELOTA.md`. |
 | 2026-12-05 | **Sin empujones.** Es todos contra el arquero (que va rotando): no hay botón de empujar. |
+| 2026-12-06 | **Dominada cargable:** K golpea al soltar; mantenerlo sube más alto y recto (desde la rodilla llega a la cabeza). |
+| 2026-12-06 | **El pecho solo recibe y amortigua:** no golpea. **Taco:** pase y remate también por detrás (sale hacia la espalda). **Cabezazo:** solo remate, con la pelota delante de la cara. Pase y remate solo a la altura de los pies, con **punto dulce** chico: si fallas, sale débil y desviada. Las faltas pueden no reiniciar (`reiniciar_en_falta`). |
+| 2026-12-06 | **Sin timing.** No hay ventana de tiempo (perfecto/bueno/malo): el momento justo lo da la física y la calidad sale del **punto dulce** (posición). Queda como sensación, no como mecánica. |
+| 2026-12-06 | **Pase** también de rodilla y de cabeza. **Remate de volea**: zona propia más adelante y a media altura (rosada). |
 
 ---
 
@@ -55,27 +64,28 @@
 ### A5. Jugador ↔ pelota (pasos D y E)
 | # | Tarea | Estado |
 |---|---|---|
-| 10 | PJ en su propia escena (`escenas/pruebas/pj/pj.tscn`) | ✅ |
+| 10 | PJ en su propia escena (hoy `escenas/pruebas/jugador/jugador.tscn`) | ✅ |
 | 11 | Zona de toque dentro del script del PJ (función `pelota_en_zona`); la pelota no choca con su cuerpo | ✅ |
 | 12 | Golpes: **levantar** (J), **dominar** (K), **pasar** (L) y **rematar** (U) | ✅ |
 
 ### Controles y capas de choque (prueba)
 | Tecla | Acción |
 |---|---|
-| WASD / flechas | Mover **según la cámara activa** (W = hacia el fondo de la pantalla). Interruptor `mover_segun_camara` en `pj` |
+| WASD / flechas | Mover **según la cámara activa** (W = hacia el fondo de la pantalla). Interruptor `mover_segun_camara` en `jugador/Control` |
 | Espacio | Saltar |
-| J / K / L / U | Levantar / dominar / pasar / rematar |
+| K / L / U | Dominar (también levanta del piso) / pase / remate. J ya no hace nada |
 | R | Reiniciar la pelota |
 
 | Capa | Nombre | Quién está ahí |
 |---|---|---|
 | 1 | mundo | piso y muros |
-| 2 | jugador | `pj` |
+| 2 | jugador | `jugador` (choque con el mundo) |
 | 3 | pelota | `pelota` |
 | 4 | personajes_quietos | `pj2` (bloque) y `arquero` |
-| 5 | pies | `pj/Pies` (cilindro bajo que empuja la pelota) |
+| 5 | pies | `jugador/Pies` (cilindro bajo que empuja la pelota) |
+| 6 | cuerpo_jugador | `jugador/CuerpoFisico` (la pelota rebota en el cuerpo; cuenta como toque) |
 
-La pelota choca con mundo, personajes quietos y **pies** (capa 5). **No** choca con el cuerpo del jugador. Las áreas (gol, fuera, atajada) solo miran la capa pelota.
+La pelota choca con mundo, personajes quietos, **pies** (capa 5) y **cuerpo del jugador** (capa 6). Las áreas (gol, fuera, atajada) solo miran la capa pelota.
 
 ### Prueba automática (2026-12-05)
 | Prueba | Resultado |

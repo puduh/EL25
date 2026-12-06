@@ -1,22 +1,13 @@
-# pelota.gd — Pelota de prueba (greybox).
-# Qué hace: avisa cuando toca el piso u otro cuerpo y cuando alguien la golpea,
-#           frena al rodar por el piso y vuelve a su posición inicial con la tecla R
-#           o si cae fuera del mapa. Otros nodos la golpean con golpear(), la frenan con detener()
-#           o la ponen en un punto con colocar() (escenas de prueba).
-#           Tamaño real: 0,22 m de diámetro. El radio se cambia SOLO en la forma de choque
-#           (CollisionShape3D) y en la malla; los demás scripts lo leen con radio().
-# Depende de: que los pisos estén en el grupo "piso" (pestaña Nodo → Grupos).
-#             Los pies de los jugadores en el grupo "pies" (capa 5): su empujón cuenta como toque.
-# Señales que emite: toco_piso, toco_cuerpo(cuerpo), golpeada(por, golpe), reiniciada.
-#   La pelota NO sabe de reglas: solo avisa. Las faltas las decide partida_prueba.gd.
+# pelota.gd — Pelota (0,22 m). Solo avisa (piso, toques, reinicio); las reglas las decide partida_prueba.gd.
+# Si choca sin botón con Pies o CuerpoFisico (grupo "partes_jugador"), cuenta como toque y se AMORTIGUA;
+# el pecho amortigua más. Los pisos deben estar en el grupo "piso". R = reiniciar. Valores: FEELING_PELOTA.md.
 extends RigidBody3D
 
 ## Avisa cada vez que la pelota toca un piso (base de la regla del doble toque).
 signal toco_piso
 ## Avisa cuando la pelota toca algo que no es piso (muro, bloque, arquero...).
 signal toco_cuerpo(cuerpo: Node)
-## Avisa cuando alguien toca la pelota (quién y con qué golpe). También cuando los pies
-## de un jugador la empujan al caminar: en ese caso el golpe es "pies".
+## Alguien la tocó: con un golpe ("dominar", "pase"...) o sin botón ("taco", "pies", "pecho", "cuerpo").
 signal golpeada(por: Node, golpe: String)
 ## Avisa cuando la pelota vuelve a su posición inicial (con R, al caer del mapa o porque la partida la reinicia).
 signal reiniciada
@@ -27,9 +18,22 @@ signal reiniciada
 @export var reinicio_con_r: bool = true
 ## Si la pelota cae por debajo de esta altura (se salió del mapa), se reinicia sola.
 @export var altura_caida_reinicio: float = -5.0
-## Segundos después de un toque en que NO se avisa "toco_piso" aunque la pelota siga en el piso.
-## Es el tiempo que tarda en despegar del piso tras el golpe. Más alto = más permisivo con el doble toque.
+## Segundos tras un toque en que el piso todavía no cuenta (lo que tarda en despegar). Más alto = más permisivo.
 @export var gracia_piso_tras_toque: float = 0.15
+
+@export_group("Toque con el cuerpo de un jugador")
+## Rapidez horizontal máxima (m/s) tras chocar SIN botón con pies o cuerpo. Más bajo = amortigua más.
+@export var rapidez_maxima_toque_cuerpo: float = 1.2
+## Cuánto rebota hacia arriba al chocar con un jugador (0 = nada, cae muerta; 1 = rebota entera).
+@export_range(0.0, 1.0) var rebote_toque_cuerpo: float = 0.35
+## Segundos tras un golpe con botón en que no se amortigua (así un pase pegado al pie sale entero).
+@export var gracia_tras_golpe: float = 0.06
+
+@export_group("Toque con el pecho")
+## Rapidez (m/s) con que el pecho la deja caer hacia afuera. Más alto = cae más lejos.
+@export var rapidez_salida_pecho: float = 0.6
+## Cuánto rebota hacia arriba al chocar con el pecho (0 = cae muerta).
+@export_range(0.0, 1.0) var rebote_toque_pecho: float = 0.05
 
 var _transform_inicial: Transform3D
 var _pedir_reinicio: bool = false
@@ -39,6 +43,8 @@ var _posicion_pedida: Vector3 = Vector3.ZERO
 # Segundos desde el último toque, y si ya se avisó que la pelota tocó el piso después de ese toque.
 var _tiempo_desde_toque: float = 0.0
 var _piso_avisado: bool = true
+# Segundos desde el último golpe con botón (golpear()).
+var _tiempo_desde_golpe: float = 10.0
 
 
 func _ready() -> void:
@@ -55,11 +61,10 @@ func _ready() -> void:
 func _al_tocar(cuerpo: Node) -> void:
 	if cuerpo.is_in_group("piso"):
 		_avisar_piso()
-	elif cuerpo.is_in_group("pies"):
-		# Los pies de un jugador la empujaron: cuenta como toque de ese jugador.
-		# El dueño (owner) del nodo Pies es la raíz de la escena del jugador.
+	elif cuerpo.is_in_group("partes_jugador"):
+		# Pies o cuerpo de un jugador: cuenta como toque suyo (owner = raíz de la escena del jugador).
 		_anotar_toque()
-		golpeada.emit(cuerpo.owner, "pies")
+		golpeada.emit(cuerpo.owner, _tipo_de_toque(cuerpo))
 	else:
 		toco_cuerpo.emit(cuerpo)
 
@@ -139,8 +144,46 @@ func _integrate_forces(estado: PhysicsDirectBodyState3D) -> void:
 		estado.angular_velocity = Vector3.ZERO
 	elif _pedir_velocidad:
 		_pedir_velocidad = false
+		_tiempo_desde_golpe = 0.0
 		estado.linear_velocity = _velocidad_pedida
 		estado.angular_velocity = Vector3.ZERO
+	else:
+		_tiempo_desde_golpe += estado.step
+		var parte := _parte_de_jugador_tocada(estado) if _tiempo_desde_golpe > gracia_tras_golpe else null
+		if parte == null:
+			return
+		var v := estado.linear_velocity
+		if _tipo_de_toque(parte) == "pecho":
+			# El pecho la deja caer hacia afuera (si no, cae sobre los propios pies y cuenta como otro toque).
+			var afuera := estado.transform.origin - (parte as Node3D).global_position
+			afuera.y = 0.0
+			_amortiguar(estado, afuera.normalized() * rapidez_salida_pecho, rebote_toque_pecho)
+		else:
+			_amortiguar(estado, Vector3(v.x, 0.0, v.z).limit_length(rapidez_maxima_toque_cuerpo), rebote_toque_cuerpo)
+
+
+## La parte de un jugador (grupo "partes_jugador") que la pelota está tocando ahora, o null.
+func _parte_de_jugador_tocada(estado: PhysicsDirectBodyState3D) -> Node:
+	for i in estado.get_contact_count():
+		var otro := estado.get_contact_collider_object(i)
+		if otro is Node and otro.is_in_group("partes_jugador"):
+			return otro
+	return null
+
+
+## El cuerpo amortigua: la pelota sale con esta velocidad horizontal y casi no rebota.
+## (Sin esto, el cuerpo es una pared que avanza con fuerza infinita y la lanza lejos.)
+func _amortiguar(estado: PhysicsDirectBodyState3D, horizontal: Vector3, rebote: float) -> void:
+	var vy := estado.linear_velocity.y
+	estado.linear_velocity = horizontal + Vector3.UP * (vy * rebote if vy > 0.0 else vy)
+	estado.angular_velocity *= 0.5
+
+
+## Con qué parte del jugador chocó: "taco", "pies", "pecho" o "cuerpo" (lo decide el jugador).
+func _tipo_de_toque(parte: Node) -> String:
+	if parte.owner != null and parte.owner.has_method("tipo_de_toque"):
+		return parte.owner.tipo_de_toque(parte, self)
+	return "pies" if parte.name == "Pies" else "cuerpo"
 
 
 func _unhandled_input(evento: InputEvent) -> void:

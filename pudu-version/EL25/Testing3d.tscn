@@ -3,7 +3,7 @@
 [ext_resource type="BoxMesh" uid="uid://cswmcfx2aueie" path="res://piso.tres" id="1_oll11"]
 [ext_resource type="Material" uid="uid://t81vjh1wun86" path="res://material/colores.tres" id="2_njfo5"]
 [ext_resource type="PackedScene" uid="uid://dov6ar6e21xrr" path="res://escenas/pruebas/pelota/pelota.tscn" id="5_p2nue"]
-[ext_resource type="PackedScene" uid="uid://bn6cyuegrmpue" path="res://escenas/pruebas/pj/pj.tscn" id="6_pj"]
+[ext_resource type="PackedScene" uid="uid://bn6cyuegrmpue" path="res://escenas/pruebas/jugador/jugador.tscn" id="6_pj"]
 [ext_resource type="PackedScene" uid="uid://rcpn44rovrvc" path="res://escenas/pruebas/arquero/arquero.tscn" id="7_arquero"]
 [ext_resource type="PackedScene" uid="uid://dclddg7yspc6w" path="res://escenas/pruebas/arco/arco.tscn" id="8_arco"]
 [ext_resource type="Script" uid="uid://krrknjgjd2y2" path="res://escenas/pruebas/partida/partida_prueba.gd" id="9_partida"]
@@ -92,7 +92,7 @@ mesh = SubResource("BoxMesh_kxqy3")
 shape = SubResource("BoxShape3D_pared")
 
 [node name="pj" parent="." unique_id=1498326525 instance=ExtResource("6_pj")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5195111, 1.1856896, -1.8750107)
 
 [node name="Camara1a" type="Camera3D" parent="pj" unique_id=1756044302]
 transform = Transform3D(0.9996568, 0.0019207062, -0.026127446, 0, 0.99730885, 0.07331513, 0.02619795, -0.073289976, 0.99696654, 0.033294052, 1.243851, -0.4926052)
@@ -114,9 +114,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.490623, 1.25, -11.32574)
 
 [node name="pelota" parent="." unique_id=352901644 instance=ExtResource("5_p2nue")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25880384, 7.9711246, -3.881382)
+rapidez_maxima_toque_cuerpo = 1.0
 
 [node name="Arco" parent="." unique_id=1406221841 instance=ExtResource("8_arco")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.25, -14.7775)
+ancho = 12.005
 
 [node name="paredlateral" type="StaticBody3D" parent="." unique_id=1406221837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 4.75, 0)
@@ -141,7 +143,7 @@ transform = Transform3D(0.043619335, -0.34987408, 0.9357807, 0, 0.9366722, 0.350
 [node name="Camera4" type="Camera3D" parent="vfifa23/Pivot" unique_id=1029384756]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17.96)
 current = true
-fov = 49.2
+fov = 33.0
 
 [node name="vopuesta" type="Node3D" parent="." unique_id=1564738291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.605, -0.49, -3.325)

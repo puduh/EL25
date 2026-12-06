@@ -37,14 +37,14 @@
 
 | Botón | Qué hace |
 |---|---|
-| **Levantar** | Levanta la pelota desde el piso (con timing). |
+| **Levantar** | Ahora es **Dominar** con la pelota en el piso (un solo botón, decisión 2026-12-06). |
 | **Dominar** | Toque de dominio con la zona donde está la pelota: pies, pecho (control) o cabeza. |
 | **Pase** | Pase con fuerza regulable (mantener). Con la pelota atrás = **taco**. |
 | **Remate** | Tiro al arco (mantener para cargar). Con la pelota atrás = **taco**. |
 | **Salto** | **Solo agrega altura.** En el aire se usan los mismos botones con la zona donde quede la pelota: cabeza → cabezazo; por encima de la cabeza + Remate → chilena. |
 | **Globo** | **Mantener Pase y, al momento de golpear, apretar Levantar.** Recibiendo: mantienes Pase y aprietas Levantar cuando llega la pelota. Yendo hacia una pelota: mantienes Pase al acercarte, lo sueltas y aprietas Levantar justo después. Sirve como pase alto o para tirar por sobre el arquero. |
 
-- **El golpe se hace según la zona del cuerpo donde está la pelota** y con **timing** (sección 4).
+- **El golpe se hace según la zona del cuerpo donde está la pelota** y su **punto dulce** (sección 4).
 - **Dos esquemas de control, en dos scripts distintos** (se cambia cuál está conectado):
   - `control_teclado_mando.gd` — teclado o mando; la cámara se mueve sola.
   - `control_mouse_mando.gd` — teclado + mouse o mando; el mouse / stick derecho mueven la cámara del jugador.
@@ -73,19 +73,12 @@
 
 ---
 
-## 4. Timing (regla común a todos los golpes) ✅
+## 4. Sin timing: el "momento justo" lo da la física ✅ (decisión 2026-12-06)
 
-- Cada zona tiene un **punto dulce**. El timing lo dan **las físicas de la pelota**: tienes que apretar cuando la pelota, al caer o subir, pasa por el punto dulce dentro de la zona.
-- Calificación de cada toque (valores `@export` para ajustar a mano):
-
-| Calificación | Ventana inicial |
-|---|---|
-| Perfecto | ± 0,05 s |
-| Bueno | ± 0,12 s |
-| Malo | fuera de eso |
-
-- 💡 Programación: al apretar, se calcula **cuánto le falta (o le sobró) a la pelota para llegar al punto dulce**, usando su posición y su velocidad. Eso da el error en segundos y la calificación.
-- **Guardado del botón ✅** (~0,1 s, `@export`): si apretaste justo antes de que la pelota entre a la zona, el golpe sale igual.
+- **No hay ventana de tiempo** (perfecto / bueno / malo en segundos) ni guardado del botón. Pudú lo probó y se descartó como mecánica: queda como **sensación**.
+- El momento justo sale solo de la física: hay que apretar cuando la pelota **está en el punto dulce** de la zona (posición), no medir un reloj.
+- Cada toque tiene una **calidad** (0–100 %) según qué tan cerca del punto dulce estaba la pelota (distancia y altura). Dominar: calidad → control → desvío. Pase y remate: calidad → desvío (castigo principal) y un poco de fuerza.
+- Anti-spam de Dominar: enfriamiento de 0,35 s.
 
 ---
 
@@ -95,9 +88,9 @@
 | # | Altura | Uso |
 |---|---|---|
 | 1 | Pies | Tocar (levantar, dominar, pase, remate) |
-| 2 | Rodilla | Tocar (dominar, levantar) |
+| 2 | Rodilla | Tocar (dominar, pase, remate de volea) |
 | 3 | Pecho | **Solo control** (recibir el pase), no se usa para dominar |
-| 4 | Cabeza | Tocar (dominar de cabeza, cabezazo) |
+| 4 | Cabeza | Dominar (pelota encima); pase y remate de cabeza (pelota delante de la cara) |
 
 - Para dominar se usan **3 alturas: pies, rodilla y cabeza** (cada una con su zona).
 
@@ -107,19 +100,17 @@
   - **Levantar** = la pelota **sube una altura**: pies → rodilla → cabeza.
   - **Bajar** = no hay botón: **no le pegas, esperas que caiga por gravedad** y la golpeas con la parte del cuerpo que corresponde (por ejemplo, la dejas pasar la rodilla y la tomas con el pie, como una dominada normal).
 - **Desde la cabeza, Levantar está bloqueado.** Solo se puede dominar de cabeza; para bajarla, se deja caer.
-- **Solo vale golpear la pelota cuando va BAJANDO** (movimiento descendente). Con la pelota subiendo, el toque no sale. 💡 Cuenta como apretar a destiempo.
+- **Solo vale golpear la pelota cuando va BAJANDO** (movimiento descendente). Con la pelota subiendo, el toque no sale.
 - Ejemplo: pie (Levantar) → sube a rodilla → rodilla (Levantar) → sube a cabeza → cabeza (Dominar) → rebota → la dejas caer → pie (Dominar)…
 
 ### 5.1b Levantar ✅
-- **Sin carga y sin barra.** Solo timing (un toque con el botón Levantar, con la pelota bajando).
-- Sube **una altura** con más o menos desvío según el timing.
-- Mal timing → sale **para cualquier lado**. Demasiado pronto → **fallas** (no la tocas).
+- Es **Dominar con la pelota en el piso** (decisión 2026-12-06). Sin barra; la calidad sale del punto dulce.
 
 ### 5.2 Dominar ✅
 - Con el botón **Dominar**, en la zona donde esté la pelota (pies, rodilla o cabeza; en el pecho = **control**). La pelota vuelve a la **misma altura** (ver 5.1).
-- Perfecto → sube casi recta. Bueno → se desvía un poco (**~0,3 m**, hay que dar un paso). Malo → **sale lejos y descontrolada**.
+- Buen toque (punto dulce) → sube casi recta. Regular → se desvía un poco (hay que dar un paso). Malo → **sale lejos y descontrolada**.
 - **Cargas (añadido, con interruptor `usar_cargas`)**:
-  - Máximo **4 cargas**. Cada toque perfecto suma una.
+  - Máximo **4 cargas**. Cada toque de calidad alta (💡 ≥ 90 %) suma una.
   - Se pierden si la pelota **toca el piso**.
   - **Qué dan (se testea, una o varias a la vez, cada una con su interruptor):**
     - **A.** Con **4 cargas la chilena sale buena**; sin ellas sale fallo (ver 5.7).
@@ -128,7 +119,7 @@
 - Se prueba **con y sin cargas** usando el interruptor.
 
 ### 5.3 Control de pecho ✅
-- La pelota en `ZonaPecho` + **Dominar** = controla: la pelota pierde fuerza y cae a los pies. Con timing igual que el resto.
+- El pecho **solo recibe y amortigua** (sin botón): la pelota pierde fuerza y cae delante. No golpea.
 
 ### 5.4 Pase ✅
 - **Fuerza regulable**: mantener el botón. **Leve asistencia** de dirección.
@@ -141,7 +132,7 @@
 - Se apunta con la **dirección** (stick / WASD).
 - **Mantener para cargar**: más fuerza = **más error**.
 - Lo que más castiga: **pelota fuera del rango de golpe de los pies**. Después, la **orientación** del cuerpo. Correr **no** castiga por sí solo (solo si te deja mal orientado o fuera de rango).
-- **Volea** (pelota en el aire): misma regla de timing en el área de golpeo.
+- **Volea** (pelota en el aire): zona propia más adelante y a media altura (rosada), con su punto dulce.
 - 💡 Programación: el error es un **cono** alrededor de donde apuntas. Ancho = base + fuerza × factor + castigo por rango + castigo por orientación. Dentro del cono se elige un punto al azar.
 - **Por ahora todo sale al centro** (`apuntar_al_centro = true`) hasta que toque probar la desviación.
 
@@ -154,18 +145,14 @@
 - Ideas que **no** se eligieron por ahora: aviso visual de chilena disponible, cámara lenta, tijera.
 - Programación: script propio **`golpe_chilena.gd`**; revisa los requisitos cuando aprietas Remate en el aire.
 
-#### Cálculo del timing de la chilena 💡
+#### Cálculo de la chilena 💡 (sin timing: por posición)
 1. **Zona de chilena**: una franja **por encima de la cabeza** (💡 de cabeza +0,1 m a cabeza +0,6 m, `@export`), que **sube y baja con el salto**.
-2. **Al apretar Remate en el aire** se calcula **cuántos segundos le faltan (o le sobraron) a la pelota para pasar por el punto dulce** de esa zona:
-   - Se usa la **altura de la pelota relativa al jugador** y su **velocidad relativa**.
-   - Si jugador y pelota caen con **la misma gravedad**, su diferencia de altura cambia a ritmo constante → el cálculo es una **división simple**: `t = (diferencia_altura − altura_punto_dulce) / velocidad_relativa`.
-   - Si el jugador tiene **otra gravedad** (más "pesado" para que el salto se sienta mejor), se resuelve con una ecuación de segundo grado. Code lo implementa.
-3. **También en horizontal**: se predice dónde estará la pelota en ese momento (`posición + velocidad × t`) y tiene que quedar **dentro del alcance** del jugador.
+2. **Al apretar Remate en el aire** la pelota tiene que estar en esa zona; la **calidad** sale de qué tan cerca del punto dulce está (como los demás golpes).
+3. **También en horizontal**: tiene que quedar **dentro del alcance** del jugador.
 4. **La pelota tiene que ir bajando** en ese momento.
-5. **Retraso de la animación** (`@export`, 💡 ~0,15 s): la pierna tarda en llegar arriba, así que el punto dulce se calcula para "ahora + retraso".
-6. **Calificación** con ventanas más chicas que un toque normal (💡 perfecto ±0,04 s, bueno ±0,08 s, `@export`).
-7. **Resultado**: perfecto o bueno + 4 cargas → chilena buena. Cualquier otro caso → fallo (+ tirada de lesión).
-8. **Debug**: una esfera fantasma muestra **dónde se predijo el contacto**, y el panel muestra el **error en milisegundos**, para ajustar a mano.
+5. **Punto dulce más chico** que un toque normal (`@export`).
+6. **Resultado**: calidad alta + 4 cargas → chilena buena. Cualquier otro caso → fallo (+ tirada de lesión).
+7. **Debug**: el panel muestra la calidad del intento.
 
 ### 5.6 Cabeza y taco ✅
 - **Cabezazo**: el Salto solo sube al jugador (y sus zonas). Con la pelota en `ZonaCabeza`, los botones normales cabecean (Dominar, Pase o Remate de cabeza), con o sin salto.
@@ -183,15 +170,15 @@
 
 ## 7. Física de la pelota ✅
 - **Achicar la pelota ahora** a tamaño real (**~0,22 m** de diámetro, radio 0,11) y reajustar alturas, fuerzas y frenados, para trabajar desde ya con la pelota final.
-- **Probar la física a 120 ciclos por segundo** (Ajustes del proyecto → Physics → Common → Physics Ticks per Second) y **comparar con 60**: precisión del timing, rebotes, pelota que atraviesa cosas.
+- **Probar la física a 120 ciclos por segundo** (Ajustes del proyecto → Physics → Common → Physics Ticks per Second) y **comparar con 60**: precisión, rebotes, pelota que atraviesa cosas. ✅ (se quedó en 120)
 - **Comba (efecto)**: al final.
 
 ---
 
 ## 8. Arquero ✅
 - Puede **moverse**, **salir a achicar** y **atajar**.
-- **Atajar con el botón en el momento justo** → la **atrapa** = "directo al arquero".
-- Si no aprieta, aprieta a destiempo o la pelota solo le pega → **rechaza**.
+- **Atajar con el botón con la pelota en su zona de manos** (punto dulce, sin timing) → la **atrapa** = "directo al arquero".
+- Si no aprieta, aprieta con la pelota fuera de esa zona o la pelota solo le pega → **rechaza**.
 - **El rol de arquero va rotando** entre jugadores, según las reglas (sección 9).
 - **IA del arquero**: varios **perfiles de inteligencia** (por ejemplo `torpe`, `normal`, `bueno`: retraso de reacción, error, cuánto sale a achicar), asignados **al azar** a los bots.
 - 💡 Programación: el arquero recibe órdenes ("moverse", "achicar", "atajar") desde un componente de **control humano** o de **IA**. Se cambia cuál está conectado y el resto del arquero no cambia.
@@ -268,7 +255,7 @@ pudu-version/EL25/
     ├── jugador/
     │   ├── jugador.tscn             (hoy pj.tscn)
     │   ├── jugador.gd               solo moverse, saltar y girar
-    │   ├── zonas_toque.gd           en qué zona está la pelota + punto dulce + timing
+    │   ├── zonas_toque.gd           en qué zona está la pelota (+ dibujo de las zonas)
     │   ├── control_teclado_mando.gd
     │   ├── control_mouse_mando.gd
     │   └── golpes/
@@ -324,7 +311,7 @@ jugador (CharacterBody3D) ........ jugador.gd
 
 **Cómo se hablan (llamadas hacia abajo, señales hacia arriba):**
 - `Control` lee botones → le dice a `jugador` "muévete" y a `Golpes/<golpe>` "golpea".
-- Cada golpe le pregunta a `Zonas` "¿dónde está la pelota y qué tan buen timing es?" → llama a `pelota.golpear(...)`.
+- Cada golpe le pregunta a `Zonas` "¿en qué zona está la pelota?", calcula la calidad con su punto dulce → llama a `pelota.golpear(...)`.
 - `pelota` emite eventos (toque, piso, gol…) → `arbitro_25` y `panel_debug` escuchan.
 - La IA usa un `Control` propio que "aprieta los mismos botones".
 
@@ -337,14 +324,14 @@ jugador (CharacterBody3D) ........ jugador.gd
 | 1 | Pelota a 0,22 m + reajustar valores. Comparar física a 60 y 120 ciclos. | `prueba_rebote.tscn`: rebote creíble; anotar diferencias 60 vs 120. |
 | 2 | Registro de eventos en la pelota + panel de debug ampliado. | Cada toque, piso, gol aparece en el panel. |
 | 3 | Dividir el jugador: `jugador.gd` + `Control` (dos esquemas) + nodo `Golpes` con un script por golpe (copiando lo que ya funciona). | Todo funciona igual que antes. |
-| 4 | Muñeco 1,70 m + 5 zonas visibles + `zonas_toque.gd` (zona más cercana, punto dulce, calificación). | Panel muestra zona y calificación al apretar. |
-| 5 | Levantar con timing. | Perfecto sube bien; malo sale a cualquier lado; muy pronto falla. |
-| 6 | Dominar con timing y desvío; control de pecho; cargas con interruptor. | Dominar seguido exige timing y moverse; con/sin cargas. |
+| 4 | Muñeco 1,70 m + zonas visibles + `zonas_toque.gd` + punto dulce y calidad. | Sobre la cabeza se ve zona y calidad del toque. |
+| 5 | ~~Levantar con timing~~ → Levantar = Dominar desde el piso (sin timing). | Sube bien con buen toque. |
+| 6 | Dominar con calidad, control y desvío; pecho que amortigua; carga; cargas con interruptor. | Dominar seguido exige acomodarse; con/sin cargas. |
 | 7 | Pase semi-asistido (fuerza, cono 30°, orientación) + taco + globo. | Pase al bloque; más fuerte = menos ayuda. |
 | 8 | Remate (carga y error, volea, taco) con `apuntar_al_centro` activado. | Goles al centro; después se apaga y se prueba el error. |
 | 9 | Salto + cabezazo (pase y remate de cabeza). | Saltar y cabecear de pase y de remate. |
 | 10 | Feedback: sonido, destello, vibración. | Se siente el toque perfecto. |
-| 11 | Arquero: moverse, achicar, atajar con timing / rechazar; control humano. | Atrapa con buen timing; si no, rechaza. |
+| 11 | Arquero: moverse, achicar, atajar / rechazar según punto dulce; control humano. | Ataja bien si la pelota le llega al punto dulce; si no, rechaza. |
 | 12 | IA del arquero con perfiles. | Bots distintos atajan distinto. |
 | 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | Panel muestra puntaje y arquero. |
 | 14 | IA de jugadores. | Bots levantan, dominan, pasan, rematan y se equivocan. |
@@ -364,6 +351,8 @@ Sin pendientes por ahora. Lo que aparezca al probar se anota aquí.
 ---
 
 ## Anexo — Análisis que respalda estas decisiones
+
+> **Nota (2026-12-06):** el timing se descartó como mecánica (sección 4). Donde este anexo diga "timing", hoy vale el **punto dulce** (posición de la pelota).
 
 ### A. Estado del código actual (rama `pudu/dev`, commit `d6ddef9`)
 - **`pj.gd` viejo de la raíz**: ninguna escena lo usa. Se puede borrar desde el panel FileSystem de Godot (así se va con su `.uid`).

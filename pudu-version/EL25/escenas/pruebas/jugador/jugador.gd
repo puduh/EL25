@@ -1,0 +1,137 @@
+# jugador.gd — Cuerpo del jugador: camina, salta, gira y lleva Pies y CuerpoFisico (empujan la pelota).
+# Los botones los lee Control; los golpes viven en Golpes (uno por script) y se piden con intentar_golpe().
+# Las zonas de toque las calcula Cuerpo/Zonas. Persona de 1,70 m: el centro está a 0,85 m de los pies.
+extends CharacterBody3D
+
+## El jugador le pegó a la pelota con este golpe ("dominar", "pase", "remate").
+signal golpeo(golpe: String)
+## Se apretó un golpe pero la pelota no estaba en la zona de toque.
+signal sin_alcance(golpe: String)
+
+## Nombre que aparece en pantalla en las faltas (por ejemplo "PLAYER 1 AL ARCO").
+@export var nombre_jugador: String = "PLAYER 1"
+
+@export_group("Movimiento")
+## Rapidez al caminar (m/s).
+@export var velocidad: float = 5.0
+## Fuerza del salto (m/s hacia arriba).
+@export var salto: float = 4.5
+## Cuánto se conserva la velocidad hacia adelante al saltar y cuánto se puede mover en el aire
+## (0 = salto recto hacia arriba, 1 = salta y avanza como si caminara). Más bajo = salto más vertical.
+@export_range(0.0, 1.0) var control_en_el_aire: float = 0.3
+
+@export_group("Cuerpo")
+## Distancia del centro del jugador a sus pies (mitad de la altura del cuerpo: 1,70 / 2).
+@export var media_altura: float = 0.85
+
+## Hacia dónde mira el jugador (horizontal). Cambia al caminar.
+var mirando: Vector3 = Vector3.FORWARD
+## Hacia dónde quiere caminar (largo 0 a 1). La escribe el nodo Control en cada ciclo.
+var direccion_deseada: Vector3 = Vector3.ZERO
+
+var _pedir_salto: bool = false
+# Dónde van las partes físicas respecto al centro del jugador (se lee de su posición en el editor).
+var _partes_fisicas: Array[Node3D] = []
+var _desfases: Array[Vector3] = []
+
+@onready var _cuerpo: Node3D = $Cuerpo
+@onready var _golpes: Node = $Golpes
+@onready var _zonas: Node3D = $Cuerpo/Zonas
+
+
+func _ready() -> void:
+	add_to_group("jugadores")
+	# Pies y CuerpoFisico se mueven "sueltos" (top_level) y este script los lleva a su lugar en cada
+	# ciclo de física. Colgados del jugador sin más, Godot no les calcula la velocidad y atraviesan la pelota.
+	for parte in [$Pies, $CuerpoFisico]:
+		_partes_fisicas.append(parte)
+		_desfases.append(parte.position)
+		parte.top_level = true
+		parte.global_position = global_position + parte.position
+
+
+func _physics_process(delta: float) -> void:
+	if not is_on_floor():
+		velocity += get_gravity() * delta
+	if _pedir_salto and is_on_floor():
+		velocity.y = salto
+		# Al despegar se pierde parte del avance: el salto sale más hacia arriba que hacia adelante.
+		velocity.x *= control_en_el_aire
+		velocity.z *= control_en_el_aire
+	_pedir_salto = false
+	if is_on_floor():
+		if direccion_deseada.length() > 0.01:
+			velocity.x = direccion_deseada.x * velocidad
+			velocity.z = direccion_deseada.z * velocidad
+			mirar_hacia(direccion_deseada)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, velocidad)
+			velocity.z = move_toward(velocity.z, 0.0, velocidad)
+	elif direccion_deseada.length() > 0.01:
+		# En el aire solo se corrige un poco la dirección (control_en_el_aire de la velocidad normal).
+		var objetivo := direccion_deseada * velocidad * control_en_el_aire
+		velocity.x = move_toward(velocity.x, objetivo.x, velocidad * delta * 4.0)
+		velocity.z = move_toward(velocity.z, objetivo.z, velocidad * delta * 4.0)
+		mirar_hacia(direccion_deseada)
+	move_and_slide()
+	for i in _partes_fisicas.size():
+		_partes_fisicas[i].global_position = global_position + _desfases[i]
+
+
+## Pide un salto (sale en el próximo ciclo si está en el piso).
+func saltar() -> void:
+	_pedir_salto = true
+
+
+## Intenta un golpe por su nombre de nodo dentro de Golpes ("Dominar", "Pase", "Remate").
+## Si sale, avisa golpeo; si la pelota no está al alcance, avisa sin_alcance.
+func intentar_golpe(nombre: String, carga: float = 0.0) -> void:
+	var golpe := _golpes.get_node_or_null(nombre)
+	if golpe == null:
+		push_warning("jugador.gd: no hay un golpe llamado '%s' dentro de Golpes." % nombre)
+		return
+	golpe.motivo_fallo = ""
+	golpe.carga = carga
+	if golpe.intentar(self):
+		golpeo.emit(nombre.to_lower())
+	else:
+		sin_alcance.emit(nombre.to_lower() + golpe.motivo_fallo)
+
+
+## Gira el cuerpo (no la raíz, para no girar la cámara pegada al jugador) hacia una dirección horizontal.
+func mirar_hacia(direccion: Vector3) -> void:
+	direccion.y = 0.0
+	if direccion.length() < 0.01:
+		return
+	mirando = direccion.normalized()
+	_cuerpo.rotation.y = atan2(-mirando.x, -mirando.z)
+
+
+# ---------------------------------------------------------------- Zonas de toque (las calcula Cuerpo/Zonas)
+
+## La pelota si está en alguna zona de toque; si no, null.
+func pelota_en_zona() -> RigidBody3D:
+	return _pelota() if zona_de_la_pelota() != "" else null
+
+
+## Zona donde está la pelota: "pies", "taco", "rodilla", "pecho", "frente", "cabeza" o "" (ninguna).
+func zona_de_la_pelota() -> String:
+	return _zonas.zona_de(_pelota())
+
+
+## Altura del centro de algo (la pelota) medida desde los pies del jugador.
+func altura_sobre_pies(cosa: Node3D) -> float:
+	return cosa.global_position.y - (global_position.y - media_altura)
+
+
+## Con qué parte la tocó cuando choca SIN botón con Pies o CuerpoFisico (lo pregunta la pelota):
+## "taco", "pies", "pecho" o "cuerpo".
+func tipo_de_toque(parte: Node, pelota: Node3D) -> String:
+	var zona: String = _zonas.zona_de(pelota)
+	if parte.name == "Pies":
+		return "taco" if zona == "taco" else "pies"
+	return "pecho" if zona == "pecho" else "cuerpo"
+
+
+func _pelota() -> RigidBody3D:
+	return get_tree().get_first_node_in_group("pelota") as RigidBody3D

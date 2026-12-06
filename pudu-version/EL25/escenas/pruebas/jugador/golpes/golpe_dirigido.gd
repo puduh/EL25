@@ -1,0 +1,64 @@
+# golpe_dirigido.gd — Lo común del pase y el remate (no va solo en un nodo).
+# Zonas: PIES y RODILLA → hacia donde miras · TACO → hacia tu espalda · FRENTE → de cabeza.
+# PUNTO DULCE: justo en el punto ideal de la zona = 100 %. Si fallas, sale desviada (y un poco más débil).
+class_name GolpeDirigido
+extends GolpeBase
+
+@export_group("Punto dulce")
+## Distancia ideal entre el centro del jugador y la pelota (m), delante o detrás (taco). Los pies llegan a 0,41.
+@export var distancia_ideal: float = 0.5
+## Altura ideal del centro de la pelota con el pie (m). 0,11 = apoyada en el piso.
+@export var altura_ideal: float = 0.11
+## Altura ideal con la rodilla (m).
+@export var altura_ideal_rodilla: float = 0.55
+## Punto dulce de la cabeza: distancia delante de la cara y altura (m).
+@export var distancia_ideal_cabeza: float = 0.3
+@export var altura_ideal_cabeza: float = 1.7
+## Error de distancia y de altura con que el golpe vale 0 (m). Más chico = punto dulce más chico.
+@export var tolerancia_distancia: float = 0.25
+@export var tolerancia_altura: float = 0.35
+
+@export_group("Si fallas el punto dulce")
+## Con calidad 0, la pelota sale con esta parte de la fuerza (0,75 = 75 %). El castigo fuerte es la dirección.
+@export_range(0.0, 1.0) var fuerza_minima: float = 0.75
+## Con calidad 0, cuánto se puede desviar hacia un lado (grados, al azar).
+@export var desvio_maximo: float = 40.0
+
+
+func intentar(jugador: CharacterBody3D) -> bool:
+	var zona: String = jugador.zona_de_la_pelota()
+	if not _acepta(zona):
+		motivo_fallo = " (%s: ahí no se golpea)" % zona if zona != "" else ""
+		return false
+	var pelota: RigidBody3D = jugador.pelota_en_zona()
+	var hacia: Vector3 = -jugador.mirando if zona == "taco" else jugador.mirando
+	var ideal := _punto_ideal(zona)  # x = distancia, y = altura
+	calidad_ultimo_toque = calidad_del_toque(jugador, pelota, jugador.global_position + hacia * ideal.x,
+			ideal.y, tolerancia_distancia, tolerancia_altura)
+	ultima_zona = zona
+	var falla := 1.0 - calidad_ultimo_toque
+	hacia = hacia.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * desvio_maximo * falla))
+	var salida := _salida(zona)  # x = rapidez, y = ángulo
+	pelota.golpear(velocidad_con_angulo(hacia, salida.x * lerpf(1.0, fuerza_minima, falla), salida.y),
+			jugador, name.to_lower())
+	return true
+
+
+## Zonas desde donde se puede dar este golpe.
+func _acepta(zona: String) -> bool:
+	return zona in ["pies", "taco", "rodilla", "frente"]
+
+
+## Rapidez (x, m/s) y ángulo hacia arriba (y, grados) con calidad perfecta. Cada golpe la reemplaza.
+func _salida(_zona: String) -> Vector2:
+	return Vector2.ZERO
+
+
+## Punto dulce de la zona: distancia (x) y altura (y).
+func _punto_ideal(zona: String) -> Vector2:
+	match zona:
+		"rodilla":
+			return Vector2(distancia_ideal, altura_ideal_rodilla)
+		"frente":
+			return Vector2(distancia_ideal_cabeza, altura_ideal_cabeza)
+	return Vector2(distancia_ideal, altura_ideal)
