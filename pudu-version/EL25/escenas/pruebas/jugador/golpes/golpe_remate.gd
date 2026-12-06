@@ -15,8 +15,8 @@ extends GolpeDirigido
 ## Rapidez (m/s) y ángulo (grados) de la volea.
 @export var rapidez_volea: float = 17.0
 @export var angulo_volea: float = 6.0
-## Punto dulce de la volea: distancia delante y altura (m).
-@export var distancia_ideal_volea: float = 0.8
+## Punto dulce de la volea: distancia delante y altura (m). La distancia va en el medio de la zona rosada (alcance 0,9 – alcance_volea 1,3).
+@export var distancia_ideal_volea: float = 1.1
 @export var altura_ideal_volea: float = 0.5
 
 
