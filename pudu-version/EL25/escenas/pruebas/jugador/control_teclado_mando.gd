@@ -5,6 +5,10 @@
 # · p3 TFGH, Y, V/B/N, C atajar. Atajar solo sirve al arco (se mantiene).
 extends Node
 
+## Mientras se mantiene un golpe: su nombre ("Dominar", "Pase", "Remate") y la carga (0 a 1).
+## Golpe "" = se soltó (lo usa el anillo de carga en los pies).
+signal carga_cambio(golpe: String, fraccion: float)
+
 ## El jugador que este control mueve (normalmente el nodo padre).
 @export var jugador: CharacterBody3D
 ## Prefijo de las acciones del Mapa de entrada. "p1_" = jugador 1; un segundo jugador usaría "p2_".
@@ -15,12 +19,13 @@ extends Node
 @export var toque_corto: float = 0.12
 ## Dominar: segundos manteniendo K para llegar a la carga máxima.
 @export var tiempo_carga_max: float = 0.5
-## Pase y remate: segundos manteniendo L o U para llegar a la fuerza máxima.
+## Pase y remate: segundos manteniendo L o J para llegar a la fuerza máxima.
 @export var tiempo_carga_tiro: float = 0.8
 
 # Acción del Mapa de entrada (sin prefijo) → nodo del golpe. Todos golpean al SOLTAR el botón.
 const GOLPES := {"dominar": "Dominar", "pasar": "Pase", "rematar": "Remate"}
 var _inicio_carga_ms: Dictionary = {}
+var _avisando: bool = false
 
 
 func _ready() -> void:
@@ -44,10 +49,32 @@ func _physics_process(_delta: float) -> void:
 		if Input.is_action_just_pressed(prefijo + accion):
 			_inicio_carga_ms[accion] = Time.get_ticks_msec()
 		if Input.is_action_just_released(prefijo + accion) and _inicio_carga_ms.has(accion):
-			var segundos: float = (Time.get_ticks_msec() - _inicio_carga_ms[accion]) / 1000.0
-			var maximo: float = tiempo_carga_max if accion == "dominar" else tiempo_carga_tiro
+			var carga := _carga(accion)
 			_inicio_carga_ms.erase(accion)
-			jugador.intentar_golpe(GOLPES[accion], clampf((segundos - toque_corto) / (maximo - toque_corto), 0.0, 1.0))
+			jugador.intentar_golpe(GOLPES[accion], carga)
+	_avisar_carga()
+
+
+## Carga de un golpe que se está manteniendo: 0 hasta "toque_corto", 1 al llegar al máximo.
+func _carga(accion: String) -> float:
+	var segundos: float = (Time.get_ticks_msec() - _inicio_carga_ms[accion]) / 1000.0
+	var maximo: float = tiempo_carga_max if accion == "dominar" else tiempo_carga_tiro
+	return clampf((segundos - toque_corto) / (maximo - toque_corto), 0.0, 1.0)
+
+
+## Avisa la carga del último botón apretado (para el anillo de carga). Golpe "" = no se está cargando.
+func _avisar_carga() -> void:
+	var ultima := ""
+	for accion in _inicio_carga_ms:
+		if ultima == "" or _inicio_carga_ms[accion] > _inicio_carga_ms[ultima]:
+			ultima = accion
+	var segundos: float = 0.0 if ultima == "" else (Time.get_ticks_msec() - _inicio_carga_ms[ultima]) / 1000.0
+	if ultima != "" and segundos > toque_corto:
+		carga_cambio.emit(GOLPES[ultima], _carga(ultima))
+		_avisando = true
+	elif _avisando:
+		carga_cambio.emit("", 0.0)
+		_avisando = false
 
 
 ## Convierte las teclas en una dirección en la cancha.

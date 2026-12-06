@@ -14,6 +14,8 @@
 | Remate con punto dulce; pie, rodilla, taco, cabezazo o volea (prueba) | jugador.tscn (Golpes/Remate) | golpes/golpe_remate.gd + golpe_dirigido.gd | `intentar()` en GolpeDirigido | 🔧 | Pudú |
 | Control teclado / mando (P1 `p1_`, P2 `p2_`, P3 `p3_`) | jugador.tscn (Control) | control_teclado_mando.gd | `prefijo`, `mover_segun_camara`; salta las acciones que no existen | 🔧 | Pudú |
 | Contador de dominadas y último golpe (arriba a la izquierda) | jugador.tscn (Feedback) | escenas/pruebas/feedback/feedback_dominadas.gd | escucha `golpeo` y `toco_piso` | 🔧 | Pudú |
+| Anillo de carga en los pies (verde dominar, azul pase, naranja remate; solo mientras se carga) | jugador.tscn (AnilloCarga) | escenas/pruebas/feedback/anillo_carga.gd + anillo_carga.gdshader | señal `carga_cambio` del Control | 🔧 | Pudú |
+| Escenario de prueba: P2 le pasa a P1 a los 2 s (a donde esté en ese momento) | escenas/pruebas/escenarios/escenario_pase.tscn (instancia Testing3d como Nivel) | escenario_pase.gd | `espera`, `altura_pase`, `caer_antes` | 🔧 | Pudú |
 | Zonas de toque: pies, taco, rodilla, pecho (solo recibe), frente (cabeza), cabeza (encima), volea | jugador.tscn (Cuerpo/Zonas) | zonas_toque.gd | `zona_de()`, `mostrar_zonas` | 🔧 | Pudú |
 | G2 pase | entities/player/player.tscn (KickHitbox) | player.gd | `apply_kick()` en Ball | ⏳ | |
 | G3 tiro | entities/player/player.tscn (KickHitbox) | player.gd | `apply_kick()` en Ball | ⏳ | |

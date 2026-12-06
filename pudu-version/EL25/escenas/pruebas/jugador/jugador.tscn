@@ -10,6 +10,7 @@
 [ext_resource type="Script" uid="uid://k5fqsvg74u38" path="res://escenas/pruebas/jugador/zonas_toque.gd" id="8_zonas"]
 [ext_resource type="Script" uid="uid://dk4qo1cw7jn5j" path="res://escenas/pruebas/jugador/modelo/modelo_persona.gd" id="9_modelo"]
 [ext_resource type="Script" uid="uid://dixqsa6p358fx" path="res://escenas/pruebas/jugador/zona_atajada.gd" id="10_atajada"]
+[ext_resource type="Script" uid="uid://cki310s5uktmp" path="res://escenas/pruebas/feedback/anillo_carga.gd" id="11_anillo"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_cuerpo"]
 top_radius = 0.2
@@ -125,3 +126,8 @@ jugador = NodePath("..")
 [node name="CollisionShape3D" type="CollisionShape3D" parent="ZonaAtajada"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 shape = SubResource("SphereShape3D_cara")
+
+[node name="AnilloCarga" type="MeshInstance3D" parent="." node_paths=PackedStringArray("jugador", "control")]
+script = ExtResource("11_anillo")
+jugador = NodePath("..")
+control = NodePath("../Control")
