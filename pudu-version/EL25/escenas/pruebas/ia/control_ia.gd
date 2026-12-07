@@ -1,10 +1,11 @@
 # control_ia.gd — IA: un "Control" que aprieta los MISMOS botones que un humano (moverse, golpear, atajar).
-# LARGO (~605 líneas): se acepta en la prueba porque jugador y arquero comparten la lectura de la pelota. En la
+# LARGO (~650 líneas): se acepta en la prueba porque jugador y arquero comparten la lectura de la pelota. En la
 # versión base: separar ia_jugador.gd e ia_arquero.gd sobre una base común.
 # Va en jugador.tscn como nodo "IA". Con "activa" encendida apaga el Control de teclado de ese jugador.
 # JUGADOR: si es el más cercano a donde caerá la pelota, va, se ubica para dejarla en el punto dulce y golpea:
 #   GOLES PRIMERO: domina poco y remata al palo que el arquero deja libre; solo pasa si está lejos del arco y un
-#   compañero está bastante más cerca. Cerca del arco a veces busca un GOL DE LUJO: CABEZAZO (una dominada cargada
+#   compañero está bastante más cerca. PASES AL HUMANO: a veces (probabilidad_pase_humano) la levanta y se la pasa
+#   al jugador sin IA, esté donde esté (también el saque del arquero). Cerca del arco a veces busca un GOL DE LUJO: CABEZAZO (una dominada cargada
 #   la sube a la frente) o CHILENA (4 dominadas = las 4 cargas, una más cargada para subirla recta, y mantener Remate + Saltar
 #   de espaldas al arco). Si pierde las cargas o la pelota baja de la frente, remata normal.
 #   Si no le toca, espera en su lugar. Nunca la toca si fue el último y la pelota picó (doble toque).
@@ -63,6 +64,11 @@ const PERFILES := [
 @export var altura_cabezazo: float = 1.6
 @export var altura_chilena: float = 1.5
 
+@export_group("Pases al humano")
+## Probabilidad (0–1) de que, cuando le toca, levante la pelota y se la pase al jugador SIN IA (el humano), esté donde
+## esté. El arquero IA también le saca a él con esta probabilidad. 0 = como antes (goles primero). 1 = siempre a él.
+@export_range(0.0, 1.0) var probabilidad_pase_humano: float = 0.6
+
 @export_group("Muros")
 ## Distancia (m) que deja entre su centro y un muro cuando su lugar ideal queda detrás de él (el cuerpo mide 0,22 de radio).
 @export var margen_muro: float = 0.35
@@ -102,6 +108,8 @@ var _lugar_espera: Vector3 = Vector3.ZERO
 var _con_pelota_desde_ms: int = -1
 var _lujo: String = ""  # gol de lujo que busca en esta jugada: "", "cabeza" o "chilena"
 var _trabado_desde_ms: int = -1  # desde cuándo empuja sin avanzar (−1 = no está trabado)
+var _al_humano: bool = false  # en esta jugada se la pasa al jugador sin IA
+var _blanco_saque: Node3D = null  # a quién le saca el arquero (se elige al tomar la pelota)
 
 
 func _ready() -> void:
@@ -169,7 +177,11 @@ func _nuevo_plan() -> void:
 		_dominadas_meta = randi_range(perfil.dominadas_min, perfil.dominadas_max)
 		# GOLES PRIMERO: cerca del arco, a veces busca un gol de lujo; si no, domina poco y remata.
 		_lujo = ""
-		if _arco != null and _a_distancia_del_arco(jugador.global_position) < distancia_lujo:
+		# PASES AL HUMANO: a veces la levanta y se la da al jugador sin IA (en vez de buscar el gol).
+		_al_humano = _humano() != null and randf() < probabilidad_pase_humano
+		if _al_humano:
+			_dominadas_meta = mini(_dominadas_meta, 1)
+		elif _arco != null and _a_distancia_del_arco(jugador.global_position) < distancia_lujo:
 			var suerte := randf()
 			if suerte < probabilidad_chilena and not jugador.esta_lesionado():
 				_lujo = "chilena"
@@ -194,6 +206,11 @@ func _physics_process(_delta: float) -> void:
 # ---------------------------------------------------------------- Jugador de campo
 
 func _jugar_campo() -> void:
+	if jugador.esta_en_el_suelo():
+		# Haciendo la chilena (o tirado tras ella): no cambia de plan ni de mirada. Antes, al gastar las cargas
+		# volvía al plan "Remate", se giraba hacia el arco en plena chilena y la pelota salía para el lado opuesto.
+		jugador.direccion_deseada = Vector3.ZERO
+		return
 	if _alguien_la_tiene_en_las_manos() or _prohibido(jugador) or _mas_cercano() != jugador:
 		_esperar()
 		return
@@ -308,8 +325,12 @@ func _punto_de_golpe(altura: float) -> Vector3:
 func _elegir_golpe(punto: Vector3) -> void:
 	_receptor = _mejor_ubicado(punto)
 	var distancia := _a_distancia_del_arco(punto)
+	if _al_humano and is_instance_valid(_humano()):
+		_receptor = _humano()
 	if _dominadas < _dominadas_meta:
 		_plan = "Dominar"
+	elif _al_humano and _receptor != null:
+		_plan = "Pase"
 	elif _lujo == "chilena":
 		_plan = "Chilena"
 	elif _lujo == "cabeza" or distancia < perfil.distancia_remate or _receptor == null:
@@ -515,9 +536,12 @@ func _sacar() -> void:
 	var ahora := Time.get_ticks_msec()
 	if _con_pelota_desde_ms < 0:
 		_con_pelota_desde_ms = ahora
-	var blanco := _companero_mas_cercano()
-	if blanco != null:
-		jugador.mirar_hacia(blanco.global_position - jugador.global_position)
+		# PASES AL HUMANO: a veces le saca al jugador sin IA; si no, al compañero más cercano.
+		_blanco_saque = _humano() if randf() < probabilidad_pase_humano else null
+		if _blanco_saque == null:
+			_blanco_saque = _companero_mas_cercano()
+	if is_instance_valid(_blanco_saque):
+		jugador.mirar_hacia(_blanco_saque.global_position - jugador.global_position)
 	if ahora - _con_pelota_desde_ms >= int(perfil.espera_saque * 1000.0):
 		_con_pelota_desde_ms = -1
 		jugador.intentar_golpe("Remate" if jugador.puede_quemar else "Pase")
@@ -584,6 +608,18 @@ func _mas_cercano() -> Node:
 		if d < mejor_distancia:
 			mejor = j
 			mejor_distancia = d
+	return mejor
+
+
+## El jugador de cancha SIN IA (el humano), o null si no hay. Si hay varios, el más cercano.
+func _humano() -> Node3D:
+	var mejor: Node3D = null
+	for j in _jugadores_de_campo():
+		var ia: Node = j.get_node_or_null("IA")
+		if j == jugador or (ia != null and ia.activa):
+			continue
+		if mejor == null or j.global_position.distance_to(jugador.global_position) < mejor.global_position.distance_to(jugador.global_position):
+			mejor = j
 	return mejor
 
 
