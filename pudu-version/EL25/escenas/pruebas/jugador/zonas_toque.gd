@@ -72,7 +72,7 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	var pelota := get_tree().get_first_node_in_group("pelota") as Node3D
+	var pelota: RigidBody3D = jugador.pelota()
 	zona_actual = zona_de(pelota) if pelota != null else ""
 	if mostrar_zonas:
 		for nombre in _materiales:

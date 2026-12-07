@@ -1,5 +1,5 @@
-# anillo_carga.gd — Barra circular en los pies del jugador que muestra la carga del golpe que se mantiene.
-# Solo aparece mientras se carga (después del toque corto) y brilla con el color del golpe; al soltar, se esconde.
+# anillo_carga.gd — Barra circular en los pies del jugador: la carga del golpe que se mantiene y, si no carga, la ESTAMINA.
+# Carga: aparece después del toque corto con el color del golpe. Estamina: aparece solo si no está llena (correr la gasta).
 # Escucha la señal carga_cambio del nodo Control (control_teclado_mando.gd). Dibuja con anillo_carga.gdshader.
 extends MeshInstance3D
 
@@ -17,8 +17,12 @@ const SHADER := preload("anillo_carga.gdshader")
 @export var color_dominar: Color = Color(0.3, 1.0, 0.45)
 @export var color_pase: Color = Color(0.25, 0.65, 1.0)
 @export var color_remate: Color = Color(1.0, 0.35, 0.1)
+## Estamina para correr (se ve cuando no está llena). Vacía = color_agotado.
+@export var color_estamina: Color = Color(1.0, 0.95, 0.55)
+@export var color_agotado: Color = Color(1.0, 0.2, 0.2)
 
 var _material := ShaderMaterial.new()
+var _cargando: bool = false
 
 
 func _ready() -> void:
@@ -36,9 +40,21 @@ func _ready() -> void:
 
 
 func _al_cambiar_carga(golpe: String, fraccion: float) -> void:
-	visible = golpe != ""
+	_cargando = golpe != ""
+	visible = _cargando
 	if not visible:
 		return
 	var colores := {"Dominar": color_dominar, "Pase": color_pase, "Remate": color_remate}
 	_material.set_shader_parameter("color", colores.get(golpe, Color.WHITE))
 	_material.set_shader_parameter("progreso", fraccion)
+
+
+## Sin carga: muestra la estamina mientras no esté llena (la carga manda si las dos están).
+func _process(_delta: float) -> void:
+	if _cargando or jugador == null:
+		return
+	var estamina: float = jugador.estamina
+	visible = estamina < 0.999
+	if visible:
+		_material.set_shader_parameter("color", color_agotado.lerp(color_estamina, clampf(estamina * 3.0, 0.0, 1.0)))
+		_material.set_shader_parameter("progreso", estamina)

@@ -1,7 +1,7 @@
 # destello_toque.gd — DESTELLO en la pelota cuando un golpe sale casi perfecto (punto dulce).
-# Escucha la señal golpeo del jugador y lee la calidad del golpe en Golpes/<golpe>. Saque y quemar no tienen
+# Escucha la señal golpeo del jugador, que trae la calidad del golpe. Saque y quemar no tienen
 # calidad: no destellan. Es parte del juego (no es ayuda visual): F1 no lo apaga.
-# Va en jugador.tscn como hijo del jugador. La vibración del mando se agrega al final (fase 10).
+# Va en jugador.tscn como hijo del jugador. La vibración del mando (mismo momento, más fuerte) está en el Control.
 extends Node3D
 
 ## El jugador que golpea (normalmente el nodo padre).
@@ -24,10 +24,9 @@ func _ready() -> void:
 		jugador.golpeo.connect(_al_golpear)
 
 
-func _al_golpear(golpe: String) -> void:
-	var nodo := jugador.get_node_or_null("Golpes/" + golpe.capitalize())
-	var pelota := get_tree().get_first_node_in_group("pelota") as Node3D
-	if nodo == null or pelota == null or nodo.calidad_ultimo_toque < desde_calidad:
+func _al_golpear(_golpe: String, calidad: float) -> void:
+	var pelota: RigidBody3D = jugador.pelota()
+	if pelota == null or calidad < desde_calidad:
 		return
 	destellar(pelota.global_position)
 

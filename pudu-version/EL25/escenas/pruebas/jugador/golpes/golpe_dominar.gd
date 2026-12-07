@@ -24,7 +24,7 @@ extends GolpeBase
 ## Dónde cae con control perfecto (m delante del jugador).
 @export var avance_dominar: float = 0.5
 ## Lo más cerca que puede caer delante de ti (m), aunque falles: así no cae sobre tu cuerpo.
-## Los pies llegan a 0,41 m del centro (contando el radio de la pelota).
+## Los pies llegan a 0,31 m del centro (contando el radio de la pelota).
 @export var avance_minimo: float = 0.45
 
 @export_group("Carga (mantener K y soltar)")

@@ -1,13 +1,17 @@
-# jugador.gd — Cuerpo del jugador: camina, salta, gira y lleva Pies y CuerpoFisico (empujan la pelota).
-# LARGO (~230 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos) y las preguntas de zonas.
+# jugador.gd — Cuerpo del jugador: camina, corre (mantener Correr), salta, gira de a poco (rapidez_giro) y lleva Pies y CuerpoFisico (empujan la pelota).
+# LARGO (~370 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos y estirada) y las preguntas de zonas.
 # Los botones los lee Control; los golpes viven en Golpes (uno por script) y se piden con intentar_golpe().
 # Las zonas de toque las calcula Cuerpo/Zonas. Persona de 1,70 m: el centro está a 0,85 m de los pies.
 # AL ARCO (al_arco): se mueve y golpea igual, pero además usa las manos (ZonaAtajada): atajar() la toma y,
 # con la pelota en las manos, pase = saque y remate = quemar (si puede_quemar). El árbitro no le cobra doble toque.
+# FIJAR MIRADA (fijar_mirada): camina sin girar, para acomodarse o dar la espalda a la pelota (taco).
+# ESTAMINA: correr la gasta (segundos_correr) y se recarga sin correr; vacía, camina hasta recargar un poco.
+# ESTIRADA: al arco, saltar con una dirección hacia el lado = tirarse hacia ese lado con las manos listas.
 extends CharacterBody3D
 
-## El jugador le pegó a la pelota con este golpe ("dominar", "pase", "remate", "saque", "quemar").
-signal golpeo(golpe: String)
+## El jugador le pegó a la pelota con este golpe ("dominar", "pase", "remate", "saque", "quemar") y su calidad
+## (0 a 1, punto dulce = 1; −1 = sin calidad: saque y quemar). Así el destello, la vibración y los textos no la buscan.
+signal golpeo(golpe: String, calidad: float)
 ## Se apretó un golpe pero la pelota no estaba en la zona de toque.
 signal sin_alcance(golpe: String)
 ## Estando al arco, tomó la pelota con las manos.
@@ -23,24 +27,64 @@ signal atajada(pelota: Node3D)
 @export_group("Movimiento")
 ## Rapidez al caminar (m/s).
 @export var velocidad: float = 5.0
-## Fuerza del salto (m/s hacia arriba).
-@export var salto: float = 4.5
+## Rapidez al CORRER (m/s, mantener Correr). ~1,8 veces caminar (en jugador.tscn caminar = 3, un trote):
+## como pasar de trotar (2–4 m/s) a correr fuerte en un partido (~20 km/h), y el correr → sprint de los juegos
+## (1,3 a 1,7 veces). No es un pique total (~8 m/s): la cancha es chica. Cruza los 30 m en 5,5 s.
+@export var velocidad_correr: float = 5.5
+
+@export_group("Estamina (correr)")
+## Segundos que se puede correr con la estamina llena (4 s ≈ 22 m). Al vaciarse, vuelve a caminar.
+@export var segundos_correr: float = 4.0
+## Segundos para recargarla entera sin correr. Quieto recarga el doble de rápido.
+@export var segundos_recarga: float = 5.0
+## Si se vació, no puede volver a correr hasta recargar esta parte (0,3 = 30 %): así no corre a tirones.
+@export_range(0.0, 1.0) var minimo_para_volver: float = 0.3
+## Fuerza del salto (m/s hacia arriba). 3,6 = sube ~0,66 m (un buen salto real: 0,4–0,7 m). Antes 4,5 = 1 m.
+@export var salto: float = 3.6
 ## Cuánto se conserva la velocidad hacia adelante al saltar y cuánto se puede mover en el aire
 ## (0 = salto recto hacia arriba, 1 = salta y avanza como si caminara). Más bajo = salto más vertical.
 @export_range(0.0, 1.0) var control_en_el_aire: float = 0.3
+
+@export_group("Giro")
+## Grados por segundo que gira para mirar hacia donde camina (o hacia donde lo manda la IA).
+## Más alto = gira más brusco (0 = instantáneo). 720 = media vuelta en 0,25 s.
+@export var rapidez_giro: float = 720.0
+
+@export_group("Estirada (al arco: salto + un lado)")
+## Rapidez hacia el lado al tirarse (m/s). Con 3,5 y salto 2,0 cubre ~1,8 m: llega al palo de un arco de 3 m.
+@export var fuerza_estirada: float = 3.5
+## Cuánto sube al tirarse (m/s hacia arriba). Más alto = vuela más lejos y más rato.
+@export var salto_estirada: float = 2.0
+## Segundos en el suelo después de caer, antes de poder moverse otra vez.
+@export var tiempo_levantarse: float = 0.45
+## Cuánto se inclina el cuerpo hacia el lado al tirarse (grados).
+@export var inclinacion_estirada: float = 70.0
 
 @export_group("Cuerpo")
 ## Distancia del centro del jugador a sus pies (mitad de la altura del cuerpo: 1,70 / 2).
 @export var media_altura: float = 0.85
 
-## Hacia dónde mira el jugador (horizontal). Cambia al caminar.
+## Hacia dónde mira el jugador (horizontal). Gira de a poco (rapidez_giro) hacia donde camina.
 var mirando: Vector3 = Vector3.FORWARD
 ## Hacia dónde quiere caminar (largo 0 a 1). La escribe el nodo Control en cada ciclo.
 var direccion_deseada: Vector3 = Vector3.ZERO
+## Encendido = camina sin girar (sigue mirando hacia donde miraba): para acomodarse y dar la espalda (taco).
+## La escribe el Control (mantener Atajar fuera del arco) o la IA.
+var fijar_mirada: bool = false
+## Encendido = corre (velocidad_correr en vez de velocidad). La escribe el Control (mantener Correr) o la IA.
+var corriendo: bool = false
+## Estamina para correr (0 a 1). Se gasta corriendo y se recarga sin correr. La muestra el anillo de los pies.
+var estamina: float = 1.0
 ## Al arco, el remate con la pelota en las manos quema. Lo decide el árbitro (del 20 al 24).
 var puede_quemar: bool = false
 
 var _pedir_salto: bool = false
+var _mirar_objetivo: Vector3 = Vector3.FORWARD
+var _estirandose: bool = false
+var _lado_estirada: float = 0.0  # +1 = hacia su derecha, −1 = hacia su izquierda
+var _quieto_hasta_ms: int = 0
+var _agotado: bool = false
+var _corriendo_ahora: bool = false
 var _ultimo_atajar_ms: int = -1000
 # Dónde van las partes físicas respecto al centro del jugador (se lee de su posición en el editor).
 var _partes_fisicas: Array[Node3D] = []
@@ -72,10 +116,10 @@ func poner_al_arco(si: bool) -> void:
 	_manos.soltar()
 	if si:
 		add_to_group("arquero")
-		mirar_hacia(Vector3.BACK)
+		mirar_hacia(Vector3.BACK, true)
 	else:
 		remove_from_group("arquero")
-		mirar_hacia(Vector3.FORWARD)
+		mirar_hacia(Vector3.FORWARD, true)
 
 
 ## Al arco: intenta tomar la pelota con las manos (el Control lo llama mientras se mantiene el botón).
@@ -111,24 +155,49 @@ func colocar(lugar: Vector3) -> void:
 	global_position = lugar
 	velocity = Vector3.ZERO
 	_pedir_salto = false
+	_estirandose = false
+	_quieto_hasta_ms = 0
+	_cuerpo.rotation.z = 0.0
 	for i in _partes_fisicas.size():
 		_partes_fisicas[i].global_position = lugar + _desfases[i]
 
 
 func _physics_process(delta: float) -> void:
+	_corriendo_ahora = false  # lo prende _caminar si de verdad corre
 	if not is_on_floor():
 		velocity += get_gravity() * delta
+	if _estirandose:
+		_estirada(delta)
+	elif Time.get_ticks_msec() < _quieto_hasta_ms:
+		# En el suelo tras tirarse: se levanta (no camina).
+		velocity.x = move_toward(velocity.x, 0.0, velocidad * delta * 6.0)
+		velocity.z = move_toward(velocity.z, 0.0, velocidad * delta * 6.0)
+		_cuerpo.rotation.z = move_toward(_cuerpo.rotation.z, 0.0, delta / maxf(tiempo_levantarse, 0.05) * deg_to_rad(inclinacion_estirada))
+	else:
+		_cuerpo.rotation.z = 0.0
+		_caminar(delta)
+	_pedir_salto = false
+	_girar(delta)
+	_gastar_estamina(delta)
+	move_and_slide()
+	for i in _partes_fisicas.size():
+		_partes_fisicas[i].global_position = global_position + _desfases[i]
+
+
+func _caminar(delta: float) -> void:
 	if _pedir_salto and is_on_floor():
 		velocity.y = salto
 		# Al despegar se pierde parte del avance: el salto sale más hacia arriba que hacia adelante.
 		velocity.x *= control_en_el_aire
 		velocity.z *= control_en_el_aire
-	_pedir_salto = false
 	if is_on_floor():
 		if direccion_deseada.length() > 0.01:
-			velocity.x = direccion_deseada.x * velocidad
-			velocity.z = direccion_deseada.z * velocidad
-			mirar_hacia(direccion_deseada)
+			_corriendo_ahora = corriendo and not _agotado and estamina > 0.0
+			var rapidez: float = velocidad_correr if _corriendo_ahora else velocidad
+			velocity.x = direccion_deseada.x * rapidez
+			velocity.z = direccion_deseada.z * rapidez
+			if not fijar_mirada:
+				mirar_hacia(direccion_deseada)
 		else:
 			velocity.x = move_toward(velocity.x, 0.0, velocidad)
 			velocity.z = move_toward(velocity.z, 0.0, velocidad)
@@ -137,15 +206,49 @@ func _physics_process(delta: float) -> void:
 		var objetivo := direccion_deseada * velocidad * control_en_el_aire
 		velocity.x = move_toward(velocity.x, objetivo.x, velocidad * delta * 4.0)
 		velocity.z = move_toward(velocity.z, objetivo.z, velocidad * delta * 4.0)
-		mirar_hacia(direccion_deseada)
-	move_and_slide()
-	for i in _partes_fisicas.size():
-		_partes_fisicas[i].global_position = global_position + _desfases[i]
+		if not fijar_mirada:
+			mirar_hacia(direccion_deseada)
+
+
+## Al arco: se tira hacia un lado (salto + izquierda o derecha). Vuela con las manos listas y cae al suelo.
+func _tirarse(lado: Vector3) -> void:
+	_estirandose = true
+	_lado_estirada = signf(lado.dot(mirando.cross(Vector3.UP)))
+	velocity = lado * fuerza_estirada + Vector3.UP * salto_estirada
+	_quieto_hasta_ms = Time.get_ticks_msec() + 200  # para no "aterrizar" en el mismo ciclo del despegue
+
+
+func _estirada(delta: float) -> void:
+	atajar()  # en el aire las manos toman la pelota sola
+	var inclinacion := -_lado_estirada * deg_to_rad(inclinacion_estirada)
+	_cuerpo.rotation.z = move_toward(_cuerpo.rotation.z, inclinacion, delta * 8.0)
+	if is_on_floor() and Time.get_ticks_msec() > _quieto_hasta_ms:
+		_estirandose = false
+		_quieto_hasta_ms = Time.get_ticks_msec() + int(tiempo_levantarse * 1000.0)
+
+
+## Gira de a poco "mirando" (y el cuerpo) hacia _mirar_objetivo.
+func _girar(delta: float) -> void:
+	var actual := atan2(-mirando.x, -mirando.z)
+	var meta := atan2(-_mirar_objetivo.x, -_mirar_objetivo.z)
+	if rapidez_giro > 0.0:
+		actual = rotate_toward(actual, meta, deg_to_rad(rapidez_giro) * delta)
+	else:
+		actual = meta
+	mirando = Vector3(-sin(actual), 0.0, -cos(actual))
+	_cuerpo.rotation.y = actual
 
 
 ## Pide un salto (sale en el próximo ciclo si está en el piso).
 ## Saltar de nuevo EN EL AIRE = chilena (no hay doble salto).
+## AL ARCO, saltar con una dirección hacia el lado = TIRARSE (estirada) hacia ese lado.
 func saltar() -> void:
+	if al_arco and is_on_floor() and not _estirandose and not tiene_pelota_en_manos():
+		var lado := direccion_deseada - mirando * direccion_deseada.dot(mirando)
+		lado.y = 0.0
+		if lado.length() > 0.5:
+			_tirarse(lado.normalized())
+			return
 	if not is_on_floor():
 		# ESPACIO PARA LA CHILENA: cuando exista Golpes/Chilena (golpes/golpe_chilena.gd), este segundo
 		# salto la intenta. Hoy no hace nada: sin golpe, sin gesto, sin efecto.
@@ -165,7 +268,7 @@ func intentar_golpe(nombre: String, carga: float = 0.0, variante: String = "") -
 			return false
 		var quemar: bool = nombre == "Remate" and puede_quemar
 		_manos.lanzar(quemar)
-		golpeo.emit("quemar" if quemar else "saque")
+		golpeo.emit("quemar" if quemar else "saque", -1.0)
 		return true
 	var golpe := _golpes.get_node_or_null(nombre)
 	if golpe == null:
@@ -175,7 +278,7 @@ func intentar_golpe(nombre: String, carga: float = 0.0, variante: String = "") -
 	golpe.carga = carga
 	golpe.variante = variante
 	if golpe.intentar(self):
-		golpeo.emit(nombre.to_lower())
+		golpeo.emit(nombre.to_lower(), golpe.calidad_ultimo_toque)
 		return true
 	else:
 		sin_alcance.emit(nombre.to_lower() + golpe.motivo_fallo)
@@ -189,24 +292,32 @@ func golpe_listo(nombre: String) -> bool:
 
 
 ## Gira el cuerpo (no la raíz, para no girar la cámara pegada al jugador) hacia una dirección horizontal.
-func mirar_hacia(direccion: Vector3) -> void:
+## Gira de a poco (rapidez_giro); "inmediato" = de golpe (al colocarlo o cambiar de rol).
+func mirar_hacia(direccion: Vector3, inmediato: bool = false) -> void:
 	direccion.y = 0.0
 	if direccion.length() < 0.01:
 		return
-	mirando = direccion.normalized()
-	_cuerpo.rotation.y = atan2(-mirando.x, -mirando.z)
+	_mirar_objetivo = direccion.normalized()
+	if inmediato:
+		mirando = _mirar_objetivo
+		_cuerpo.rotation.y = atan2(-mirando.x, -mirando.z)
+
+
+## Está tirado o levantándose tras una estirada (no camina).
+func esta_en_estirada() -> bool:
+	return _estirandose or Time.get_ticks_msec() < _quieto_hasta_ms
 
 
 # ---------------------------------------------------------------- Zonas de toque (las calcula Cuerpo/Zonas)
 
 ## La pelota si está en alguna zona de toque; si no, null.
 func pelota_en_zona() -> RigidBody3D:
-	return _pelota() if zona_de_la_pelota() != "" else null
+	return pelota() if zona_de_la_pelota() != "" else null
 
 
 ## Zona donde está la pelota: "pies", "taco", "rodilla", "pecho", "frente", "cabeza" o "" (ninguna).
 func zona_de_la_pelota() -> String:
-	return _zonas.zona_de(_pelota())
+	return _zonas.zona_de(pelota())
 
 
 ## Altura del centro de algo (la pelota) medida desde los pies del jugador.
@@ -223,5 +334,26 @@ func tipo_de_toque(parte: Node, pelota: Node3D) -> String:
 	return "pecho" if zona == "pecho" else "cuerpo"
 
 
-func _pelota() -> RigidBody3D:
+## La pelota de la cancha (grupo "pelota"). Los nodos hijos del jugador la buscan aquí, en un solo lugar.
+func pelota() -> RigidBody3D:
 	return get_tree().get_first_node_in_group("pelota") as RigidBody3D
+
+
+## Corriendo gasta estamina; sin correr se recarga (quieto, el doble). Vacía = no corre hasta minimo_para_volver.
+func _gastar_estamina(delta: float) -> void:
+	if _corriendo_ahora:
+		estamina = maxf(estamina - delta / maxf(segundos_correr, 0.1), 0.0)
+		if estamina <= 0.0:
+			_agotado = true
+	else:
+		var recarga := delta / maxf(segundos_recarga, 0.1)
+		if direccion_deseada.length() < 0.01:
+			recarga *= 2.0
+		estamina = minf(estamina + recarga, 1.0)
+		if _agotado and estamina >= minimo_para_volver:
+			_agotado = false
+
+
+## Está corriendo de verdad en este momento (apretando Correr, con estamina y moviéndose).
+func esta_corriendo() -> bool:
+	return _corriendo_ahora

@@ -26,15 +26,15 @@ signal reiniciada
 ## Rapidez horizontal máxima (m/s) tras chocar SIN botón con pies o cuerpo. Más bajo = amortigua más.
 @export var rapidez_maxima_toque_cuerpo: float = 1.2
 ## Cuánto rebota hacia arriba al chocar con un jugador (0 = nada, cae muerta; 1 = rebota entera).
-@export_range(0.0, 1.0) var rebote_toque_cuerpo: float = 0.35
+@export_range(0.0, 1.0) var rebote_toque_cuerpo: float = 0.3
 ## Segundos tras un golpe con botón en que no se amortigua (así un pase pegado al pie sale entero).
 @export var gracia_tras_golpe: float = 0.06
 
 @export_group("Toque con el pecho")
 ## Rapidez (m/s) con que el pecho la deja caer hacia afuera. Más alto = cae más lejos.
-@export var rapidez_salida_pecho: float = 0.6
-## Cuánto rebota hacia arriba al chocar con el pecho (0 = cae muerta).
-@export_range(0.0, 1.0) var rebote_toque_pecho: float = 0.05
+@export var rapidez_salida_pecho: float = 0.7
+## Cuánto rebota hacia arriba al chocar con el pecho (0 = cae muerta). Un poco de rebote da tiempo para dominar.
+@export_range(0.0, 1.0) var rebote_toque_pecho: float = 0.2
 
 var _transform_inicial: Transform3D
 var _pedir_reinicio: bool = false

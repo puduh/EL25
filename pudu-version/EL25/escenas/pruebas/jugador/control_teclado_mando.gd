@@ -1,8 +1,10 @@
-# control_teclado_mando.gd — El ÚNICO script que lee botones (la IA será otro "Control" que llama a lo mismo).
-# Mover → dirección según la cámara activa; saltar. Dominar, pase y remate golpean al SOLTAR;
+# control_teclado_mando.gd — El ÚNICO script que lee botones (teclado y mando) y hace vibrar el mando. La IA es otro "Control".
+# LARGO (~190 líneas): se acepta porque botones y vibración son el mismo mando. En la versión base: la vibración en su propio nodo de feedback.
+# Mover → dirección según la cámara activa; mantener Correr (Shift izq. / Shift der. / X) = correr; saltar. Dominar, pase y remate golpean al SOLTAR;
 # mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_):
 # p1 WASD, Espacio, K dominar, L pase, J remate, I atajar · p2 flechas, Num0, Num1/2/3, Num5 atajar
-# · p3 TFGH, Y, V/B/N, C atajar. Atajar solo sirve al arco (se mantiene).
+# · p3 TFGH, Y, V/B/N, C atajar · MANDO (P1 = mando 0…): stick o cruz mover, A dominar, X pase, B remate, Y saltar, LB atajar, RT o RB correr. Atajar: al arco toma la pelota (se mantiene); fuera del arco, mantenerlo = caminar sin girar.
+# Al arco, salto + un lado = tirarse (estirada, la hace jugador.saltar()).
 # BUFFER (generoso): si sueltas un golpe y la pelota todavía no llega, el apretón queda guardado unos
 # instantes y sale solo apenas la pelota entra a la zona (jugador.golpe_listo()). Así no se frena el juego.
 # GLOBO: mantener Pase y, sin soltarlo, apretar Dominar = pase alto. SALTO en el aire = chilena (jugador.saltar()).
@@ -29,6 +31,22 @@ signal carga_cambio(golpe: String, fraccion: float)
 ## Segundos que un golpe apretado antes de tiempo espera a la pelota. 0 = sin buffer.
 @export var buffer: float = 0.4
 
+@export_group("Vibración del mando")
+## Encendido = el mando vibra con los toques (solo si este jugador lo maneja un humano con mando).
+@export var vibrar: bool = true
+## Número del mando de este jugador. −1 = según el prefijo (p1_ → mando 0, p2_ → 1, p3_ → 2).
+@export var mando: int = -1
+## Cada vibración: x = fuerza (0 a 1), y = segundos.
+## Golpe normal (dominar, pase, remate, saque).
+@export var vibracion_golpe: Vector2 = Vector2(0.25, 0.07)
+## Toque casi perfecto (desde "desde_calidad_perfecto"): el mismo momento en que destella la pelota.
+@export var vibracion_perfecto: Vector2 = Vector2(0.7, 0.14)
+@export_range(0.0, 1.0) var desde_calidad_perfecto: float = 0.9
+## Roce sin querer con el cuerpo o los pies: avisa que ese toque cuenta (ojo con el doble toque).
+@export var vibracion_roce: Vector2 = Vector2(0.45, 0.12)
+## Atajada con las manos (al arco).
+@export var vibracion_atajada: Vector2 = Vector2(0.8, 0.2)
+
 # Acción del Mapa de entrada (sin prefijo) → nodo del golpe. Todos golpean al SOLTAR el botón.
 const GOLPES := {"dominar": "Dominar", "pasar": "Pase", "rematar": "Remate"}
 var _inicio_carga_ms: Dictionary = {}
@@ -40,6 +58,16 @@ var _avisando: bool = false
 func _ready() -> void:
 	# Corre ANTES que el jugador en cada ciclo de física: el jugador usa los botones de este ciclo.
 	process_physics_priority = -1
+	if jugador != null:
+		jugador.golpeo.connect(_vibrar_golpe)
+		jugador.atajada.connect(func(_pelota): _vibrar(vibracion_atajada))
+	_conectar_pelota.call_deferred()
+
+
+func _conectar_pelota() -> void:
+	var pelota: RigidBody3D = jugador.pelota()
+	if pelota != null:
+		pelota.golpeada.connect(_vibrar_roce)
 
 
 func _physics_process(_delta: float) -> void:
@@ -47,11 +75,15 @@ func _physics_process(_delta: float) -> void:
 		return
 	var entrada := Input.get_vector(prefijo + "izquierda", prefijo + "derecha", prefijo + "adelante", prefijo + "atras")
 	jugador.direccion_deseada = _direccion_segun_camara(entrada)
+	jugador.corriendo = InputMap.has_action(prefijo + "correr") and Input.is_action_pressed(prefijo + "correr")
 	if Input.is_action_just_pressed(prefijo + "saltar"):
 		jugador.saltar()
-	# Atajar (solo sirve al arco): mientras se mantiene, toma la pelota apenas entra a las manos.
-	if InputMap.has_action(prefijo + "atajar") and Input.is_action_pressed(prefijo + "atajar"):
+	# Atajar: AL ARCO, mientras se mantiene, toma la pelota apenas entra a las manos.
+	# FUERA del arco, mantenerlo = FIJAR MIRADA: camina sin girar (acomodarse, dar la espalda para el taco).
+	var atajar_apretado := InputMap.has_action(prefijo + "atajar") and Input.is_action_pressed(prefijo + "atajar")
+	if atajar_apretado:
 		jugador.atajar()
+	jugador.fijar_mirada = atajar_apretado and not jugador.al_arco
 	for accion in GOLPES:
 		if not InputMap.has_action(prefijo + accion):
 			continue  # esa tecla no está en el Mapa de entrada para este prefijo
@@ -131,3 +163,23 @@ func _direccion_segun_camara(entrada: Vector2) -> Vector3:
 		frente = camara.global_basis.y
 		frente.y = 0.0
 	return (derecha.normalized() * entrada.x - frente.normalized() * entrada.y).limit_length(1.0)
+
+
+# ---------------------------------------------------------------- Vibración
+
+func _vibrar_golpe(_golpe: String, calidad: float) -> void:
+	_vibrar(vibracion_perfecto if calidad >= desde_calidad_perfecto else vibracion_golpe)
+
+
+## Un toque SIN botón (roce): la pelota lo avisa con un nombre sin espacio ("pies", "cuerpo", "pecho", "taco").
+func _vibrar_roce(por: Node, golpe: String) -> void:
+	if por == jugador and not " " in golpe:
+		_vibrar(vibracion_roce)
+
+
+## Vibra el mando de este jugador, solo si lo maneja un humano (con la IA activa este Control está apagado).
+func _vibrar(cual: Vector2) -> void:
+	var numero := mando if mando >= 0 else maxi(int(prefijo.substr(1, 1)) - 1, 0)
+	if not vibrar or not is_physics_processing() or not numero in Input.get_connected_joypads():
+		return
+	Input.start_joy_vibration(numero, cual.x * 0.5, cual.x, cual.y)

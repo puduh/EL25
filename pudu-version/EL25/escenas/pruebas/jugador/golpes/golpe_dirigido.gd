@@ -6,7 +6,7 @@ class_name GolpeDirigido
 extends GolpeBase
 
 @export_group("Punto dulce")
-## Distancia ideal entre el centro del jugador y la pelota (m), delante o detrás (taco). Los pies llegan a 0,41.
+## Distancia ideal entre el centro del jugador y la pelota (m), delante o detrás (taco). Los pies llegan a 0,31.
 @export var distancia_ideal: float = 0.5
 ## Altura ideal del centro de la pelota con el pie (m). 0,11 = apoyada en el piso.
 @export var altura_ideal: float = 0.11
@@ -43,6 +43,7 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	calidad_ultimo_toque = calidad_del_toque(jugador, pelota, jugador.global_position + hacia * ideal.x,
 			ideal.y, tolerancia_distancia, tolerancia_altura)
 	ultima_zona = zona
+	hacia = _asistir(jugador, hacia)  # la ayuda a apuntar va DESPUÉS de medir el punto dulce
 	var falla := 1.0 - calidad_ultimo_toque
 	var desvio := desvio_maximo * falla + error_carga * carga
 	hacia = hacia.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * desvio))
@@ -74,3 +75,8 @@ func _punto_ideal(zona: String) -> Vector2:
 		"frente":
 			return Vector2(distancia_ideal_cabeza, altura_ideal_cabeza)
 	return Vector2(distancia_ideal, altura_ideal)
+
+
+## Ayuda a apuntar (antes del error del punto dulce). Aquí no cambia nada; el Pase la reemplaza.
+func _asistir(_jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
+	return hacia

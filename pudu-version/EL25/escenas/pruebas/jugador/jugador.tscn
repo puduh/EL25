@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://bn6cyuegrmpue"]
 
 [ext_resource type="Script" uid="uid://xrx4dwswybqy" path="res://escenas/pruebas/jugador/jugador.gd" id="1_pj"]
-[ext_resource type="Material" uid="uid://bgwnhekaeh8pn" path="res://material/coloress.tres" id="2_verde"]
 [ext_resource type="Script" uid="uid://1f1vdylujhof" path="res://escenas/pruebas/jugador/control_teclado_mando.gd" id="3_control"]
 [ext_resource type="Script" uid="uid://byrglj7bpann5" path="res://escenas/pruebas/jugador/golpes/golpe_dominar.gd" id="4_dominar"]
 [ext_resource type="Script" uid="uid://oiwaysiuj77" path="res://escenas/pruebas/jugador/golpes/golpe_pase.gd" id="5_pase"]
@@ -12,33 +11,19 @@
 [ext_resource type="Script" uid="uid://dixqsa6p358fx" path="res://escenas/pruebas/jugador/zona_atajada.gd" id="10_atajada"]
 [ext_resource type="Script" uid="uid://cki310s5uktmp" path="res://escenas/pruebas/feedback/anillo_carga.gd" id="11_anillo"]
 [ext_resource type="Script" uid="uid://5dtj3ml248ue" path="res://escenas/pruebas/feedback/destello_toque.gd" id="12_destello"]
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_cuerpo"]
-top_radius = 0.2
-bottom_radius = 0.2
-height = 1.7
-
-[sub_resource type="BoxMesh" id="BoxMesh_nariz"]
-size = Vector3(0.12, 0.08, 0.12)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_nariz"]
-albedo_color = Color(0.05, 0.2, 0.08, 1)
+[ext_resource type="Script" uid="uid://bv7xcjg77su8p" path="res://escenas/pruebas/ia/control_ia.gd" id="13_ia"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_cuerpo"]
 height = 1.7
 radius = 0.22
 
-[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_amortigua"]
-bounce = 1.0
-absorbent = true
-
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_pies"]
 height = 0.25
-radius = 0.3
-
-[sub_resource type="CylinderShape3D" id="CylinderShape3D_cuerpo_fisico"]
-height = 1.45
 radius = 0.2
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_cuerpo_fisico"]
+height = 1.45
+radius = 0.16
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_cara"]
 radius = 0.9
@@ -50,19 +35,6 @@ script = ExtResource("1_pj")
 velocidad = 3.0
 
 [node name="Cuerpo" type="Node3D" parent="." unique_id=1670943986]
-
-[node name="Malla" type="MeshInstance3D" parent="Cuerpo" unique_id=784982438]
-visible = false
-layers = 4
-material_override = ExtResource("2_verde")
-mesh = SubResource("CylinderMesh_cuerpo")
-
-[node name="Nariz" type="MeshInstance3D" parent="Cuerpo" unique_id=2062878435]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, -0.22)
-visible = false
-layers = 4
-mesh = SubResource("BoxMesh_nariz")
-surface_material_override/0 = SubResource("StandardMaterial3D_nariz")
 
 [node name="Modelo" type="Node3D" parent="Cuerpo" node_paths=PackedStringArray("cuerpo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.85, 0)
@@ -81,7 +53,6 @@ shape = SubResource("CylinderShape3D_cuerpo")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.725, 0)
 collision_layer = 16
 collision_mask = 0
-physics_material_override = SubResource("PhysicsMaterial_amortigua")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Pies" unique_id=182174031]
 shape = SubResource("CylinderShape3D_pies")
@@ -90,10 +61,9 @@ shape = SubResource("CylinderShape3D_pies")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.125, 0)
 collision_layer = 32
 collision_mask = 0
-physics_material_override = SubResource("PhysicsMaterial_amortigua")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CuerpoFisico" unique_id=195701842]
-shape = SubResource("CylinderShape3D_cuerpo_fisico")
+shape = SubResource("CapsuleShape3D_cuerpo_fisico")
 
 [node name="Control" type="Node" parent="." unique_id=1433152875 node_paths=PackedStringArray("jugador")]
 script = ExtResource("3_control")
@@ -119,6 +89,10 @@ jugador = NodePath("..")
 
 [node name="Destello" type="Node3D" parent="." node_paths=PackedStringArray("jugador")]
 script = ExtResource("12_destello")
+jugador = NodePath("..")
+
+[node name="IA" type="Node" parent="." node_paths=PackedStringArray("jugador")]
+script = ExtResource("13_ia")
 jugador = NodePath("..")
 
 [node name="ZonaAtajada" type="Area3D" parent="." node_paths=PackedStringArray("jugador")]

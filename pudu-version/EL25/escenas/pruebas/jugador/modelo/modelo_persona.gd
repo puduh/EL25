@@ -115,13 +115,13 @@ func _crear_gestos(modelo: Node3D, esqueleto: Skeleton3D) -> void:
 
 
 func _conectar_pelota() -> void:
-	var pelota := get_tree().get_first_node_in_group("pelota")
+	var pelota: RigidBody3D = cuerpo.pelota()
 	if pelota != null:
 		pelota.golpeada.connect(_al_tocar_pelota)
 
 
 ## Golpe con botón: el gesto depende del golpe y de la zona donde estaba la pelota.
-func _al_golpear(golpe: String) -> void:
+func _al_golpear(golpe: String, _calidad: float) -> void:
 	if golpe == "saque" or golpe == "quemar":
 		_accion("ual2/OverhandThrow", inicio_lanzar, velocidad_lanzar)
 		return
@@ -159,7 +159,7 @@ func _accion(nombre: String, desde: float, velocidad: float) -> void:
 
 ## La pelota está a la derecha del jugador (patea con la pierna derecha).
 func _pelota_a_la_derecha() -> bool:
-	var pelota := get_tree().get_first_node_in_group("pelota") as Node3D
+	var pelota: RigidBody3D = cuerpo.pelota()
 	if pelota == null:
 		return true
 	return (pelota.global_position - cuerpo.global_position).dot(cuerpo.mirando.cross(Vector3.UP)) >= 0.0

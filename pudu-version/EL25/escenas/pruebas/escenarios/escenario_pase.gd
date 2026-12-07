@@ -26,7 +26,7 @@ func _pasar() -> void:
 	var hacia := receptor.global_position - pasador.global_position
 	hacia.y = 0.0
 	var destino := receptor.global_position - hacia.normalized() * caer_antes
-	pasador.mirar_hacia(hacia)
+	pasador.mirar_hacia(hacia, true)
 	# La pelota se pone quieta en el piso, en el punto dulce del pie del que pasa.
 	var pies: Vector3 = pasador.global_position + Vector3.DOWN * pasador.media_altura
 	pelota.colocar(pies + pasador.mirando * 0.5 + Vector3.UP * pelota.radio())
