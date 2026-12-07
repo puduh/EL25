@@ -2,6 +2,7 @@
 
 [ext_resource type="Material" uid="uid://72583fmdjxgg" path="res://material/acoloress.tres" id="1_f27r7"]
 [ext_resource type="Script" uid="uid://bt4k3nx68m8e0" path="res://escenas/pruebas/pelota/pelota.gd" id="2_script"]
+[ext_resource type="Script" path="res://escenas/pruebas/feedback/fulgor_pelota.gd" id="3_fulgor"]
 
 [sub_resource type="PhysicsMaterial" id="PhysicsMaterial_pelota"]
 friction = 0.5
@@ -32,3 +33,6 @@ mesh = SubResource("SphereMesh_kxqy3")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=136580093]
 shape = SubResource("SphereShape3D_pelota")
+
+[node name="Fulgor" type="Node3D" parent="."]
+script = ExtResource("3_fulgor")

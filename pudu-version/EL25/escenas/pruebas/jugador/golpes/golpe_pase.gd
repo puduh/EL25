@@ -10,13 +10,13 @@ extends GolpeDirigido
 ## Ángulo hacia arriba (grados). 0 = a ras de piso.
 @export var angulo_pase: float = 15.0
 ## Pase de cabeza: rapidez (m/s) y ángulo (grados).
-@export var rapidez_pase_cabeza: float = 7.0
+@export var rapidez_pase_cabeza: float = 8.0
 @export var angulo_pase_cabeza: float = 15.0
 
 @export_group("Globo")
-## Cuánto sube el globo sobre el punto donde se le pega (m), con o sin carga. 2,6 = pasa sobre la cabeza
+## Cuánto sube el globo sobre el punto donde se le pega (m), con o sin carga. 3,3 = pasa bien alto sobre la cabeza
 ## de cualquier jugador (1,7–1,8 m): el que recibe tiene que acomodarse para dominar o cabecear.
-@export var altura_globo: float = 2.6
+@export var altura_globo: float = 3.3
 ## Dónde cae (m desde el que lo tira): sin carga y con carga máxima. La carga elige la distancia, no la altura.
 @export var distancia_globo_corta: float = 3.0
 @export var distancia_globo_larga: float = 9.0
@@ -24,9 +24,9 @@ extends GolpeDirigido
 @export_group("Asistencia (no es automática)")
 ## Si un compañero de cancha (no el arquero) está a menos de estos grados de donde apuntas, el pase se corrige
 ## hacia él. Más allá no ayuda: tienes que mirar más o menos hacia él. 0 = sin ayuda.
-@export_range(0.0, 90.0) var angulo_asistencia: float = 25.0
+@export_range(0.0, 90.0) var angulo_asistencia: float = 35.0
 ## Cuánto se corrige hacia el compañero: 0 = nada, 1 = justo a él. Lo que falla el punto dulce se suma igual.
-@export_range(0.0, 1.0) var fuerza_asistencia: float = 0.7
+@export_range(0.0, 1.0) var fuerza_asistencia: float = 0.85
 
 
 func _salida(zona: String) -> Vector2:

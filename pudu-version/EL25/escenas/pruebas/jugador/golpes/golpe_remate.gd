@@ -1,5 +1,6 @@
 # golpe_remate.gd — Remate (botón J): de pie, rodilla, taco, cabeza o VOLEA (pelota en el aire, más adelante
 # del alcance normal: zona rosada). Punto dulce y zonas: golpe_dirigido.gd.
+# Con las 4 CARGAS (nodo Cargas del jugador) sale más fuerte ("fuerza_con_cargas"); el fulgor de la pelota lo muestra.
 extends GolpeDirigido
 
 @export_group("Salida")
@@ -18,6 +19,15 @@ extends GolpeDirigido
 ## Punto dulce de la volea: distancia delante y altura (m). La distancia va en el medio de la zona rosada (alcance 0,9 – alcance_volea 1,3).
 @export var distancia_ideal_volea: float = 1.1
 @export var altura_ideal_volea: float = 0.5
+
+@export_group("Con las 4 cargas")
+## Con las 4 cargas (4 dominadas seguidas), el remate sale con esta fuerza extra (1,25 = 25 % más rápido) y con fulgor.
+@export var fuerza_con_cargas: float = 1.25
+
+
+func _fuerza_extra(jugador: CharacterBody3D) -> float:
+	var cargas := jugador.get_node_or_null("Cargas")
+	return fuerza_con_cargas if cargas != null and cargas.tiene_4_cargas else 1.0
 
 
 func _acepta(zona: String) -> bool:

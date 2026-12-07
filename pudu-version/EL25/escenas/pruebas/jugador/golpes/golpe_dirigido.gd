@@ -48,13 +48,18 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	var desvio := desvio_maximo * falla + error_carga * carga
 	hacia = hacia.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * desvio))
 	var salida := _salida(zona)  # x = rapidez, y = ángulo
-	var rapidez := salida.x * lerpf(fuerza_sin_carga, 1.0, carga) * lerpf(1.0, fuerza_minima, falla)
+	var rapidez := salida.x * lerpf(fuerza_sin_carga, 1.0, carga) * lerpf(1.0, fuerza_minima, falla) * _fuerza_extra(jugador)
 	pelota.golpear(velocidad_con_angulo(hacia, rapidez, salida.y), jugador, "%s %s" % [name.to_lower(), zona])
 	return true
 
 
 func se_puede(jugador: CharacterBody3D) -> bool:
 	return _acepta(jugador.zona_de_la_pelota())
+
+
+## Multiplica la rapidez de salida. Aquí 1 (nada); el Remate lo reemplaza (más fuerza con las 4 cargas).
+func _fuerza_extra(_jugador: CharacterBody3D) -> float:
+	return 1.0
 
 
 ## Zonas desde donde se puede dar este golpe.

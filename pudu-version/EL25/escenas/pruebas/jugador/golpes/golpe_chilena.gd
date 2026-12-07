@@ -1,9 +1,10 @@
 # golpe_chilena.gd — CHILENA: saltar y, en el aire, saltar otra vez. El jugador se tira de espaldas y patea por
 # encima de su cabeza: la pelota sale hacia su ESPALDA (al revés de donde mira). Va en jugador.tscn como Golpes/Chilena
 # (jugador.saltar() la intenta con el segundo salto). Gol de chilena = "remate chilena" (puntos_25.gd: 15).
+# CARGAS: solo le pega con 4 dominadas seguidas (nodo Cargas, jugador/cargas.gd); sin ellas, se cae. Al intentarla se gastan.
 # PUNTO DULCE: la pelota un poco más arriba de la cabeza y apenas delante de la cara. La zona es generosa.
 # ASISTENCIA AL ARCO (generosa): si la espalda apunta más o menos al arco, la chilena se corrige hacia el arco y falla menos.
-# CAÍDA: siempre termina en el suelo, de espaldas (más rato si falló). Si NO le pegó a la pelota puede
+# CAÍDA: siempre termina en el suelo, de espaldas (más rato si falló). Si NO le pegó (sin cargas o sin pelota) puede
 # LESIONARSE: camina lento, no corre y no puede hacer chilenas por "segundos_lesion" (jugador.lesionar()).
 # Depende de jugador.gd (tirar_al_suelo, lesionar, el nodo Cuerpo para inclinarlo). No emite señales propias:
 # el jugador avisa golpeo("chilena") o sin_alcance.
@@ -47,14 +48,14 @@ extends GolpeBase
 ## Cuánto baja el cuerpo al quedar acostado (m): el centro queda cerca del piso.
 @export var bajada: float = 0.65
 ## Segundos en el suelo si le pegó y si no le pegó.
-@export var segundos_en_el_suelo: float = 1.0
-@export var segundos_en_el_suelo_fallo: float = 2.0
+@export var segundos_en_el_suelo: float = 0.6
+@export var segundos_en_el_suelo_fallo: float = 1.0
 ## Segundos que tarda en pararse.
 @export var segundos_pararse: float = 0.4
 ## Probabilidad (0 a 1) de lesionarse si NO le pegó a la pelota.
 @export_range(0.0, 1.0) var probabilidad_lesion: float = 0.5
 ## Segundos lesionado: camina lento, no corre y no puede hacer chilenas.
-@export var segundos_lesion: float = 60.0
+@export var segundos_lesion: float = 10.0
 ## Rapidez al caminar lesionado (0,6 = 60 % de lo normal).
 @export_range(0.1, 1.0) var ritmo_lesionado: float = 0.6
 
@@ -76,9 +77,14 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	_en_chilena = true
 	_desde_ms = Time.get_ticks_msec()
 	var pelota: RigidBody3D = jugador.pelota()
-	_fallo = not _al_alcance(jugador, pelota)
+	# CARGAS (jugador/Cargas): sin las 4 dominadas seguidas, la chilena no le pega y se cae. Al intentarla, se gastan.
+	var cargas := jugador.get_node_or_null("Cargas")
+	var con_cargas: bool = cargas == null or cargas.tiene_4_cargas
+	if cargas != null:
+		cargas.gastar()
+	_fallo = not con_cargas or not _al_alcance(jugador, pelota)
 	if _fallo:
-		motivo_fallo = " (no había pelota)"
+		motivo_fallo = " (sin las 4 cargas: se cae)" if not con_cargas else " (no había pelota)"
 		return false
 	var ideal: Vector3 = jugador.global_position + jugador.mirando * distancia_ideal
 	calidad_ultimo_toque = calidad_del_toque(jugador, pelota, ideal, altura_ideal, tolerancia_distancia, tolerancia_altura)

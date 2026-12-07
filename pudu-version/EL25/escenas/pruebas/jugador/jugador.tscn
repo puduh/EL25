@@ -12,7 +12,10 @@
 [ext_resource type="Script" uid="uid://cki310s5uktmp" path="res://escenas/pruebas/feedback/anillo_carga.gd" id="11_anillo"]
 [ext_resource type="Script" uid="uid://5dtj3ml248ue" path="res://escenas/pruebas/feedback/destello_toque.gd" id="12_destello"]
 [ext_resource type="Script" uid="uid://bv7xcjg77su8p" path="res://escenas/pruebas/ia/control_ia.gd" id="13_ia"]
-[ext_resource type="Script" path="res://escenas/pruebas/jugador/golpes/golpe_chilena.gd" id="14_chilena"]
+[ext_resource type="Script" uid="uid://cmi31fkc37yxg" path="res://escenas/pruebas/jugador/golpes/golpe_chilena.gd" id="14_chilena"]
+[ext_resource type="Script" uid="uid://cuif582pybqrg" path="res://escenas/pruebas/jugador/cargas.gd" id="15_cargas"]
+[ext_resource type="Script" uid="uid://b8vrll0etg02d" path="res://escenas/pruebas/feedback/indicador_cargas.gd" id="16_indicador"]
+[ext_resource type="Script" path="res://escenas/pruebas/feedback/indicador_lesion.gd" id="17_lesion"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_cuerpo"]
 height = 1.7
@@ -23,8 +26,8 @@ height = 0.25
 radius = 0.2
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_cuerpo_fisico"]
-height = 1.45
 radius = 0.16
+height = 1.45
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_cara"]
 radius = 0.9
@@ -34,10 +37,11 @@ collision_layer = 2
 collision_mask = 9
 script = ExtResource("1_pj")
 velocidad = 3.0
+tiempo_levantarse = 0.35
 
 [node name="Cuerpo" type="Node3D" parent="." unique_id=1670943986]
 
-[node name="Modelo" type="Node3D" parent="Cuerpo" node_paths=PackedStringArray("cuerpo")]
+[node name="Modelo" type="Node3D" parent="Cuerpo" unique_id=212715619 node_paths=PackedStringArray("cuerpo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.85, 0)
 script = ExtResource("9_modelo")
 cuerpo = NodePath("../..")
@@ -79,38 +83,51 @@ herencia_movimiento = 0.555
 
 [node name="Pase" type="Node" parent="Golpes" unique_id=1667321433]
 script = ExtResource("5_pase")
-rapidez_pase = 9.0
+rapidez_pase = 10.5
 
 [node name="Remate" type="Node" parent="Golpes" unique_id=983757139]
 script = ExtResource("6_remate")
 
-[node name="Chilena" type="Node" parent="Golpes"]
+[node name="Chilena" type="Node" parent="Golpes" unique_id=434360516]
 script = ExtResource("14_chilena")
+
+[node name="Cargas" type="Node" parent="." unique_id=1157119661 node_paths=PackedStringArray("jugador")]
+script = ExtResource("15_cargas")
+jugador = NodePath("..")
+
+[node name="IndicadorCargas" type="Node3D" parent="." unique_id=1288104747 node_paths=PackedStringArray("cargas")]
+script = ExtResource("16_indicador")
+cargas = NodePath("../Cargas")
 
 [node name="Feedback" type="Node3D" parent="." unique_id=1892919377 node_paths=PackedStringArray("jugador")]
 script = ExtResource("7_feedback")
 jugador = NodePath("..")
 
-[node name="Destello" type="Node3D" parent="." node_paths=PackedStringArray("jugador")]
+[node name="Destello" type="Node3D" parent="." unique_id=1469229256 node_paths=PackedStringArray("jugador")]
 script = ExtResource("12_destello")
 jugador = NodePath("..")
 
-[node name="IA" type="Node" parent="." node_paths=PackedStringArray("jugador")]
+[node name="IA" type="Node" parent="." unique_id=1747589813 node_paths=PackedStringArray("jugador")]
 script = ExtResource("13_ia")
 jugador = NodePath("..")
 
-[node name="ZonaAtajada" type="Area3D" parent="." node_paths=PackedStringArray("jugador")]
+[node name="ZonaAtajada" type="Area3D" parent="." unique_id=320029009 node_paths=PackedStringArray("jugador")]
 collision_layer = 0
 collision_mask = 4
 monitorable = false
 script = ExtResource("10_atajada")
 jugador = NodePath("..")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="ZonaAtajada"]
+[node name="CollisionShape3D" type="CollisionShape3D" parent="ZonaAtajada" unique_id=1709308211]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 0)
 shape = SubResource("SphereShape3D_cara")
 
-[node name="AnilloCarga" type="MeshInstance3D" parent="." node_paths=PackedStringArray("jugador", "control")]
+[node name="AnilloCarga" type="MeshInstance3D" parent="." unique_id=511129215 node_paths=PackedStringArray("jugador", "control")]
 script = ExtResource("11_anillo")
 jugador = NodePath("..")
 control = NodePath("../Control")
+
+[node name="IndicadorLesion" type="Node3D" parent="." node_paths=PackedStringArray("jugador", "modelo")]
+script = ExtResource("17_lesion")
+jugador = NodePath("..")
+modelo = NodePath("../Cuerpo/Modelo")
