@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/como_jugar/como_jugar.gd" id="1_script"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="2_tema"]
+
+[node name="ComoJugar" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_tema")
+script = ExtResource("1_script")
+
+[node name="Oscuro" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_left = 0.12
+anchor_top = 0.08
+anchor_right = 0.88
+anchor_bottom = 0.92
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Columna" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Titulo" type="Label" parent="Panel/Columna"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "Cómo jugar"
+
+[node name="Texto" type="RichTextLabel" parent="Panel/Columna"]
+layout_mode = 2
+size_flags_vertical = 3
+focus_mode = 2
+bbcode_enabled = true
+text = "[b]El 25[/b]: todos contra el que está al arco. Entre todos suman goles hasta llegar a 25. Cuando llegan, [b]pierde el que quedó al arco[/b].
+
+[b]Puntos por gol[/b]
+• Chilena: 15 · Cabeza: 10 · Taco: 5 · Normal (pie, volea, rodilla): 5
+• Desde 20: gol normal vale 1 y gol de lujo (cabeza, taco, chilena) vale 5. Un gol de lujo desde 20 gana.
+
+[b]Vas al arco si[/b]
+• tiras fuera (la pelota pega en el muro, fuera del arco),
+• haces doble toque (tocas, pica y vuelves a tocar),
+• le tiras directo al arquero y la ataja.
+
+[b]Quemar[/b]: de 20 a 24, el arquero con la pelota en las manos puede tirarla fuerte a otro jugador. Si le pega antes de que pique, ese va al arco.
+
+[b]Teclas[/b] (los golpes salen al [b]soltar[/b]; mantener = más fuerza)
+[table=8]
+[cell] [/cell][cell][b]Mover[/b][/cell][cell][b]Correr[/b][/cell][cell][b]Saltar[/b][/cell][cell][b]Dominar[/b][/cell][cell][b]Pase[/b][/cell][cell][b]Remate[/b][/cell][cell][b]Atajar[/b][/cell]
+[cell]P1  [/cell][cell]WASD  [/cell][cell]Shift izq.  [/cell][cell]Espacio  [/cell][cell]K  [/cell][cell]L  [/cell][cell]J  [/cell][cell]I[/cell]
+[cell]P2  [/cell][cell]Flechas  [/cell][cell]Shift der.  [/cell][cell]Num0  [/cell][cell]Num1  [/cell][cell]Num2  [/cell][cell]Num3  [/cell][cell]Num5[/cell]
+[cell]P3  [/cell][cell]TFGH  [/cell][cell]X  [/cell][cell]Y  [/cell][cell]V  [/cell][cell]B  [/cell][cell]N  [/cell][cell]C[/cell]
+[cell]Mando  [/cell][cell]Stick o cruz  [/cell][cell]RT o RB  [/cell][cell]Y  [/cell][cell]A  [/cell][cell]X  [/cell][cell]B  [/cell][cell]LT o LB[/cell]
+[/table]
+(Las teclas se pueden cambiar en Opciones → Controles.)
+
+[b]Trucos[/b]
+• [b]Globo[/b]: mantén Pase y, sin soltarlo, aprieta Dominar.
+• [b]Cargas[/b]: 4 dominadas seguidas encienden 4 luces doradas sobre tu cabeza.
+• [b]Chilena[/b]: con las 4 cargas, mantén Remate y aprieta Saltar. Sin cargas te puedes lesionar.
+• [b]Fulgor[/b]: con las 4 cargas, el remate sale brillando y más fuerte.
+• [b]Taco[/b]: mantén Atajar (fuera del arco) para caminar sin girar y darle de espaldas.
+• [b]Al arco[/b]: mantén Atajar para tomarla; Saltar + un lado para tirarte.
+
+[b]En la partida[/b]: Esc o Start = pausa · F2 o Select = cambiar cámara."
+
+[node name="Volver" type="Button" parent="Panel/Columna"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Volver"

@@ -1,0 +1,82 @@
+# pantalla_final.gd — PANTALLA FINAL "cinemática": al llegar a 25 (señal llegaron_a_la_meta de Puntos) el juego se
+# congela, entran franjas negras arriba y abajo, una cámara se acerca despacio al que quedó AL ARCO y aparece:
+#   "PLAYER 3, TE GANASTE 3 PATADAS EN LA RAJA"  (patadas = cantidad de jugadores − 1).
+# Después: Revancha (misma partida) o Volver al menú. Más adelante, de aquí se pasa al minijuego de las patadas (fase 15).
+# Depende de: Puntos (puntos_25.gd), grupos "arquero" y "jugadores", GameManager (autoload).
+extends CanvasLayer
+
+## De aquí sale la señal llegaron_a_la_meta.
+@export var puntos: Node
+## Apagada = no aparece (las pruebas automáticas la apagan para que el juego no se congele).
+@export var activa: bool = true
+
+@export_group("Cámara")
+## Segundos de gol antes de que empiece la escena (se alcanza a ver el gol).
+@export var espera_antes: float = 0.8
+## Distancia (m) entre la cámara y el arquero al empezar, y cuánto se acerca durante la escena.
+@export var distancia: float = 3.5
+@export var acercamiento: float = 1.2
+## Altura de la cámara y del punto que mira (m sobre los pies del arquero).
+@export var altura_camara: float = 1.6
+@export var altura_mirada: float = 1.0
+## Segundos que dura el acercamiento.
+@export var duracion: float = 3.0
+
+@export_group("Franjas y texto")
+## Alto de cada franja negra (fracción de la pantalla).
+@export_range(0.0, 0.3) var alto_franjas: float = 0.12
+
+var _camara: Camera3D
+
+
+func _ready() -> void:
+	%Fondo.visible = false
+	%Revancha.pressed.connect(GameManager.reiniciar_partida)
+	%VolverMenu.pressed.connect(GameManager.ir_al_menu)
+	if puntos != null:
+		puntos.llegaron_a_la_meta.connect(_al_terminar)
+
+
+func _al_terminar() -> void:
+	if not activa:
+		return
+	await get_tree().create_timer(espera_antes).timeout
+	var arquero := get_tree().get_first_node_in_group("arquero") as Node3D
+	if arquero == null:
+		return
+	var patadas: int = get_tree().get_nodes_in_group("jugadores").size() - 1
+	var nombre: String = str(arquero.get("nombre_jugador")).get_slice(" (", 0)  # sin el "(IA normal)"
+	%Texto.text = "%s\nTE GANASTE %d %s EN LA RAJA" % [nombre, patadas, "PATADA" if patadas == 1 else "PATADAS"]
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_poner_camara(arquero)
+	_animar()
+
+
+## Cámara frente al arquero, mirando hacia él desde el lado de la cancha.
+func _poner_camara(arquero: Node3D) -> void:
+	var pies := arquero.global_position - Vector3(0, arquero.get("media_altura"), 0)
+	var hacia_cancha := Vector3(-pies.x, 0, 3.0 - pies.z).normalized()
+	_camara = Camera3D.new()
+	_camara.fov = 50.0
+	add_child(_camara)
+	_camara.global_position = pies + hacia_cancha * distancia + Vector3.UP * altura_camara
+	_camara.look_at(pies + Vector3.UP * altura_mirada)
+	_camara.current = true
+	var destino := _camara.global_position - hacia_cancha * acercamiento
+	create_tween().tween_property(_camara, "global_position", destino, duracion).set_trans(Tween.TRANS_SINE)
+
+
+func _animar() -> void:
+	%Fondo.visible = true
+	%Texto.modulate.a = 0.0
+	%Botones.modulate.a = 0.0
+	%Botones.visible = true
+	var alto := get_viewport().get_visible_rect().size.y * alto_franjas
+	var tween := create_tween()
+	tween.tween_property(%FranjaArriba, "custom_minimum_size:y", alto, 0.6)
+	tween.parallel().tween_property(%FranjaAbajo, "custom_minimum_size:y", alto, 0.6)
+	tween.tween_property(%Texto, "modulate:a", 1.0, 0.8)
+	tween.tween_interval(duracion - 1.4)
+	tween.tween_property(%Botones, "modulate:a", 1.0, 0.4)
+	tween.tween_callback(%Revancha.grab_focus)

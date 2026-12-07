@@ -1,0 +1,139 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/opciones/opciones.gd" id="1_opciones"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="2_tema"]
+[ext_resource type="PackedScene" path="res://ui/opciones/controles.tscn" id="3_controles"]
+
+[node name="Opciones" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_tema")
+script = ExtResource("1_opciones")
+
+[node name="Oscuro" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_left = 0.12
+anchor_top = 0.06
+anchor_right = 0.88
+anchor_bottom = 0.94
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Columna" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Titulo" type="Label" parent="Panel/Columna"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 44
+text = "Opciones"
+
+[node name="Pestanas" type="TabContainer" parent="Panel/Columna"]
+layout_mode = 2
+size_flags_vertical = 3
+current_tab = 0
+
+[node name="Sonido" type="GridContainer" parent="Panel/Columna/Pestanas"]
+layout_mode = 2
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 20
+columns = 2
+metadata/_tab_index = 0
+
+[node name="TextoGeneral" type="Label" parent="Panel/Columna/Pestanas/Sonido"]
+layout_mode = 2
+text = "General"
+
+[node name="General" type="HSlider" parent="Panel/Columna/Pestanas/Sonido"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+
+[node name="TextoMusica" type="Label" parent="Panel/Columna/Pestanas/Sonido"]
+layout_mode = 2
+text = "Música"
+
+[node name="Musica" type="HSlider" parent="Panel/Columna/Pestanas/Sonido"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+
+[node name="TextoEfectos" type="Label" parent="Panel/Columna/Pestanas/Sonido"]
+layout_mode = 2
+text = "Efectos de sonido"
+
+[node name="Efectos" type="HSlider" parent="Panel/Columna/Pestanas/Sonido"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(420, 32)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_value = 1.0
+step = 0.05
+
+[node name="Video" type="GridContainer" parent="Panel/Columna/Pestanas"]
+visible = false
+layout_mode = 2
+theme_override_constants/h_separation = 32
+theme_override_constants/v_separation = 20
+columns = 2
+metadata/_tab_index = 1
+
+[node name="TextoResolucion" type="Label" parent="Panel/Columna/Pestanas/Video"]
+layout_mode = 2
+text = "Tamaño de la ventana"
+
+[node name="Resolucion" type="OptionButton" parent="Panel/Columna/Pestanas/Video"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="TextoPantallaCompleta" type="Label" parent="Panel/Columna/Pestanas/Video"]
+layout_mode = 2
+text = "Pantalla completa"
+
+[node name="PantallaCompleta" type="CheckBox" parent="Panel/Columna/Pestanas/Video"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+
+[node name="TextoCalidad" type="Label" parent="Panel/Columna/Pestanas/Video"]
+layout_mode = 2
+text = "Calidad de los gráficos"
+
+[node name="Calidad" type="OptionButton" parent="Panel/Columna/Pestanas/Video"]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Controles" parent="Panel/Columna/Pestanas" instance=ExtResource("3_controles")]
+visible = false
+layout_mode = 2
+metadata/_tab_index = 2
+
+[node name="Volver" type="Button" parent="Panel/Columna"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 0
+text = "Volver"

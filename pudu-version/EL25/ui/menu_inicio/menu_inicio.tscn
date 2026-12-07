@@ -1,0 +1,80 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/menu_inicio/menu_inicio.gd" id="1_menu"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="2_tema"]
+[ext_resource type="Texture2D" path="res://ui/menu_inicio/fondo.png" id="3_fondo"]
+
+[node name="MenuInicio" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_tema")
+script = ExtResource("1_menu")
+
+[node name="Fondo" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_fondo")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Botones" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 0.0
+offset_top = -260.0
+offset_right = 460.0
+offset_bottom = 260.0
+grow_vertical = 2
+theme_override_constants/separation = 14
+
+[node name="Titulo" type="Label" parent="Botones"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 58
+theme_override_constants/outline_size = 14
+text = "  25 STREET SOCCER"
+
+[node name="PartidaRapida" type="Button" parent="Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Partida rápida"
+alignment = 0
+
+[node name="PartidaCustom" type="Button" parent="Botones"]
+layout_mode = 2
+disabled = true
+text = "Partida custom (pronto)"
+alignment = 0
+
+[node name="Opciones" type="Button" parent="Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Opciones"
+alignment = 0
+
+[node name="ComoJugar" type="Button" parent="Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Cómo jugar"
+alignment = 0
+
+[node name="Creditos" type="Button" parent="Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Créditos"
+alignment = 0
+
+[node name="Salir" type="Button" parent="Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Salir"
+alignment = 0

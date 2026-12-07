@@ -9,6 +9,8 @@
 [ext_resource type="Script" uid="uid://dfrchdxs7f85c" path="res://escenas/pruebas/partida/marcador_25.gd" id="13_marcador"]
 [ext_resource type="Script" uid="uid://bfmv3g25e2hni" path="res://escenas/pruebas/partida/panel_partida.gd" id="14_panel"]
 [ext_resource type="PackedScene" uid="uid://crf14tb2ts0hx" path="res://escenas/pruebas/cancha/cancha_baby.tscn" id="15_cancha"]
+[ext_resource type="PackedScene" path="res://ui/pausa/pausa.tscn" id="16_pausa"]
+[ext_resource type="PackedScene" path="res://ui/pantalla_final/pantalla_final.tscn" id="17_final"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8vkxt"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -190,6 +192,11 @@ bbcode_enabled = true
 text = "Panel de prueba"
 fit_content = true
 autowrap_mode = 0
+
+[node name="Pausa" parent="." instance=ExtResource("16_pausa")]
+
+[node name="PantallaFinal" parent="." node_paths=PackedStringArray("puntos") instance=ExtResource("17_final")]
+puntos = NodePath("../Puntos")
 
 [editable path="pj2"]
 [editable path="pj3"]

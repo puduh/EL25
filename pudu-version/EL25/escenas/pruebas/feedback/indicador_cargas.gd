@@ -64,6 +64,7 @@ func _ready() -> void:
 	_sonido = AudioStreamPlayer.new()
 	_sonido.stream = sonido_lista if sonido_lista != null else _ding()
 	_sonido.volume_db = volumen
+	_sonido.bus = &"Efectos"  # volumen de efectos del menú de opciones
 	add_child(_sonido)
 	if cargas != null:
 		cargas.cargas_cambiaron.connect(_al_cambiar)

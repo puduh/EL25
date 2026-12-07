@@ -39,6 +39,7 @@ func _ready() -> void:
 	_sonido.stream = sonido_dominada
 	_sonido.volume_db = volumen
 	_sonido.max_polyphony = 3  # dos dominadas muy seguidas no se cortan
+	_sonido.bus = &"Efectos"  # volumen de efectos del menú de opciones
 	add_child(_sonido)
 	if jugador != null:
 		jugador.golpeo.connect(_al_golpear)

@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="25 streetsoccer - Pudu"
-run/main_scene="res://Testing3d.tscn"
+run/main_scene="res://ui/menu_inicio/menu_inicio.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
+
+[autoload]
+
+GameManager="*res://systems/game_manager.gd"
 
 [display]
 
