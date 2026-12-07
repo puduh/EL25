@@ -59,7 +59,7 @@
 | Volea (rosada, más adelante) | Remate de volea. |
 
 - La pelota está **en una sola zona a la vez**: si toca dos, gana **la más cercana**.
-- Las zonas **se ven** con las ayudas visuales (F1).
+- Las zonas **se ven** con las ayudas visuales (tecla Retroceso).
 
 ---
 
@@ -124,7 +124,7 @@
 ## 6. Feedback y debug ✅
 - **Sonido en cada dominada** ✅. **Destello** en la pelota cuando un golpe sale con calidad ≥ 90 % ✅ (nodo `Destello`, `destello_toque.gd`).
 - **Vibración ✅** del mando (`Control` → grupo **Vibración del mando**): golpe suave, toque casi perfecto fuerte (cuando destella), **roce sin querer** (avisa que ese toque cuenta para el doble toque) y atajada. Solo vibra el mando de un jugador humano.
-- **Panel de debug** (`PanelDebug`, con las ayudas F1): **un solo texto** arriba a la izquierda con altura y rapidez de la pelota, cadena de toques, último evento, **y por cada jugador** sus dominadas (récord) y su último golpe (zona, calidad, carga o control; verde = bien, rojo = mal). Cada `Feedback` arma sus líneas y el panel las junta (grupo `"feedback_jugador"`).
+- **Panel de debug** (`PanelDebug`, con las ayudas, tecla Retroceso): **un solo texto** arriba a la izquierda con altura y rapidez de la pelota, cadena de toques, último evento, **y por cada jugador** sus dominadas (récord) y su último golpe (zona, calidad, carga o control; verde = bien, rojo = mal). Cada `Feedback` arma sus líneas y el panel las junta (grupo `"feedback_jugador"`).
 
 ---
 
@@ -161,7 +161,8 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 
 ## 8. Arquero ✅
 - **Cualquier jugador puede ir al arco** (`jugador.gd` → `al_arco`); el arquero separado se borró.
-- Se mueve libre, puede tocarla las veces que quiera, **mantener Atajar** la toma con las manos (zona de manos). Si no aprieta, la rechaza con el cuerpo.
+- Se mueve libre, puede tocarla las veces que quiera, **mantener Atajar** (mando: **LT** o LB) la toma con las manos (zona de manos). Si no aprieta, la rechaza con el cuerpo.
+- **La pelota empieza en las manos del arquero** (al empezar, después de un gol y después de una salida; los demás no se mueven). **El arquero nunca hace falta por tirarla afuera.**
 - Con la pelota en las manos: Pase = **saque**; Remate = **quemar** (solo de 20 a 24).
 - **Estirada ✅**: **salto + izquierda o derecha** = se tira hacia ese lado con las manos listas (la toma sola en el aire) y queda un momento en el suelo. Salto hacia adelante o atrás = salto normal. Se ajusta en `jugador` → grupo **Estirada**. La IA del arquero también se tira si un tiro le pasa lejos (`IA` → **Distancia Estirada**).
 - **IA del arquero** ✅: `ia/control_ia.gd` con perfiles (`torpe`, `normal`, `bueno`: reacción, error, cuánto sale, cuánto espera para el saque), al azar si no se elige uno.
@@ -176,15 +177,14 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 |---|---|
 | Chilena | 15 |
 | Cabeza | 10 |
-| Volea | 5 |
 | Taco | 5 |
-| Con el pie (normal) | 1 |
+| Normal: con el pie, **de volea o de rodilla** (es el mismo gol; decisión de Pudú 2026-12-07) | 5 |
 
 - Si un gol cumple dos tipos, **cuenta el de más valor**.
 - ⏳ Antes de los 20, un gol no pasa de 20 (supuesto de Claude, §14).
 
 ### 9.2 Del 20 al 25
-- De **20 a 25** **solo cuentan los goles especiales** (cabeza, chilena, volea, taco) y **valen 1**. Los normales **no cuentan**.
+- De **20 a 25**: gol normal (pie, volea, rodilla) **vale 1**; gol de lujo (cabeza, taco, chilena) **vale 5**: un gol de lujo desde el 20 **gana el juego** (nunca se pasa de 25).
 - **Quemar**: el arquero tira la pelota **fuerte con las manos** buscando pegarle a otro jugador. **Si le pega antes de picar, ese va al arco.** Si pica o sale, no pasa nada.
   - Solo con el marcador en **20–24**, y **siempre que tenga la pelota en las manos**.
   - Si la atrapa **directo de un tiro**, el que tiró va al arco y el nuevo arquero empieza **con la pelota en las manos**.
@@ -216,9 +216,9 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 
 ## 11. Cámara (escena aparte, solo para mostrar y analizar) ✅
 - **Escena separada** con su propio jugador y script, para **no mezclar** botones ni jugabilidad con la partida.
-- **Tercera persona**: la cámara **sigue sola** al jugador. `SpringArm3D` para que no atraviese muros.
+- **Tercera persona** ✅ (`Camara3aPersona`, cuelga de P1): detrás y arriba del jugador, mirando un poco hacia abajo; se ven el entorno, la pelota y hacia dónde va el remate. El stick derecho o el mouse la giran. Pendiente: `SpringArm3D` para que no atraviese muros.
 - **Primera persona**: **se puede mirar los pies**.
-- **Cambiar de cámara** con una tecla ⏳ (F1 ya es de las ayudas, §14).
+- **Primera persona** (cámara 1A de P1) ✅: se mira con el **stick derecho** del mando o con el **mouse** (el mouse queda atrapado en la ventana; Esc lo suelta, clic lo atrapa). Mirando hacia abajo **se ven los pies**. Valores: nodo `Control` del jugador → grupo **Mirar en primera persona**.
 - En esta escena el movimiento es **relativo a la cámara** (W = hacia donde mira la cámara).
 
 ---
@@ -269,7 +269,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 6. **Puntos antes de los 20**: hoy un gol no pasa de 20 (supuesto de Claude). ¿Así?
 7. **Minijuego de dominar al inicio**: ¿cuándo lo hacemos?
 8. **Reglas del `CLAUDE.md` de la raíz**: conversar con el equipo la propuesta de Kurt antes de cambiarlo (en `main`, lo edita Pudú).
-9. **Tecla para cambiar de cámara**: F1 ya es de las ayudas visuales.
+9. ~~**Tecla para cambiar de cámara**~~ ✅ F2 o Select del mando.
 10. **Fase 17 en red**: ¿se analiza o se queda en la misma PC?
 
 ---
