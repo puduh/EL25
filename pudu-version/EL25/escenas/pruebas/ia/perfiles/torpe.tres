@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PerfilIA" format=3]
+
+[ext_resource type="Script" path="res://escenas/pruebas/ia/perfil_ia.gd" id="1_perfil"]
+
+[resource]
+script = ExtResource("1_perfil")
+nombre = "torpe"
+tiempo_reaccion = 0.3
+error_posicion = 0.3
+precision = 0.35
+rapidez = 0.85
+dominadas_min = 0
+dominadas_max = 1
+distancia_remate = 7.0
+fuerza_remate = 0.55
+error_apuntar = 2.0
+salida_arquero = 0.5
+espera_saque = 1.0
