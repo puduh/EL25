@@ -110,6 +110,12 @@ func _convertir(a: Animation, fuente: Skeleton3D, destino: Skeleton3D, espejo: b
 			mov = (a.position_track_interpolate(p, t) - fuente.get_bone_rest(cadera).origin) * escala
 			if espejo:
 				mov.x = -mov.x
+			# El movimiento viene con "arriba" = Y, pero la pelvis Quaternius cuelga de "root", que está girado
+			# (su arriba es Z): se pasa a los ejes de "root". Sin esto, bajar la cadera la movía hacia adelante
+			# y el jugador quedaba flotando al caer de espaldas.
+			var padre_pelvis := destino.get_bone_parent(pelvis)
+			if padre_pelvis >= 0:
+				mov = destino.get_bone_global_rest(padre_pelvis).basis.inverse() * mov
 		nueva.position_track_insert_key(pista_cadera, t, destino.get_bone_rest(pelvis).origin + mov)
 	return nueva
 

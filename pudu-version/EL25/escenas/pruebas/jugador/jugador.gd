@@ -7,7 +7,7 @@
 # FIJAR MIRADA (fijar_mirada): camina sin girar, para acomodarse o dar la espalda a la pelota (taco).
 # ESTAMINA: correr la gasta (segundos_correr) y se recarga sin correr; vacía, camina hasta recargar un poco.
 # ESTIRADA: al arco, saltar con una dirección hacia el lado = tirarse hacia ese lado con las manos listas.
-# CHILENA: saltar y, en el aire, saltar otra vez (Golpes/Chilena). Después queda tirado (tirar_al_suelo) y, si falló, quizás lesionado (lesionar: lento y sin correr).
+# CHILENA: desde el piso, mantener Remate + apretar Saltar (chilena() → Golpes/Chilena). Después queda tirado (tirar_al_suelo) y, si falló, quizás lesionado (lesionar: lento y sin correr).
 extends CharacterBody3D
 
 ## El jugador le pegó a la pelota con este golpe ("dominar", "pase", "remate", "saque", "quemar") y su calidad
@@ -246,8 +246,8 @@ func _girar(delta: float) -> void:
 	_cuerpo.rotation.y = actual
 
 
-## Pide un salto (sale en el próximo ciclo si está en el piso).
-## Saltar de nuevo EN EL AIRE = chilena (no hay doble salto).
+## Pide un salto (sale en el próximo ciclo si está en el piso). No hay doble salto.
+## La chilena va con otro botón: chilena().
 ## AL ARCO, saltar con una dirección hacia el lado = TIRARSE (estirada) hacia ese lado.
 func saltar() -> void:
 	if al_arco and is_on_floor() and not _estirandose and not tiene_pelota_en_manos():
@@ -257,19 +257,24 @@ func saltar() -> void:
 			_tirarse(lado.normalized())
 			return
 	if not is_on_floor():
-		# CHILENA (Golpes/Chilena, golpes/golpe_chilena.gd): este segundo salto la intenta.
-		if _golpes.has_node("Chilena"):
-			intentar_golpe("Chilena")
 		return
 	_pedir_salto = true
+
+
+## CHILENA (Golpes/Chilena, golpes/golpe_chilena.gd): mantener Remate + apretar Saltar. Solo desde el piso.
+## Devuelve true si empezó (la patada sale sola un momento después, en la ventana de la animación).
+func chilena() -> bool:
+	if not _golpes.has_node("Chilena") or _manos.pelota_en_manos != null or _estirandose:
+		return false
+	return _golpes.get_node("Chilena").empezar(self)
 
 
 ## Intenta un golpe por su nombre de nodo dentro de Golpes ("Dominar", "Pase", "Remate").
 ## "variante": "" normal, "globo" = pase alto (mantener pase + apretar dominar).
 ## Si sale, avisa golpeo y devuelve true; si la pelota no está al alcance, avisa sin_alcance y devuelve false.
 func intentar_golpe(nombre: String, carga: float = 0.0, variante: String = "") -> bool:
-	if esta_en_el_suelo():
-		return false  # tirado tras una chilena: no golpea
+	if esta_en_el_suelo() and nombre != "Chilena":
+		return false  # haciendo la chilena o tirado tras ella: no golpea (la patada de la chilena sí)
 	if _manos.pelota_en_manos != null:
 		# Con la pelota en las manos: pase = saque, remate = quemar (si se puede; si no, saque).
 		if nombre == "Dominar":

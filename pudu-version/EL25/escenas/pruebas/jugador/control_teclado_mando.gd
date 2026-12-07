@@ -7,7 +7,8 @@
 # Al arco, salto + un lado = tirarse (estirada, la hace jugador.saltar()).
 # BUFFER (generoso): si sueltas un golpe y la pelota todavía no llega, el apretón queda guardado unos
 # instantes y sale solo apenas la pelota entra a la zona (jugador.golpe_listo()). Así no se frena el juego.
-# GLOBO: mantener Pase y, sin soltarlo, apretar Dominar = pase alto. SALTO en el aire = chilena (jugador.saltar() → Golpes/Chilena).
+# GLOBO: mantener Pase y, sin soltarlo, apretar Dominar = pase alto. CHILENA: mantener Remate y, sin soltarlo, apretar Saltar
+# (jugador.chilena() → Golpes/Chilena); después, soltar Remate no hace nada.
 # PRIMERA Y TERCERA PERSONA: si la cámara activa cuelga de este jugador (1A o Camara3aPersona de P1), el STICK DERECHO o el MOUSE la giran
 # para mirar (izquierda/derecha y arriba/abajo). Con esa cámara el mouse queda atrapado en la ventana: Esc lo suelta, clic lo vuelve a atrapar.
 extends Node
@@ -92,7 +93,13 @@ func _physics_process(delta: float) -> void:
 	jugador.direccion_deseada = _direccion_segun_camara(entrada)
 	jugador.corriendo = InputMap.has_action(prefijo + "correr") and Input.is_action_pressed(prefijo + "correr")
 	if Input.is_action_just_pressed(prefijo + "saltar"):
-		jugador.saltar()
+		if _inicio_carga_ms.has("rematar"):
+			# CHILENA: mantener remate + saltar. El remate que se estaba cargando se cancela.
+			_inicio_carga_ms.erase("rematar")
+			_guardados.erase("Remate")
+			jugador.chilena()
+		else:
+			jugador.saltar()
 	# Atajar: AL ARCO, mientras se mantiene, toma la pelota apenas entra a las manos.
 	# FUERA del arco, mantenerlo = FIJAR MIRADA: camina sin girar (acomodarse, dar la espalda para el taco).
 	var atajar_apretado := InputMap.has_action(prefijo + "atajar") and Input.is_action_pressed(prefijo + "atajar")

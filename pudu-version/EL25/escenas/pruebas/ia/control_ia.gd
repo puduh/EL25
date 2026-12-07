@@ -5,7 +5,7 @@
 # JUGADOR: si es el más cercano a donde caerá la pelota, va, se ubica para dejarla en el punto dulce y golpea:
 #   GOLES PRIMERO: domina poco y remata al palo que el arquero deja libre; solo pasa si está lejos del arco y un
 #   compañero está bastante más cerca. Cerca del arco a veces busca un GOL DE LUJO: CABEZAZO (una dominada cargada
-#   la sube a la frente) o CHILENA (4 dominadas = las 4 cargas, una más cargada para subirla recta, y salto + salto
+#   la sube a la frente) o CHILENA (4 dominadas = las 4 cargas, una más cargada para subirla recta, y mantener Remate + Saltar
 #   de espaldas al arco). Si pierde las cargas o la pelota baja de la frente, remata normal.
 #   Si no le toca, espera en su lugar. Nunca la toca si fue el último y la pelota picó (doble toque).
 #   MUROS: si su lugar ideal queda detrás de una pared (pelota pegada al muro), la pasa en diagonal contra la pared
@@ -395,17 +395,24 @@ func _intentar(hacia: Vector3, distancia_ideal: float, recibiendo: bool = false)
 		jugador.intentar_golpe(_plan, _carga())
 
 
-## Chilena (con las 4 cargas y la pelota subida recta): de espaldas al arco, salta cuando la pelota cae a la altura
-## de la cabeza y, ya en el aire, salta otra vez (= chilena, igual que un humano).
+## Chilena (con las 4 cargas y la pelota subida recta): de espaldas al arco, la empieza (mantener Remate + Saltar,
+## igual que un humano: jugador.chilena()) cuando calcula que la pelota estará a la altura de la patada justo cuando
+## patee. Si la pelota ya bajó demasiado, igual se tira (y se cae).
 func _intentar_chilena() -> void:
+	if not jugador.is_on_floor() or jugador.esta_en_el_suelo():
+		return
+	var chilena := jugador.get_node("Golpes/Chilena")
+	var t: float = (chilena.patada_desde + chilena.patada_hasta) * 0.5 - chilena.inicio_animacion
+	t /= maxf(chilena.velocidad_animacion, 0.05)
+	var g: float = float(ProjectSettings.get_setting("physics/3d/default_gravity")) * _pelota.gravity_scale
 	var altura: float = jugador.altura_sobre_pies(_pelota)
+	var altura_al_patear: float = altura + _pelota.linear_velocity.y * t - 0.5 * g * t * t
 	var lado := Vector3(_pelota.global_position.x - jugador.global_position.x, 0.0, _pelota.global_position.z - jugador.global_position.z)
-	if jugador.is_on_floor():
-		var cayendo: bool = _pelota.linear_velocity.y < 0.5
-		if cayendo and altura > 1.3 and altura < 2.4 and lado.length() < 0.8 and jugador.mirando.dot(-_direccion_al_arco()) > 0.7:
-			jugador.saltar()
-	elif jugador.golpe_listo("Chilena") or altura < 1.0:
-		jugador.saltar()  # segundo salto en el aire = chilena (si la pelota ya bajó, igual se tira: se cae)
+	var de_espaldas: bool = jugador.mirando.dot(-_direccion_al_arco()) > 0.7
+	if de_espaldas and lado.length() < 0.8 and absf(altura_al_patear - chilena.altura_ideal) < 0.3:
+		jugador.chilena()
+	elif altura < 1.0 and _pelota.linear_velocity.y < 0.0:
+		jugador.chilena()  # la pelota ya bajó: igual se tira (se cae)
 
 
 func _direccion_al_arco() -> Vector3:

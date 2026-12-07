@@ -8,7 +8,8 @@
 #   pelota en las manos o atajando → brazos adelante.
 # MIXAMO (mixamo/animaciones_mixamo.res, armada con mixamo/convertir_mixamo.gd): la dominada con el pie y la chilena
 #   usan animaciones de Mixamo (con la pierna del lado de la pelota) en vez de los gestos. "usar_mixamo" las apaga.
-#   Una chilena fallida (sin alcance) también se tira con la animación.
+#   La chilena entera (se agacha, se voltea, patea, cae, rueda y se para) parte con la señal "empezo" de Golpes/Chilena,
+#   que dice desde qué segundo y a qué velocidad (sus valores están en golpe_chilena.gd, grupo Secuencia).
 # El nodo se pone a la altura de los PIES del personaje, mirando hacia −Z (su "adelante").
 extends Node3D
 
@@ -57,15 +58,11 @@ const HUESOS_ZAPATILLAS := ["foot_l", "foot_r", "ball_l", "ball_r"]
 @export var rapidez_brazos: float = 6.0
 
 @export_group("Animaciones de Mixamo")
-## Encendido = dominada con el pie y chilena con las animaciones de Mixamo. Apagado = los gestos de antes.
+## Encendido = dominada con el pie y chilena con las animaciones de Mixamo. Apagado = los gestos de antes (sin animación de chilena).
 @export var usar_mixamo: bool = true
 ## Dominada: segundo de la animación desde el que empieza (el golpe ya pasó) y su velocidad (1 = normal).
 @export var inicio_dominada: float = 0.12
 @export var velocidad_dominada: float = 1.3
-## Chilena: segundo desde el que empieza (ya volteándose; la patada está cerca del 1,0) y su velocidad.
-## Cae de espaldas cerca del 1,2, rueda y se para al 2,7: más velocidad = se levanta antes.
-@export var inicio_chilena: float = 0.85
-@export var velocidad_chilena: float = 1.8
 
 var _animador: AnimationPlayer
 var _gestos: SkeletonModifier3D
@@ -96,7 +93,9 @@ func _ready() -> void:
 	_crear_gestos(modelo, esqueleto)
 	if cuerpo != null:
 		cuerpo.golpeo.connect(_al_golpear)
-		cuerpo.sin_alcance.connect(_al_fallar)
+		var chilena := cuerpo.get_node_or_null("Golpes/Chilena")
+		if chilena != null:
+			chilena.empezo.connect(_al_empezar_chilena)
 		_conectar_pelota.call_deferred()
 
 
@@ -145,9 +144,8 @@ func _al_golpear(golpe: String, _calidad: float) -> void:
 	var nodo := cuerpo.get_node_or_null("Golpes/" + golpe.capitalize())
 	var zona: String = nodo.ultima_zona if nodo != null else ""
 	var carga: float = nodo.carga if nodo != null else 0.0
-	if usar_mixamo and golpe == "chilena":
-		_accion("mixamo/chilena", inicio_chilena, velocidad_chilena)
-		return
+	if golpe == "chilena":
+		return  # la animación ya va desde que empezó (_al_empezar_chilena)
 	if usar_mixamo and golpe == "dominar" and zona == "pies":
 		_accion("mixamo/dominada_der" if _pelota_a_la_derecha() else "mixamo/dominada_izq", inicio_dominada, velocidad_dominada)
 		return
@@ -160,10 +158,10 @@ func _al_golpear(golpe: String, _calidad: float) -> void:
 	_gestos.hacer(gesto, _pelota_a_la_derecha(), carga)
 
 
-## Golpe que no salió: una chilena fallida (sin pelota o sin las cargas) igual se tira con la animación.
-func _al_fallar(golpe: String) -> void:
-	if usar_mixamo and golpe.begins_with("chilena") and (golpe.contains("se cae") or golpe.contains("no había pelota")):
-		_accion("mixamo/chilena", inicio_chilena, velocidad_chilena)
+## Empezó la chilena (Golpes/Chilena → empezo): la animación entera, desde "desde" segundos, a esa velocidad.
+func _al_empezar_chilena(desde: float, velocidad: float) -> void:
+	if usar_mixamo:
+		_accion("mixamo/chilena", desde, velocidad)
 
 
 ## Toques sin botón (la pelota chocó con el cuerpo): pecho y taco tienen gesto;
