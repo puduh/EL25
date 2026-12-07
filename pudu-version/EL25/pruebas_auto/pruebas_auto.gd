@@ -68,8 +68,8 @@ func _correr() -> void:
 	_revisar("Volea en el medio de la zona rosada sale casi perfecta", volea[1] >= 0.9)
 	_revisar("Saltando: remate de cabeza (frente) en el aire", await _cabezazo_saltando("Remate"))
 	_revisar("Saltando: pase de cabeza (frente) en el aire", await _cabezazo_saltando("Pase"))
-	_revisar("Chilena sin pelota: no salta de nuevo, queda tirado y se puede lesionar (10 s, con cruz roja)", await _chilena_fallida())
-	_revisar("Chilena con 4 cargas, de espaldas al arco: sale hacia la espalda, con fulgor, y es gol de chilena", await _chilena_gol(true))
+	_revisar("Chilena: saltar en el aire ya no es chilena; mantener remate + saltar sí (sin pelota: queda tirado y se puede lesionar, cruz roja)", await _chilena_fallida())
+	_revisar("Chilena con 4 cargas, de espaldas al arco: sale fuerte hacia la espalda, con fulgor, y es gol de chilena", await _chilena_gol(true))
 	_revisar("Chilena SIN las 4 cargas: con la pelota sobre la cabeza igual no le pega y se cae", await _chilena_gol(false))
 	_revisar("Cargas: 4 dominadas seguidas = chilena lista; si la pelota toca el piso se pierden", await _cargas())
 	_revisar("Remate con las 4 cargas: sale más fuerte y con fulgor; sin cargas, sin fulgor", await _remate_cargas())
@@ -214,7 +214,8 @@ func _cabezazo_saltando(golpe: String) -> bool:
 	return salio and en_el_aire and altura_salto > 0.5 and nodo.ultima_zona == "frente"
 
 
-## Chilena SIN pelota cerca: el segundo salto no vuelve a saltar; cae, queda tirado y (con probabilidad 1) se lesiona.
+## Chilena SIN pelota cerca. Saltar en el aire ya NO es chilena. Mantener Remate (J) + apretar Saltar (Espacio) en el piso
+## sí la empieza (sin soltar un remate); como no hay pelota, cae, queda tirado y (con probabilidad 1) se lesiona.
 func _chilena_fallida() -> bool:
 	var chilena := _pj.get_node("Golpes/Chilena")
 	var probabilidad: float = chilena.probabilidad_lesion
@@ -226,24 +227,40 @@ func _chilena_fallida() -> bool:
 	await _esperar(3)
 	while _pj.velocity.y > 0.0:
 		await get_tree().physics_frame
-	_pj.saltar()  # segundo salto en lo más alto
+	_pj.saltar()  # segundo salto en lo más alto: no hace nada
 	await _esperar(3)
-	var no_salto := _pj.velocity.y <= 0.0
+	var sin_doble_salto: bool = _pj.velocity.y <= 0.0 and not chilena.en_chilena()
 	while not _pj.is_on_floor():
 		await get_tree().physics_frame
 	await _esperar(5)
+	var remates := [0]
+	var anotar := func(golpe, _calidad): remates[0] += 1 if golpe == "remate" else 0
+	_pj.golpeo.connect(anotar)
+	Input.action_press("p1_rematar")
+	await _esperar_reloj(0.2)
+	Input.action_press("p1_saltar")
+	await _esperar(2)
+	Input.action_release("p1_saltar")
+	var empezo: bool = chilena.en_chilena()
+	await _esperar_reloj(0.2)
+	Input.action_release("p1_rematar")  # soltar remate después: no remata
+	await _esperar_reloj(1.0)  # pasa la ventana de la patada
+	_pj.golpeo.disconnect(anotar)
 	var tirado: bool = _pj.esta_en_el_suelo()
 	var lesionado: bool = _pj.esta_lesionado() and _pj.segundos_lesion() <= 10
 	await get_tree().process_frame
 	var cruz: bool = _pj.get_node("IndicadorLesion")._cruz.visible
 	chilena.probabilidad_lesion = probabilidad
 	_sanar()
-	_anotar("   (chilena fallida: tirado %s, lesionado %s (%d s o menos), cruz roja %s)" % [tirado, lesionado, 10, cruz])
-	return no_salto and tirado and lesionado and cruz
+	await _esperar_reloj(2.0)  # que termine la chilena
+	_sanar()
+	_anotar("   (chilena fallida: sin doble salto %s, empezó con J + Espacio %s, remates %d, tirado %s, lesionado %s, cruz roja %s)" % [sin_doble_salto, empezo, remates[0], tirado, lesionado, cruz])
+	return sin_doble_salto and empezo and remates[0] == 0 and tirado and lesionado and cruz
 
 
-## Chilena de espaldas al arco con la pelota sobre la cabeza: sale hacia su espalda y es gol de chilena.
-## con_cargas: antes del segundo salto se le dan las 4 cargas (4 dominadas seguidas). Sin ellas, no le pega y se cae.
+## Chilena de espaldas al arco: la empieza en el piso y, cuando llega la patada, la pelota está sobre su cabeza:
+## sale FUERTE hacia su espalda, baja (dentro del arco) y es gol de chilena.
+## con_cargas: antes se le dan las 4 cargas (4 dominadas seguidas). Sin ellas, no le pega y se cae.
 func _chilena_gol(con_cargas: bool) -> bool:
 	var goles := []
 	var anotar := func(_por, golpe): goles.append(golpe)
@@ -254,35 +271,42 @@ func _chilena_gol(con_cargas: bool) -> bool:
 	_pj.mirar_hacia(Vector3.BACK, true)  # de espaldas al arco
 	_pelota.colocar(Vector3(0, 0.4, 6))
 	await _esperar(10)
-	_pj.saltar()
-	await _esperar(5)
-	while _pj.velocity.y > 0.0:
-		await get_tree().physics_frame
-	var pies: float = _pj.global_position.y - _pj.media_altura
-	_pelota.colocar(Vector3(_pj.global_position.x, pies + 1.95, _pj.global_position.z) + _pj.mirando * 0.15)
 	if con_cargas:
 		for i in 4:
 			_pj.golpeo.emit("dominar", 1.0)  # como si hubiera dominado 4 veces seguidas
 	var lista: bool = _pj.get_node("Cargas").tiene_4_cargas
-	await _esperar(2)
-	_pj.saltar()
-	await _esperar(2)
-	var hacia_la_espalda: bool = _pelota.linear_velocity.normalized().dot(-_pj.mirando) > 0.8
-	var le_pego: bool = _pelota.linear_velocity.length() > 5.0
+	var chilena := _pj.get_node("Golpes/Chilena")
+	_pj.chilena()
+	var espera: float = (chilena.patada_desde - chilena.inicio_animacion) / chilena.velocidad_animacion
+	await _esperar_reloj(espera - 0.05)
+	var pies: float = _pj.global_position.y - _pj.media_altura
+	_pelota.colocar(Vector3(_pj.global_position.x, pies + chilena.altura_ideal, _pj.global_position.z) + _pj.mirando * chilena.distancia_ideal)
+	var velocidad := Vector3.ZERO
+	for i in 40:
+		await get_tree().physics_frame
+		if _pelota.linear_velocity.length() > 5.0:
+			velocidad = _pelota.linear_velocity
+			break
+	var hacia_la_espalda: bool = velocidad.normalized().dot(-_pj.mirando) > 0.8
+	var le_pego: bool = velocidad.length() > 5.0
+	var fuerte: bool = velocidad.length() >= 14.0
 	var fulgor: bool = _pelota.get_node("Fulgor")._halo.visible or _pelota.get_node("Fulgor")._hasta_ms > 0
 	var en_el_suelo := false
+	var altura_en_el_arco := -1.0
 	for i in 150:
 		await get_tree().physics_frame
 		en_el_suelo = en_el_suelo or _pj.esta_en_el_suelo()
+		if altura_en_el_arco < 0.0 and _pelota.global_position.z < -6.5:
+			altura_en_el_arco = _pelota.global_position.y - pies
 	await _esperar(150)
 	_arbitro.gol.disconnect(anotar)
 	await _esperar_reloj(_arbitro.espera_reinicio + 0.3)  # después del gol la pelota vuelve a las manos del arquero
 	_arquero.soltar_pelota()
 	_sanar()
-	_anotar("   (chilena %s cargas: lista %s, le pegó %s, hacia la espalda %s, fulgor %s, en el suelo %s, goles %s)" % ["con" if con_cargas else "sin", lista, le_pego, hacia_la_espalda, fulgor, en_el_suelo, goles])
+	_anotar("   (chilena %s cargas: lista %s, le pegó %s (%.1f m/s), hacia la espalda %s, llega al arco a %.1f m, fulgor %s, en el suelo %s, goles %s)" % ["con" if con_cargas else "sin", lista, le_pego, velocidad.length(), hacia_la_espalda, altura_en_el_arco, fulgor, en_el_suelo, goles])
 	if not con_cargas:
 		return not lista and not le_pego and en_el_suelo and goles.is_empty()
-	return lista and hacia_la_espalda and fulgor and goles == ["remate chilena"]
+	return lista and hacia_la_espalda and fuerte and fulgor and goles == ["remate chilena"]
 
 
 ## Levanta la pelota y domina hasta tener 4 cargas (sin que toque el piso); después la deja caer al piso.
