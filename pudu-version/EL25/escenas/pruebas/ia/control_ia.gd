@@ -33,7 +33,7 @@ const PERFILES := [
 ## Cuando no le toca, a cuántos metros de la pelota se ofrece para recibir (apoyo). Más cerca = pases más cortos.
 @export var distancia_apoyo: float = 5.0
 ## El apoyo no sale de este cuadrado (m desde el centro de la cancha), para no pegarse a los muros.
-@export var limite_apoyo: float = 12.0
+@export var limite_apoyo: float = 6.0
 ## Lo más cerca (m) que se para de la pelota para golpearla (los pies miden 0,2 de radio).
 @export var distancia_minima: float = 0.5
 ## Parte del camino que el pase de la IA va por el aire (el resto rueda). Más bajo = pase más suave.

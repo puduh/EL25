@@ -9,7 +9,7 @@ extends CanvasLayer
 ## Altura de la superficie del piso (para mostrar la altura real de la pelota).
 @export var altura_piso: float = 0.25
 
-const TECLAS := "P1: WASD, Shift izq. correr, Espacio, K/L/J, I atajar · P2: flechas, Shift der., Num0, Num1/2/3, Num5 · P3: TFGH, X, Y, V/B/N, C\n" \
+const TECLAS := "P1: WASD, Shift izq. correr, Espacio, K/L/J, I atajar · P2: flechas, Shift der., Num0, Num1/2/3, Num5 · P3: TFGH, X, Y, V/B/N, C · P4: solo mando 4\n" \
 		+ "Al arco: mantener atajar = tomarla · salto + lado = tirarse · con ella en las manos: pase = saque, remate = quemar (20–24)\n" \
 		+ "Fuera del arco: mantener atajar = caminar sin girar (taco) · R pelota · F1 ayudas"
 

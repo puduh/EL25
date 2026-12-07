@@ -1,0 +1,335 @@
+[gd_scene format=3]
+
+[ext_resource type="Material" path="res://material/cancha_cemento.tres" id="1_cancha"]
+[ext_resource type="Material" path="res://material/vereda_asfalto.tres" id="2_vereda"]
+[ext_resource type="Material" path="res://material/muro_estucado.tres" id="3_muro"]
+[ext_resource type="Material" path="res://material/reja.tres" id="4_reja"]
+[ext_resource type="Texture2D" path="res://material/texturas/muro_estucado/color.jpg" id="5_textura_muro"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_piso"]
+size = Vector3(40, 0.5, 50)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fondo"]
+size = Vector3(20, 10, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lado"]
+size = Vector3(1, 10, 16)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_vereda"]
+size = Vector2(70, 70)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_cancha"]
+size = Vector2(16, 28)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_linea"]
+albedo_color = Color(0.95, 0.95, 0.92, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="BoxMesh_linea_larga"]
+material = SubResource("StandardMaterial3D_linea")
+size = Vector3(0.1, 0.004, 28)
+
+[sub_resource type="BoxMesh" id="BoxMesh_linea_ancha"]
+material = SubResource("StandardMaterial3D_linea")
+size = Vector3(15.1, 0.004, 0.1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_linea_area_lado"]
+material = SubResource("StandardMaterial3D_linea")
+size = Vector3(0.1, 0.004, 4)
+
+[sub_resource type="BoxMesh" id="BoxMesh_linea_area_frente"]
+material = SubResource("StandardMaterial3D_linea")
+size = Vector3(8.1, 0.004, 0.1)
+
+[sub_resource type="TorusMesh" id="TorusMesh_circulo"]
+material = SubResource("StandardMaterial3D_linea")
+inner_radius = 1.95
+outer_radius = 2.05
+rings = 64
+ring_segments = 4
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_punto"]
+material = SubResource("StandardMaterial3D_linea")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.004
+
+[sub_resource type="BoxMesh" id="BoxMesh_muro_arco"]
+material = ExtResource("3_muro")
+size = Vector3(17, 3, 0.3)
+
+[sub_resource type="QuadMesh" id="QuadMesh_reja_arco"]
+material = ExtResource("4_reja")
+size = Vector2(16, 3)
+
+[sub_resource type="QuadMesh" id="QuadMesh_reja_lado"]
+material = ExtResource("4_reja")
+size = Vector2(28, 6)
+
+[sub_resource type="QuadMesh" id="QuadMesh_reja_lejos"]
+material = ExtResource("4_reja")
+size = Vector2(16, 6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_poste"]
+albedo_color = Color(0.12, 0.3, 0.18, 1)
+metallic = 0.6
+roughness = 0.5
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_poste"]
+material = SubResource("StandardMaterial3D_poste")
+top_radius = 0.05
+bottom_radius = 0.05
+height = 6.3
+radial_segments = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_casa_amarilla"]
+albedo_color = Color(0.95, 0.8, 0.45, 1)
+albedo_texture = ExtResource("5_textura_muro")
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_casa_celeste"]
+albedo_color = Color(0.55, 0.75, 0.9, 1)
+albedo_texture = ExtResource("5_textura_muro")
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_casa"]
+size = Vector3(10, 6, 7)
+
+[node name="CanchaBaby" type="Node3D"]
+
+[node name="Piso" type="StaticBody3D" parent="." groups=["piso"]]
+collision_mask = 5
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Piso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7)
+shape = SubResource("BoxShape3D_piso")
+
+[node name="Vereda" type="MeshInstance3D" parent="Piso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.24, 7)
+mesh = SubResource("PlaneMesh_vereda")
+surface_material_override/0 = ExtResource("2_vereda")
+
+[node name="Superficie" type="MeshInstance3D" parent="Piso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 7)
+mesh = SubResource("PlaneMesh_cancha")
+surface_material_override/0 = ExtResource("1_cancha")
+
+[node name="Lineas" type="Node3D" parent="Piso"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.253, 0)
+
+[node name="LateralIzquierda" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -7.5, 0, 7)
+mesh = SubResource("BoxMesh_linea_larga")
+
+[node name="LateralDerecha" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.5, 0, 7)
+mesh = SubResource("BoxMesh_linea_larga")
+
+[node name="FondoArco" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -6.95)
+mesh = SubResource("BoxMesh_linea_ancha")
+
+[node name="MitadCancha" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 7)
+mesh = SubResource("BoxMesh_linea_ancha")
+
+[node name="FondoLejos" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 20.95)
+mesh = SubResource("BoxMesh_linea_ancha")
+
+[node name="CirculoCentral" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 0.04, 0, 0, 0, 1, 0, 0, 7)
+mesh = SubResource("TorusMesh_circulo")
+
+[node name="PuntoPenal" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -1)
+mesh = SubResource("CylinderMesh_punto")
+
+[node name="AreaLadoIzquierdo" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -5)
+mesh = SubResource("BoxMesh_linea_area_lado")
+
+[node name="AreaLadoDerecho" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, -5)
+mesh = SubResource("BoxMesh_linea_area_lado")
+
+[node name="AreaFrente" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -3)
+mesh = SubResource("BoxMesh_linea_area_frente")
+
+[node name="AreaLejosLadoIzquierdo" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 19)
+mesh = SubResource("BoxMesh_linea_area_lado")
+
+[node name="AreaLejosLadoDerecho" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 19)
+mesh = SubResource("BoxMesh_linea_area_lado")
+
+[node name="AreaLejosFrente" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17)
+mesh = SubResource("BoxMesh_linea_area_frente")
+
+[node name="PuntoPenalLejos" type="MeshInstance3D" parent="Piso/Lineas"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 15)
+mesh = SubResource("CylinderMesh_punto")
+
+[node name="Muros" type="StaticBody3D" parent="."]
+collision_mask = 5
+
+[node name="ChoqueFondoArco" type="CollisionShape3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.25, -7.5)
+shape = SubResource("BoxShape3D_fondo")
+
+[node name="ChoqueLadoIzquierdo" type="CollisionShape3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 5.25, 0)
+shape = SubResource("BoxShape3D_lado")
+
+[node name="ChoqueLadoDerecho" type="CollisionShape3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.5, 5.25, 0)
+shape = SubResource("BoxShape3D_lado")
+
+[node name="ChoqueMitadCancha" type="CollisionShape3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.25, 7.5)
+shape = SubResource("BoxShape3D_fondo")
+
+[node name="MuroArco" type="MeshInstance3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.75, -7.15)
+mesh = SubResource("BoxMesh_muro_arco")
+
+[node name="RejaArco" type="MeshInstance3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, -7.1)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_reja_arco")
+
+[node name="RejaIzquierda" type="MeshInstance3D" parent="Muros"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8, 3.25, 7)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_reja_lado")
+
+[node name="RejaDerecha" type="MeshInstance3D" parent="Muros"]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 8, 3.25, 7)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_reja_lado")
+
+[node name="RejaLejos" type="MeshInstance3D" parent="Muros"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.25, 21)
+cast_shadow = 0
+mesh = SubResource("QuadMesh_reja_lejos")
+
+[node name="Postes" type="Node3D" parent="Muros"]
+
+[node name="Poste1" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, -7)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste2" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, -7)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste3" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, -3)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste4" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, -3)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste5" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 1)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste6" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 1)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste7" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 5)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste8" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 5)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste9" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 9)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste10" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 9)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste11" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 13)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste12" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 13)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste13" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 17)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste14" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 17)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste15" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 21)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste16" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 21)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste17" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 3.4, -7.05)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste18" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 3.4, 21)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste20" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 21)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste21" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 3.4, -7.05)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Poste22" type="MeshInstance3D" parent="Muros/Postes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 3.4, 21)
+mesh = SubResource("CylinderMesh_poste")
+
+[node name="Barrio" type="Node3D" parent="."]
+
+[node name="CasaFondo1" type="MeshInstance3D" parent="Barrio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.24, -13)
+mesh = SubResource("BoxMesh_casa")
+surface_material_override/0 = SubResource("StandardMaterial3D_casa_amarilla")
+
+[node name="CasaFondo2" type="MeshInstance3D" parent="Barrio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 3.24, -13.5)
+mesh = SubResource("BoxMesh_casa")
+surface_material_override/0 = ExtResource("3_muro")
+
+[node name="CasaFondo3" type="MeshInstance3D" parent="Barrio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 3.24, -12.5)
+mesh = SubResource("BoxMesh_casa")
+surface_material_override/0 = SubResource("StandardMaterial3D_casa_celeste")
+
+[node name="CasaIzquierda" type="MeshInstance3D" parent="Barrio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17, 3.24, 2)
+mesh = SubResource("BoxMesh_casa")
+surface_material_override/0 = SubResource("StandardMaterial3D_casa_celeste")
+
+[node name="CasaDerecha" type="MeshInstance3D" parent="Barrio"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17, 3.24, -1)
+mesh = SubResource("BoxMesh_casa")
+surface_material_override/0 = SubResource("StandardMaterial3D_casa_amarilla")
+

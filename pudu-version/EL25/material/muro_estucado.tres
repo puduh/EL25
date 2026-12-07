@@ -1,0 +1,15 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://material/texturas/muro_estucado/color.jpg" id="1_color"]
+[ext_resource type="Texture2D" path="res://material/texturas/muro_estucado/normal.jpg" id="2_normal"]
+[ext_resource type="Texture2D" path="res://material/texturas/muro_estucado/rugosidad.jpg" id="3_rugosidad"]
+
+[resource]
+albedo_color = Color(1, 1, 1, 1)
+albedo_texture = ExtResource("1_color")
+roughness_texture = ExtResource("3_rugosidad")
+normal_enabled = true
+normal_texture = ExtResource("2_normal")
+uv1_scale = Vector3(0.3, 0.3, 0.3)
+uv1_triplanar = true
+uv1_world_triplanar = true

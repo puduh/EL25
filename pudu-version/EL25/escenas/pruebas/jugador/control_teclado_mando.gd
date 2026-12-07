@@ -1,9 +1,9 @@
 # control_teclado_mando.gd — El ÚNICO script que lee botones (teclado y mando) y hace vibrar el mando. La IA es otro "Control".
 # LARGO (~190 líneas): se acepta porque botones y vibración son el mismo mando. En la versión base: la vibración en su propio nodo de feedback.
 # Mover → dirección según la cámara activa; mantener Correr (Shift izq. / Shift der. / X) = correr; saltar. Dominar, pase y remate golpean al SOLTAR;
-# mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_):
+# mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_, p4_):
 # p1 WASD, Espacio, K dominar, L pase, J remate, I atajar · p2 flechas, Num0, Num1/2/3, Num5 atajar
-# · p3 TFGH, Y, V/B/N, C atajar · MANDO (P1 = mando 0…): stick o cruz mover, A dominar, X pase, B remate, Y saltar, LB atajar, RT o RB correr. Atajar: al arco toma la pelota (se mantiene); fuera del arco, mantenerlo = caminar sin girar.
+# · p3 TFGH, Y, V/B/N, C atajar · p4 solo mando · MANDO (P1 = mando 0…): stick o cruz mover, A dominar, X pase, B remate, Y saltar, LB atajar, RT o RB correr. Atajar: al arco toma la pelota (se mantiene); fuera del arco, mantenerlo = caminar sin girar.
 # Al arco, salto + un lado = tirarse (estirada, la hace jugador.saltar()).
 # BUFFER (generoso): si sueltas un golpe y la pelota todavía no llega, el apretón queda guardado unos
 # instantes y sale solo apenas la pelota entra a la zona (jugador.golpe_listo()). Así no se frena el juego.
@@ -34,7 +34,7 @@ signal carga_cambio(golpe: String, fraccion: float)
 @export_group("Vibración del mando")
 ## Encendido = el mando vibra con los toques (solo si este jugador lo maneja un humano con mando).
 @export var vibrar: bool = true
-## Número del mando de este jugador. −1 = según el prefijo (p1_ → mando 0, p2_ → 1, p3_ → 2).
+## Número del mando de este jugador. −1 = según el prefijo (p1_ → mando 0, p2_ → 1, p3_ → 2, p4_ → 3).
 @export var mando: int = -1
 ## Cada vibración: x = fuerza (0 a 1), y = segundos.
 ## Golpe normal (dominar, pase, remate, saque).

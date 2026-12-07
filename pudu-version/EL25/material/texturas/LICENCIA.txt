@@ -1,0 +1,6 @@
+Texturas de ambientCG (https://ambientcg.com), licencia CC0 1.0 (dominio público, sin atribución obligatoria).
+Se dejan solo color, normal (OpenGL) y rugosidad, en 1K.
+- cemento_cancha/  ← Concrete030   (piso de la cancha)
+- asfalto_vereda/  ← Asphalt031    (vereda alrededor)
+- muro_estucado/   ← PaintedPlaster014 (muro del arco y casas)
+- reja/            ← Fence006      (reja de malla; color.png = Color + Opacity juntos, la transparencia va en el canal alfa)

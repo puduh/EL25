@@ -20,7 +20,7 @@ extends Resource
 @export var dominadas_min: int = 1
 @export var dominadas_max: int = 3
 ## Remata si está a menos de esta distancia del arco (m); si no, da un pase.
-@export var distancia_remate: float = 9.0
+@export var distancia_remate: float = 7.0
 ## Carga del remate (0–1): más fuerza = más error.
 @export_range(0.0, 1.0) var fuerza_remate: float = 0.75
 ## Cuánto se le corre la puntería hacia los lados del arco (m, al azar).
