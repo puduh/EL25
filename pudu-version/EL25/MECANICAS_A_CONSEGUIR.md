@@ -263,6 +263,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 | 15 | Castigo (machacar botones). | ⬜ | Al llegar a 25. |
 | 16 | Cámaras (1ª y 3ª persona y las del análisis de cámara). | 🟡 hecho: 7 cámaras en Testing3d (F2 o Select), mirar con stick o mouse · falta: ¿escena aparte? (⏳ §14) y que la 3ª persona no atraviese muros | Prueba automática: cambiar de cámara y mirar en 1ª persona. |
 | 17 | Varios jugadores en la misma PC (`p1_` a `p4_`). | 🟡 hecho: hasta 4 en la misma PC (P4 solo con mando) · falta: red (al final, con el juego listo) | Dos o tres personas juegan a la vez. |
+| 18 | Menús y opciones (§18). | 🟡 hecho: pantalla inicial, partida rápida (cuántos + unirse con mando), pausa, opciones (sonido, video, controles) guardadas, cómo jugar, créditos, pantalla final · falta: partida custom (cuando haya arte), minijuego de patadas (fase 15) | F5 abre el menú. Probado en la nube con capturas de cada pantalla; pruebas automáticas siguen en verde. |
 
 ---
 
@@ -276,7 +277,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 5. **Reglas del `CLAUDE.md` de la raíz**: después de trabajar en paralelo y comparar los juegos (en `main`, lo edita Pudú).
 6. **Fase 17 en red**: se prueba al final, con el juego listo.
 7. **Cámaras (fase 16)**: ya están todas en Testing3d; ¿hace falta igual una escena aparte solo de cámaras?
-8. **Minijuego de dominar al inicio, menús y opciones**: al final.
+8. **Minijuego de dominar al inicio**: más adelante (decisión 2026-12-07). Los menús ya están (§18).
 
 ---
 
@@ -292,6 +293,25 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 **En el tintero** (prioridad baja): trucos en el aire estilo FIFA Street (vuelta al mundo como variante de Dominar, sin tocar las reglas del 25) · el que la tiró fuera va a "buscarla" antes de reiniciar · techo invisible (¿hace falta?) · choque accidental entre jugadores (sin botón de empujar) · comba (Magnus) · resistencia del aire realista · plugins Phantom Camera y Debug Draw 3D.
 
 **Ya decidido que NO va:** timing (ventanas de tiempo), conducción, empujones, asistencia en el remate, pase automático, botón Levantar.
+
+---
+
+## 18. Menús y opciones (plan de Pudú, 2026-12-07)
+
+```
+Pantalla inicial (fondo fijo: chilena + pelota con fulgor; hoy es una captura del juego, después la hace Daniel)
+├─ Partida rápida → ¿Cuántos jugadores? → Unirse (cada uno aprieta A o una de sus teclas) → PARTIDA
+│                    (personajes al azar, cancha al azar (hoy hay una sola), cámara Lateral TV; el resto lo juega la IA)
+├─ Partida custom → (apagado hasta que haya arte: hombre/mujer, color de polera, cancha, cámara)
+├─ Opciones → Sonido (general, música, efectos) · Video (tamaño de ventana, pantalla completa, calidad) · Controles (P1 a P4)
+├─ Cómo jugar · Créditos · Salir
+PARTIDA ── Esc o Start ──> Pausa: Continuar · Reiniciar · Opciones · Volver al menú
+   └─ llega a 25 → Pantalla final: "[jugador al arco], te ganaste [jugadores − 1] patadas en la raja" → (minijuego de patadas, fase 15)
+```
+- **Las opciones se guardan** en `user://opciones.cfg` (en Windows: `%APPDATA%\Godot\app_userdata\25 streetsoccer - Pudu\`).
+- **Unirse:** con mando, A o Start toma el primer puesto libre y ese mando queda para ese jugador. Con teclado, una tecla del jugador toma su puesto (P1, P2 o P3).
+- **Más adelante (decisión de Pudú):** nivel de la IA, minijuego de dominadas al inicio, más canchas, arte de personajes. **No van por ahora:** vibración y sensibilidad de cámara en Opciones.
+- Desde el menú, la partida empieza con las **ayudas visuales apagadas** (Retroceso las prende).
 
 ---
 
