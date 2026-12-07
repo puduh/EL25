@@ -8,6 +8,7 @@
 |---|---|---|---|---|---|
 | Pelota física (0,22 m, prueba) | escenas/pruebas/pelota/pelota.tscn | pelota.gd | `golpear()`, `radio()`, `colocar()`; señales `toco_piso`, `golpeada` | 🔧 | Pudú |
 | Banco de pruebas de la pelota (60 vs 120 ciclos) | escenas/pruebas/pelota/prueba_rebote.tscn | prueba_rebote.gd | teclas 1 / 2 / 3 | ✅ | Pudú |
+| Cancha de baby fútbol (16 × 28 m; se juega en la mitad del arco, 16 × 14 m) con rejas, líneas y barrio, texturas CC0 | escenas/pruebas/cancha/cancha_baby.tscn (instancia `Cancha` en Testing3d.tscn) | — (solo escena) + material/*.tres | piso en grupo `"piso"`; muros y pared invisible en la mitad | 🔧 | Pudú |
 | Dominar (también levanta del piso: mínimo al pecho, en el punto dulce o cargado sobre la cabeza; cargable: mantener K) (prueba) | escenas/pruebas/jugador/jugador.tscn (Golpes/Dominar) | golpes/golpe_dominar.gd | `intentar()`, `se_puede()`, `altura_desde_piso` (mínimo), `altura_ideal_cabeza` (máximo) | 🔧 | Pudú |
 | Pase con punto dulce; pie, rodilla, taco o cabeza (prueba) | jugador.tscn (Golpes/Pase) | golpes/golpe_pase.gd + golpe_dirigido.gd | `intentar()` en GolpeDirigido | 🔧 | Pudú |
 | Asistencia de pase (no automática): corrige hacia un compañero de cancha, nunca al arquero | jugador.tscn (Golpes/Pase) | golpes/golpe_pase.gd (`_asistir()`) | `angulo_asistencia`, `fuerza_asistencia` | 🔧 | Pudú |
