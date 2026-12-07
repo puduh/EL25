@@ -42,13 +42,13 @@ transform = Transform3D(1, 0, 0, 0, 0.99556196, 0.09410831, 0, -0.09410831, 0.99
 fov = 77.3
 near = 0.044
 
-[node name="Camara3aPersona" type="Node3D" parent="pj"]
+[node name="Camara3aPersona" type="Node3D" parent="pj" unique_id=265843632]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 
-[node name="Pivot" type="Node3D" parent="pj/Camara3aPersona"]
-transform = Transform3D(1, 0, 0, 0, 0.92718385, 0.37460659, 0, -0.37460659, 0.92718385, 0, 0, 0)
+[node name="Pivot" type="Node3D" parent="pj/Camara3aPersona" unique_id=2134276814]
+transform = Transform3D(1, 0, 0, 0, 0.92718387, 0.37460658, 0, -0.37460658, 0.92718387, 0, 0, 0)
 
-[node name="Camera3D" type="Camera3D" parent="pj/Camara3aPersona/Pivot"]
+[node name="Camera3D" type="Camera3D" parent="pj/Camara3aPersona/Pivot" unique_id=1826162337]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.5)
 fov = 65.0
 
@@ -64,7 +64,7 @@ color_polera = Color(1, 0.5, 0.05, 1)
 [node name="Control" parent="pj2" index="4" unique_id=1433152875]
 prefijo = "p2_"
 
-[node name="IA" parent="pj2" index="8"]
+[node name="IA" parent="pj2" index="10"]
 activa = true
 
 [node name="pj3" parent="." unique_id=1592218960 instance=ExtResource("6_pj")]
@@ -80,7 +80,7 @@ con_polera = false
 [node name="Control" parent="pj3" index="4" unique_id=1433152875]
 prefijo = "p3_"
 
-[node name="IA" parent="pj3" index="8"]
+[node name="IA" parent="pj3" index="10"]
 activa = true
 
 [node name="pj4" parent="." unique_id=587051927 instance=ExtResource("6_pj")]
@@ -95,7 +95,7 @@ color_polera = Color(0.1, 0.6, 0.25, 1)
 [node name="Control" parent="pj4" index="4" unique_id=1433152875]
 prefijo = "p4_"
 
-[node name="IA" parent="pj4" index="8"]
+[node name="IA" parent="pj4" index="10"]
 activa = true
 
 [node name="pelota" parent="." unique_id=352901644 instance=ExtResource("5_p2nue")]
@@ -104,6 +104,8 @@ rapidez_maxima_toque_cuerpo = 1.2
 
 [node name="Arco" parent="." unique_id=1406221841 instance=ExtResource("8_arco")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -7)
+ancho = 5.0
+alto = 2.1
 
 [node name="vfifa23" type="Node3D" parent="." unique_id=1847362915]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.58, 0.205)
@@ -137,14 +139,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 18)
 fov = 40.0
 
 [node name="CamaraLateralTV" type="Node3D" parent="." unique_id=518406289]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -0.365)
 
 [node name="Pivot" type="Node3D" parent="CamaraLateralTV" unique_id=732182443]
-transform = Transform3D(0, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 0, 0, 0, 0, 0)
+transform = Transform3D(-0.00872653, -0.50751907, 0.8615963, 0, 0.8616291, 0.5075384, -0.9999619, 0.004429049, -0.0075190323, 0, 0, 0)
 
 [node name="Camera3D" type="Camera3D" parent="CamaraLateralTV/Pivot" unique_id=198622216]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22)
-fov = 40.0
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 23.17)
+fov = 27.5
 
 [node name="CamaraCenital" type="Node3D" parent="." unique_id=2034181150]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
