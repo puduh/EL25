@@ -67,8 +67,9 @@ func _correr() -> void:
 	_revisar("Volea en el medio de la zona rosada sale casi perfecta", volea[1] >= 0.9)
 	_revisar("Saltando: remate de cabeza (frente) en el aire", await _cabezazo_saltando("Remate"))
 	_revisar("Saltando: pase de cabeza (frente) en el aire", await _cabezazo_saltando("Pase"))
-	_revisar("Segundo salto en el aire no vuelve a saltar (espacio de la chilena)", await _segundo_salto())
-	_revisar("Globo: mantener pase + apretar dominar = pase alto, y uno solo", await _globo())
+	_revisar("Chilena sin pelota: no salta de nuevo, queda tirado y se puede lesionar", await _chilena_fallida())
+	_revisar("Chilena de espaldas al arco: la pelota sale hacia la espalda y es gol de chilena", await _chilena_gol())
+	_revisar("Globo: mantener pase + apretar dominar = pase alto (pasa sobre la cabeza), y uno solo", await _globo())
 	_revisar("Toque perfecto destella y toque malo no", await _destello())
 	_revisar("IA: levanta la pelota y le da un pase al compañero", await _ia_levanta_y_pasa())
 	_revisar("IA arquero: ataja un tiro recto y hace el saque", await _ia_arquero())
@@ -76,7 +77,7 @@ func _correr() -> void:
 	_revisar("Fijar mirada (Atajar fuera del arco): camina hacia atrás sin girar", await _fijar_mirada())
 	_revisar("Arquero: salto + lado = se tira y la toma en el aire", await _estirada())
 	_revisar("Correr: Shift izquierdo = P1 corre (velocidad_correr) y P2 no", await _piquero())
-	_revisar("Estamina: después de ~4 s corriendo vuelve a caminar", await _estamina())
+	_revisar("Estamina: después de ~1,3 s corriendo vuelve a caminar", await _estamina())
 	_revisar("Asistencia de pase: se corrige hacia un compañero, no hacia el arquero", await _asistencia())
 	_revisar("Mando: X del mando 1 = pase de P1; del mando 2 = pase de P2; gatillo RT = correr", await _mando())
 	_revisar("Cámaras: F2 y Select del mando pasan a la siguiente cámara", await _camaras())
@@ -209,7 +210,11 @@ func _cabezazo_saltando(golpe: String) -> bool:
 	return salio and en_el_aire and altura_salto > 0.5 and nodo.ultima_zona == "frente"
 
 
-func _segundo_salto() -> bool:
+## Chilena SIN pelota cerca: el segundo salto no vuelve a saltar; cae, queda tirado y (con probabilidad 1) se lesiona.
+func _chilena_fallida() -> bool:
+	var chilena := _pj.get_node("Golpes/Chilena")
+	var probabilidad: float = chilena.probabilidad_lesion
+	chilena.probabilidad_lesion = 1.0
 	await _esperar_reloj(0.4)
 	_preparar(Vector3(0, 0, -4.0))
 	await _esperar(5)
@@ -220,8 +225,52 @@ func _segundo_salto() -> bool:
 	_pj.saltar()  # segundo salto en lo más alto
 	await _esperar(3)
 	var no_salto := _pj.velocity.y <= 0.0
-	await _esperar(60)
-	return no_salto
+	while not _pj.is_on_floor():
+		await get_tree().physics_frame
+	await _esperar(5)
+	var tirado: bool = _pj.esta_en_el_suelo()
+	var lesionado: bool = _pj.esta_lesionado()
+	chilena.probabilidad_lesion = probabilidad
+	_sanar()
+	_anotar("   (chilena fallida: tirado %s, lesionado %s)" % [tirado, lesionado])
+	return no_salto and tirado and lesionado
+
+
+## Chilena de espaldas al arco con la pelota sobre la cabeza: sale hacia su espalda y es gol de chilena.
+func _chilena_gol() -> bool:
+	var goles := []
+	var anotar := func(_por, golpe): goles.append(golpe)
+	_arbitro.gol.connect(anotar)
+	await _esperar_reloj(0.4)
+	_pelota.reiniciar()
+	_pj.colocar(Vector3(1.5, _pj.global_position.y, 1.0))
+	_pj.mirar_hacia(Vector3.BACK, true)  # de espaldas al arco
+	_pelota.colocar(Vector3(0, 0.4, 6))
+	await _esperar(10)
+	_pj.saltar()
+	await _esperar(5)
+	while _pj.velocity.y > 0.0:
+		await get_tree().physics_frame
+	var pies: float = _pj.global_position.y - _pj.media_altura
+	_pelota.colocar(Vector3(_pj.global_position.x, pies + 1.95, _pj.global_position.z) + _pj.mirando * 0.15)
+	await _esperar(2)
+	_pj.saltar()
+	await _esperar(2)
+	var hacia_la_espalda: bool = _pelota.linear_velocity.normalized().dot(-_pj.mirando) > 0.8
+	await _esperar(150)
+	_arbitro.gol.disconnect(anotar)
+	await _esperar_reloj(_arbitro.espera_reinicio + 0.3)  # después del gol la pelota vuelve a las manos del arquero
+	_arquero.soltar_pelota()
+	_sanar()
+	_anotar("   (chilena: hacia la espalda %s, goles %s)" % [hacia_la_espalda, goles])
+	return hacia_la_espalda and goles == ["remate chilena"]
+
+
+## Levanta a P1 del suelo y lo sana (para que las pruebas que siguen no lo encuentren tirado o lesionado).
+func _sanar() -> void:
+	_pj.colocar(_pj.global_position)
+	_pj.tirar_al_suelo(0.0)
+	_pj.lesionar(0.0, 1.0)
 
 
 ## Mantiene pase (L), y sin soltarlo aprieta dominar (K) con la pelota en el punto dulce.
@@ -242,9 +291,13 @@ func _globo() -> bool:
 	await _esperar(3)
 	Input.action_release("p1_pasar")
 	await _esperar(5)
+	var cima := 0.0
+	for i in 150:
+		await get_tree().physics_frame
+		cima = maxf(cima, _pj.altura_sobre_pies(_pelota))
 	_pj.golpeo.disconnect(anotar)
-	_anotar("   (globo: sale a %d° hacia arriba, golpes: %d, texto: %s)" % [angulo, golpes[0], _pj.get_node("Golpes/Pase").variante])
-	return angulo > 35.0 and golpes[0] == 1
+	_anotar("   (globo: sale a %d° hacia arriba, sube a %.1f m, golpes: %d, texto: %s)" % [angulo, cima, golpes[0], _pj.get_node("Golpes/Pase").variante])
+	return angulo > 35.0 and golpes[0] == 1 and cima >= altura_cabeza + 0.5
 
 
 func _destello() -> bool:
@@ -405,7 +458,7 @@ func _piquero() -> bool:
 	return absf(corriendo - _pj.velocidad_correr) < 0.1 and absf(caminando - _pj.velocidad) < 0.1 and not p2_corre
 
 
-## Corre sin parar: a los 3,3 s todavía corre; a los 4,3 s se le acabó la estamina y camina.
+## Corre sin parar: a los 1,0 s todavía corre; a los 1,7 s se le acabó la estamina y camina.
 func _estamina() -> bool:
 	var control: Node = _pj.get_node("Control")
 	control.set_physics_process(false)
@@ -413,20 +466,16 @@ func _estamina() -> bool:
 	_pj.colocar(Vector3(6, _pj.global_position.y, 0))
 	_pj.estamina = 1.0
 	_pj.corriendo = true
-	# La cancha mide 16 m de ancho: corre de ida y vuelta (izquierda, derecha, izquierda) para no chocar el muro.
-	_pj.direccion_deseada = Vector3.LEFT
-	await _esperar(200)
-	_pj.direccion_deseada = Vector3.RIGHT
-	await _esperar(200)
-	var a_los_3: float = Vector2(_pj.velocity.x, _pj.velocity.z).length()
-	_pj.direccion_deseada = Vector3.LEFT
+	_pj.direccion_deseada = Vector3.LEFT  # 1,7 s hacia la izquierda: ~7 m, no llega al muro
 	await _esperar(120)
+	var a_los_3: float = Vector2(_pj.velocity.x, _pj.velocity.z).length()
+	await _esperar(80)
 	var a_los_4: float = Vector2(_pj.velocity.x, _pj.velocity.z).length()
 	_pj.corriendo = false
 	_pj.direccion_deseada = Vector3.ZERO
 	_pj.estamina = 1.0
 	control.set_physics_process(true)
-	_anotar("   (estamina: a los 3,3 s %.1f m/s, a los 4,3 s %.1f m/s)" % [a_los_3, a_los_4])
+	_anotar("   (estamina: a los 1,0 s %.1f m/s, a los 1,7 s %.1f m/s)" % [a_los_3, a_los_4])
 	return absf(a_los_3 - _pj.velocidad_correr) < 0.1 and absf(a_los_4 - _pj.velocidad) < 0.1
 
 
