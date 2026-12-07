@@ -51,14 +51,15 @@ func _ready() -> void:
 func _correr() -> void:
 	await _esperar(40)
 	_pelota = get_tree().get_first_node_in_group("pelota")
+	_arquero.soltar_pelota()  # el juego empieza con la pelota en las manos del arquero; las pruebas la quieren suelta
 	_piso = _pj.global_position.y - _pj.media_altura
 	_anotar("PRUEBAS AUTOMÁTICAS")
 	_revisar("Levantar en el punto dulce pasa sobre la cabeza", await _levantar(Vector3(0, 0, -0.45)) >= altura_cabeza)
 	_revisar("Levantar de costado llega al menos al pecho", await _levantar(Vector3(0.58, 0, -0.16)) >= altura_pecho)
 	_revisar("Buffer: K apretado antes de tiempo sale solo", await _buffer())
 	_revisar("Doble toque (toque, piso, toque) es falta", await _doble_toque())
-	_revisar("Gol de cabeza suma 10 y gol normal 1", _goles(0, ["remate frente", "remate pies"]) == [10, 1])
-	_revisar("Del 20 en adelante: normal 0, especial 1", _goles(20, ["remate pies", "remate frente"]) == [0, 1])
+	_revisar("Gol de cabeza suma 10; normal y volea, 5 (es el mismo gol)", _goles(0, ["remate frente", "remate pies", "remate volea"]) == [10, 5, 5])
+	_revisar("Del 20 en adelante: normal y volea 1, gol de lujo 5 (gana)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [5] and _goles(24, ["taco"]) == [1])
 	_revisar("Quemar solo del 20 al 24", await _quemar())
 	_revisar("Arquero con la pelota: pase = saque", await _saque())
 	var volea := [await _volea(0.95), await _volea(1.1), await _volea(1.25)]
@@ -78,6 +79,11 @@ func _correr() -> void:
 	_revisar("Estamina: después de ~4 s corriendo vuelve a caminar", await _estamina())
 	_revisar("Asistencia de pase: se corrige hacia un compañero, no hacia el arquero", await _asistencia())
 	_revisar("Mando: X del mando 1 = pase de P1; del mando 2 = pase de P2; gatillo RT = correr", await _mando())
+	_revisar("Cámaras: F2 y Select del mando pasan a la siguiente cámara", await _camaras())
+	_revisar("Ayudas: Retroceso apaga y prende el panel de texto y las zonas de colores", await _ayudas())
+	_revisar("Primera persona: el stick derecho del mando 1 gira la cámara 1A (y W sigue a la cámara)", await _primera_persona())
+	_revisar("Arquero: si la tira afuera no hace falta, y la pelota vuelve a sus manos", await _arquero_fuera())
+	_revisar("Mando: gatillo LT = atajar", _lt_atajar())
 	_anotar("\nRESULTADO: %s" % ("TODO BIEN ✔" if _fallas == 0 else "%d FALLARON ✘" % _fallas))
 	if DisplayServer.get_name() == "headless":
 		get_tree().quit(_fallas)
@@ -453,6 +459,111 @@ func _pase_hacia(quien: CharacterBody3D, direccion: Vector3) -> float:
 	if quien.al_arco:
 		return rad_to_deg(v.angle_to(Vector3.FORWARD))
 	return rad_to_deg(v.angle_to(direccion))
+
+
+## El arquero saca y la pelota pega en el muro fuera del arco: no hay falta. Después del reinicio, la tiene él.
+func _arquero_fuera() -> bool:
+	var faltas := []
+	var anotar := func(jugador, _motivo): faltas.append(jugador)
+	_arbitro.falta.connect(anotar)
+	if not _arquero.al_arco:
+		_arquero.poner_al_arco(true)
+	_arbitro.ultimo_toque = _arquero
+	_arbitro.ultimo_golpe = "saque manos"
+	get_tree().get_first_node_in_group("arco").fuera.emit(_pelota)
+	await _esperar_reloj(_arbitro.espera_reinicio + 0.3)
+	var en_manos: bool = _arquero.get_node("ZonaAtajada").pelota_en_manos == _pelota
+	_arbitro.falta.disconnect(anotar)
+	_arquero.soltar_pelota()
+	_anotar("   (arquero: faltas %d, la tiene en las manos: %s)" % [faltas.size(), en_manos])
+	return faltas.is_empty() and en_manos
+
+
+## El gatillo izquierdo (LT) del mando 1 aprieta Atajar de P1 (LB está malo en el mando de Pudú).
+func _lt_atajar() -> bool:
+	var lt := InputEventJoypadMotion.new()
+	lt.device = 0
+	lt.axis = JOY_AXIS_TRIGGER_LEFT
+	lt.axis_value = 1.0
+	Input.parse_input_event(lt)
+	Input.flush_buffered_events()
+	var apretado := Input.is_action_pressed("p1_atajar") and not Input.is_action_pressed("p2_atajar")
+	var suelto := lt.duplicate()
+	suelto.axis_value = 0.0
+	Input.parse_input_event(suelto)
+	Input.flush_buffered_events()
+	return apretado and not Input.is_action_pressed("p1_atajar")
+
+
+## Con la cámara 1A activa, el stick derecho del mando 1 a la derecha la gira hacia la derecha; después, W lleva a P1
+## hacia donde mira la cámara. Deja todo como estaba.
+func _primera_persona() -> bool:
+	var antes := get_viewport().get_camera_3d()
+	var camara: Camera3D = _pj.get_node("Camara1a")
+	var giro_inicial := camara.rotation.y
+	camara.current = true
+	var stick := InputEventJoypadMotion.new()
+	stick.device = 0
+	stick.axis = JOY_AXIS_RIGHT_X
+	stick.axis_value = 1.0
+	Input.parse_input_event(stick)
+	await _esperar(30)
+	var suelto := stick.duplicate()
+	suelto.axis_value = 0.0
+	Input.parse_input_event(suelto)
+	await _esperar(2)
+	var giro: float = rad_to_deg(giro_inicial - camara.rotation.y)  # positivo = giró a la derecha
+	var frente := -camara.global_basis.z
+	frente.y = 0.0
+	Input.action_press("p1_adelante")
+	await _esperar(20)
+	var hacia := Vector3(_pj.velocity.x, 0.0, _pj.velocity.z)
+	Input.action_release("p1_adelante")
+	await _esperar(10)
+	var angulo: float = rad_to_deg(hacia.angle_to(frente.normalized())) if hacia.length() > 0.1 else 180.0
+	_anotar("   (primera persona: el stick giró la cámara %.0f°; W va a %.0f° de donde mira)" % [giro, angulo])
+	camara.rotation.y = giro_inicial
+	antes.current = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	return giro > 20.0 and angulo < 5.0
+
+
+## Retroceso (la tecla de borrar) apaga todas las ayudas visuales y, apretado otra vez, las vuelve a prender.
+func _ayudas() -> bool:
+	var ayudas := get_tree().get_nodes_in_group("ayudas_visuales")
+	var tecla := InputEventKey.new()
+	tecla.keycode = KEY_BACKSPACE
+	tecla.pressed = true
+	Input.parse_input_event(tecla)
+	await _esperar(2)
+	var apagadas := ayudas.all(func(a): return not a.visible)
+	Input.parse_input_event(tecla.duplicate())
+	await _esperar(2)
+	var prendidas := ayudas.all(func(a): return a.visible)
+	_anotar("   (ayudas: %d nodos; con Retroceso se apagaron %s y volvieron %s)" % [ayudas.size(), apagadas, prendidas])
+	return ayudas.size() >= 2 and apagadas and prendidas
+
+
+## F2 cambia de cámara, y el Select (Back) de cualquier mando también; vuelve a dejar la cámara del comienzo.
+func _camaras() -> bool:
+	var inicial := get_viewport().get_camera_3d()
+	var f2 := InputEventKey.new()
+	f2.keycode = KEY_F2
+	f2.pressed = true
+	Input.parse_input_event(f2)
+	await _esperar(2)
+	var tras_f2 := get_viewport().get_camera_3d()
+	var select := InputEventJoypadButton.new()
+	select.device = 1
+	select.button_index = JOY_BUTTON_BACK
+	select.pressed = true
+	Input.parse_input_event(select)
+	await _esperar(2)
+	var tras_select := get_viewport().get_camera_3d()
+	_anotar("   (cámaras: %s → %s → %s)" % [inicial.get_parent().get_parent().name, tras_f2.get_parent().get_parent().name,
+			tras_select.get_parent().get_parent().name])
+	inicial.current = true
+	return tras_f2 != inicial and tras_select != tras_f2 and tras_select != inicial
 
 
 ## Aprieta botones de mando "de verdad" y revisa a qué acción y a qué jugador llegan.
