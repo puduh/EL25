@@ -1,6 +1,6 @@
 # puntos_25.gd — Los PUNTOS del 25: escucha los goles del árbitro y suma según el tipo de gol.
-# Cabeza 10, volea 5, taco 5, normal 1 (chilena 15, cuando exista). Del 20 al 25 solo cuentan los especiales
-# y valen 1; antes de 20 un gol no pasa de 20. Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
+# Cabeza 10, taco 5, normal 5 (pie, volea o rodilla: es el mismo gol; chilena 15, cuando exista). Del 20 al 25: normal 1 y gol de lujo 5
+# (cabeza, taco o chilena: un gol de lujo en 20 gana el juego); antes de 20 un gol no pasa de 20. Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
 # No dibuja nada: lo muestra marcador_25.gd.
 extends Node
 
@@ -15,16 +15,17 @@ signal llegaron_a_la_meta
 @export_group("Puntos por gol")
 @export var puntos_chilena: int = 15
 @export var puntos_cabeza: int = 10
-@export var puntos_volea: int = 5
 @export var puntos_taco: int = 5
-@export var puntos_normal: int = 1
+## Gol normal: con el pie, de volea o de rodilla (desde 2026-12-07 son el mismo gol).
+@export var puntos_normal: int = 5
 
 @export_group("Reglas")
 ## Puntaje final del juego.
 @export var meta: int = 25
-## Desde aquí solo cuentan los goles especiales y valen "puntos_tramo_final". Antes, un gol no pasa de aquí.
+## Desde aquí: gol normal = "puntos_tramo_final" y gol de lujo = "puntos_lujo_tramo_final" (sin pasar de la meta). Antes, un gol no pasa de aquí.
 @export var inicio_tramo_final: int = 20
 @export var puntos_tramo_final: int = 1
+@export var puntos_lujo_tramo_final: int = 5
 ## Segundos que se ve "¡25!" antes de volver a 0.
 @export var espera_reinicio: float = 4.0
 
@@ -49,8 +50,6 @@ func tipo_de_gol(golpe: String) -> String:
 			return "chilena"
 		"frente", "cabeza":
 			return "cabeza"
-		"volea", "rodilla":
-			return "volea"
 		"taco":
 			return "taco"
 	return "normal"
@@ -62,7 +61,7 @@ func _al_gol(_por: Node, golpe: String) -> void:
 	var tipo := tipo_de_gol(golpe)
 	var suma := 0
 	if puntos >= inicio_tramo_final:
-		suma = puntos_tramo_final if tipo != "normal" else 0
+		suma = mini(puntos + (puntos_lujo_tramo_final if tipo != "normal" else puntos_tramo_final), meta) - puntos
 	else:
 		suma = mini(puntos + _puntos_de(tipo), inicio_tramo_final) - puntos
 	puntos += suma
@@ -80,8 +79,6 @@ func _puntos_de(tipo: String) -> int:
 			return puntos_chilena
 		"cabeza":
 			return puntos_cabeza
-		"volea":
-			return puntos_volea
 		"taco":
 			return puntos_taco
 	return puntos_normal

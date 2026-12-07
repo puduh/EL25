@@ -4,6 +4,7 @@
 # quemar (del 20 al 24) y reinicios. No dibuja nada: AVISA con señales y los demás escuchan
 # (puntos_25.gd los goles; marcador_25.gd las faltas; panel_partida.gd todo, para depurar).
 # Falta con "reiniciar_en_falta": todos a su lugar de inicio, el culpable va al arco con la pelota en las manos.
+# Después de un gol o una salida, la pelota vuelve a las manos del arquero. El arquero nunca hace falta por tirarla afuera.
 extends Node
 
 ## Un jugador tocó la pelota ("remate pies", "pecho", "saque manos"...).
@@ -57,6 +58,7 @@ func _ready() -> void:
 		_inicio[jugador] = jugador.global_position
 		jugador.sin_alcance.connect(func(golpe): _anotar("Sin alcance para " + golpe))
 		jugador.atajada.connect(func(_p): _al_atajar(jugador))
+	get_tree().get_first_node_in_group("arquero").dar_pelota(_pelota)  # el juego empieza con la pelota en las manos del arquero
 
 
 func _physics_process(_delta: float) -> void:
@@ -136,7 +138,7 @@ func _al_salir_fuera() -> void:
 	if _quemando_por != null:
 		_quemando_por = null
 		_anotar("Quemar fallido: no pasa nada", true)
-	elif ultimo_toque != null:
+	elif ultimo_toque != null and not ultimo_toque.al_arco:  # el arquero no hace falta aunque la tire afuera
 		_falta(ultimo_toque, "tiró fuera")
 	else:
 		_anotar("FUERA (lado o arriba del arco)", true)
@@ -185,15 +187,14 @@ func _reiniciar_nivel(culpable: Node) -> void:
 	_reiniciando = false
 
 
-## Anota un evento y, si se pide, reinicia solo la pelota después de "espera_reinicio".
+## Anota un evento y, si se pide, después de "espera_reinicio" le da la pelota al arquero (los demás no se mueven).
 func _anotar(texto: String, reiniciar_pelota: bool = false) -> void:
 	evento.emit(texto)
 	print("[evento] ", texto)
 	if reiniciar_pelota and not _reiniciando:
 		_reiniciando = true
 		await get_tree().create_timer(espera_reinicio).timeout
-		for jugador in _inicio:
-			jugador.soltar_pelota()
-		_pelota.reiniciar()
+		_pelota.reiniciar()  # corta la cadena de toques
+		get_tree().get_first_node_in_group("arquero").dar_pelota(_pelota)  # la pelota vuelve a las manos del arquero, no al centro
 		_quemando_por = null
 		_reiniciando = false
