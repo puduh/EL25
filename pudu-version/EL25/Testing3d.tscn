@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" uid="uid://bn6cyuegrmpue" path="res://escenas/pruebas/jugador/jugador.tscn" id="6_pj"]
 [ext_resource type="PackedScene" uid="uid://dclddg7yspc6w" path="res://escenas/pruebas/arco/arco.tscn" id="8_arco"]
 [ext_resource type="Script" uid="uid://krrknjgjd2y2" path="res://escenas/pruebas/partida/partida_prueba.gd" id="9_partida"]
-[ext_resource type="Script" uid="uid://dk4qo1cw7jn5j" path="res://escenas/pruebas/jugador/modelo/modelo_persona.gd" id="10_modelo"]
 [ext_resource type="Script" uid="uid://dmryc6nqo4p8q" path="res://escenas/pruebas/partida/arbitro_25.gd" id="11_arbitro"]
 [ext_resource type="Script" uid="uid://bi4m5cbnh2nep" path="res://escenas/pruebas/partida/puntos_25.gd" id="12_puntos"]
 [ext_resource type="Script" uid="uid://dfrchdxs7f85c" path="res://escenas/pruebas/partida/marcador_25.gd" id="13_marcador"]
@@ -105,8 +104,8 @@ color_polera = Color(1, 0.5, 0.05, 1)
 [node name="Control" parent="pj2"]
 prefijo = "p2_"
 
-[node name="Feedback" parent="pj2"]
-posicion = Vector2(12, 262)
+[node name="IA" parent="pj2"]
+activa = true
 
 [node name="pj3" parent="." unique_id=1592218960 instance=ExtResource("6_pj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.490623, 1.1, -11.32574)
@@ -121,16 +120,15 @@ con_polera = false
 [node name="Control" parent="pj3"]
 prefijo = "p3_"
 
-[node name="Feedback" parent="pj3"]
-posicion = Vector2(12, 319)
+[node name="IA" parent="pj3"]
+activa = true
 
 [node name="pelota" parent="." unique_id=352901644 instance=ExtResource("5_p2nue")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25880384, 7.9711246, -3.881382)
-rapidez_maxima_toque_cuerpo = 1.0
+rapidez_maxima_toque_cuerpo = 1.2
 
 [node name="Arco" parent="." unique_id=1406221841 instance=ExtResource("8_arco")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, 0.25, -14.7775)
-ancho = 12.005
 
 [node name="paredlateral" type="StaticBody3D" parent="." unique_id=1406221837]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.5, 4.75, 0)
@@ -168,15 +166,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 2.56, 20)
 fov = 61.0
 size = 13.38
 
-[node name="Arbitro" type="Node" parent="." node_paths=PackedStringArray("puntos")]
+[node name="Arbitro" type="Node" parent="." unique_id=1919755638 node_paths=PackedStringArray("puntos")]
 script = ExtResource("11_arbitro")
 puntos = NodePath("../Puntos")
 
-[node name="Puntos" type="Node" parent="." node_paths=PackedStringArray("arbitro")]
+[node name="Puntos" type="Node" parent="." unique_id=1294495481 node_paths=PackedStringArray("arbitro")]
 script = ExtResource("12_puntos")
 arbitro = NodePath("../Arbitro")
 
-[node name="Marcador" type="CanvasLayer" parent="." node_paths=PackedStringArray("puntos", "arbitro")]
+[node name="Marcador" type="CanvasLayer" parent="." unique_id=2114143421 node_paths=PackedStringArray("puntos", "arbitro")]
 script = ExtResource("13_marcador")
 puntos = NodePath("../Puntos")
 arbitro = NodePath("../Arbitro")
@@ -185,13 +183,20 @@ arbitro = NodePath("../Arbitro")
 script = ExtResource("14_panel")
 arbitro = NodePath("../Arbitro")
 
-[node name="Texto" type="Label" parent="PanelDebug" unique_id=1406221843]
+[node name="Texto" type="RichTextLabel" parent="PanelDebug" unique_id=1406221843]
 offset_left = 12.0
 offset_top = 10.0
-offset_right = 700.0
-offset_bottom = 120.0
-theme_override_colors/font_color = Color(1, 1, 1, 1)
+offset_right = 1400.0
+offset_bottom = 400.0
+theme_override_colors/default_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/normal_font_size = 18
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+autowrap_mode = 0
 text = "Panel de prueba"
+
+[editable path="pj2"]
+[editable path="pj3"]
