@@ -1,10 +1,12 @@
 # control_ia.gd — IA: un "Control" que aprieta los MISMOS botones que un humano (moverse, golpear, atajar).
-# LARGO (~360 líneas): se acepta en la prueba porque jugador y arquero comparten la lectura de la pelota. En la
+# LARGO (~490 líneas): se acepta en la prueba porque jugador y arquero comparten la lectura de la pelota. En la
 # versión base: separar ia_jugador.gd e ia_arquero.gd sobre una base común.
 # Va en jugador.tscn como nodo "IA". Con "activa" encendida apaga el Control de teclado de ese jugador.
 # JUGADOR: si es el más cercano a donde caerá la pelota, va, se ubica para dejarla en el punto dulce y golpea:
 #   domina unas veces (según el perfil), y después pasa al compañero más cercano o remata si está cerca del arco.
 #   Si no le toca, espera en su lugar. Nunca la toca si fue el último y la pelota picó (doble toque).
+#   MUROS: si su lugar ideal queda detrás de una pared (pelota pegada al muro), la pasa en diagonal contra la pared
+#   (rebota hacia la cancha); si igual se traba empujando, le pega hacia donde mira (segundos_trabado).
 # ARQUERO (al_arco): se pone entre la pelota y el arco, sale según el perfil, estira las manos (atajar) cuando
 #   un tiro viene (y se tira si no alcanza), y con la pelota en las manos hace el saque (o quema, si se puede) hacia un jugador.
 # No sabe de puntos ni de reglas: eso es del árbitro. Los errores vienen del perfil (perfil_ia.gd).
@@ -43,6 +45,14 @@ const PERFILES := [
 ## Si le faltan más de estos metros para llegar a donde va, corre (como un humano manteniendo Correr).
 @export var distancia_correr: float = 3.0
 
+@export_group("Muros")
+## Distancia (m) que deja entre su centro y un muro cuando su lugar ideal queda detrás de él (el cuerpo mide 0,22 de radio).
+@export var margen_muro: float = 0.35
+## Con la pelota pegada a un muro, cuántos grados contra la pared le pega (rebota hacia la cancha). Menos de ~30 no cabe.
+@export_range(30.0, 80.0) var angulo_banda: float = 40.0
+## Si lleva estos segundos empujando sin avanzar (trabado contra algo), le pega igual hacia donde mira.
+@export var segundos_trabado: float = 1.0
+
 @export_group("Arquero")
 ## Dónde se para el arquero: esta distancia (m) delante de la línea del arco.
 @export var distancia_linea: float = 1.0
@@ -72,6 +82,7 @@ var _objetivo: Vector3 = Vector3.ZERO
 var _reaccion_hasta_ms: int = 0
 var _lugar_espera: Vector3 = Vector3.ZERO
 var _con_pelota_desde_ms: int = -1
+var _trabado_desde_ms: int = -1  # desde cuándo empuja sin avanzar (−1 = no está trabado)
 
 
 func _ready() -> void:
@@ -174,6 +185,25 @@ func _jugar_campo() -> void:
 	separacion.y = 0.0
 	if separacion.length() < distancia_minima:
 		_objetivo = punto + (separacion.normalized() if separacion.length() > 0.01 else -hacia) * distancia_minima
+	# Pelota pegada a un muro: su lugar ideal queda detrás de la pared. Como una persona, la pasa en diagonal
+	# contra el muro (rebota hacia la cancha) desde un lugar donde cabe; en una esquina, contra la esquina.
+	var muro := _muro_entre(punto, _objetivo)
+	if not recibiendo and not muro.is_empty():
+		var hacia_cancha: Vector3 = muro.normal
+		var a_lo_largo := hacia - hacia_cancha * hacia.dot(hacia_cancha)
+		if a_lo_largo.length() < 0.1:
+			a_lo_largo = hacia_cancha.cross(Vector3.UP)
+		hacia = (a_lo_largo.normalized() * cos(deg_to_rad(angulo_banda)) - hacia_cancha * sin(deg_to_rad(angulo_banda))).normalized()
+		if _plan == "Dominar":
+			_plan = "Pase"  # dominar contra la pared no la saca de ahí
+		distancia_ideal = jugador.get_node("Golpes/" + _plan).distancia_ideal
+		_objetivo = punto - hacia * distancia_ideal
+		var esquina := _muro_entre(punto, _objetivo)
+		if not esquina.is_empty():
+			_objetivo = esquina.lugar
+			var hacia_bola := Vector3(punto.x - _objetivo.x, 0.0, punto.z - _objetivo.z)
+			if hacia_bola.length() > 0.05:
+				hacia = hacia_bola.normalized()
 	_caminar(_rodeando(_objetivo))
 	_intentar(hacia, distancia_ideal, recibiendo)
 
@@ -271,6 +301,9 @@ func _intentar(hacia: Vector3, distancia_ideal: float, recibiendo: bool = false)
 	# Gira de a poco: si todavía no mira hacia donde quiere mandarla, espera (salvo rodando o recibiendo).
 	if not (rodando or recibiendo) and jugador.mirando.dot(hacia) < 0.9:
 		listo = false
+	# Seguro: trabado contra algo (muro, otro jugador) hace rato = le pega igual, hacia donde mira.
+	if _trabado_desde_ms >= 0 and Time.get_ticks_msec() - _trabado_desde_ms > int(segundos_trabado * 1000.0):
+		listo = true
 	if listo:
 		jugador.intentar_golpe(_plan, _carga())
 
@@ -377,6 +410,29 @@ func _caminar(destino: Vector3) -> void:
 	else:
 		jugador.direccion_deseada = falta.normalized() * clampf(falta.length() / 0.35, 0.25, 1.0) * perfil.rapidez
 	jugador.corriendo = falta.length() > distancia_correr
+	# Trabado = quiere avanzar (le faltan más de 0,3 m) pero casi no se mueve.
+	var empuja := falta.length() > 0.3 and Vector2(jugador.velocity.x, jugador.velocity.z).length() < 0.2 and jugador.is_on_floor()
+	if not empuja:
+		_trabado_desde_ms = -1
+	elif _trabado_desde_ms < 0:
+		_trabado_desde_ms = Time.get_ticks_msec()
+
+
+## ¿Hay un muro (capa 1, mundo) entre "desde" y "hasta" (más el margen)? Vacío = no. Si hay:
+## "lugar" = el último punto antes del muro y "normal" = hacia dónde mira la pared (hacia la cancha, horizontal).
+func _muro_entre(desde: Vector3, hasta: Vector3) -> Dictionary:
+	var tramo := Vector3(hasta.x - desde.x, 0.0, hasta.z - desde.z)
+	if tramo.length() < 0.01:
+		return {}
+	var dir := tramo.normalized()
+	var altura := Vector3(0.0, jugador.global_position.y - desde.y, 0.0)  # a la altura del centro del jugador
+	var rayo := PhysicsRayQueryParameters3D.create(desde + altura, hasta + altura + dir * margen_muro, 1)
+	var choque := jugador.get_world_3d().direct_space_state.intersect_ray(rayo)
+	if choque.is_empty():
+		return {}
+	var lugar: Vector3 = choque.position - dir * margen_muro
+	var normal := Vector3(choque.normal.x, 0.0, choque.normal.z)
+	return {"lugar": Vector3(lugar.x, hasta.y, lugar.z), "normal": normal.normalized() if normal.length() > 0.1 else -dir}
 
 
 func _pies() -> float:
