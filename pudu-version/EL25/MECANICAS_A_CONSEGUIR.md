@@ -45,7 +45,7 @@
 
 ## 3. Cuerpo y zonas de toque ✅
 
-- **Altura 1,70 m**, modelo 3D de persona (Quaternius) con gestos al golpear.
+- **Altura 1,70 m**, modelo 3D de persona (Quaternius) con gestos al golpear; la **dominada con el pie** y la **chilena** usan **animaciones de Mixamo** (§6).
 - **Siete zonas calculadas** (no son `Area3D`; `zonas_toque.gd` las calcula y dibuja, giran con el cuerpo). Alcance 0,9 m y 80° a cada lado (generoso, por FLUIDEZ):
 
 | Zona | Para qué sirve |
@@ -126,6 +126,10 @@
 ## 6. Feedback y debug ✅
 - **Sonido en cada dominada** ✅. **Destello** en la pelota cuando un golpe sale con calidad ≥ 90 % ✅ (nodo `Destello`, `destello_toque.gd`).
 - **Vibración ✅** del mando (`Control` → grupo **Vibración del mando**): golpe suave, toque casi perfecto fuerte (cuando destella), **roce sin querer** (avisa que ese toque cuenta para el doble toque) y atajada. Solo vibra el mando de un jugador humano.
+- **Cargas ✅** (§5.2): 4 luces celestes sobre la cabeza, una por dominada seguida; con las 4 (chilena lista y remate más fuerte) se ponen **doradas y laten**, sale un **aro dorado en los pies** y suena un **"ding"** (`IndicadorCargas`). Sin cargas no se ve nada.
+- **Fulgor ✅** (§5.7): solo con las 4 cargas, la pelota brilla y deja estela: **naranja** en el remate, **magenta** en la chilena (`Fulgor` en la pelota).
+- **Lesión ✅** (§5.7): **cruz roja que late** sobre la cabeza con los segundos que quedan (10 s) y **cojera** al caminar (`IndicadorLesion`).
+- **Animaciones de Mixamo ✅** (2026-12-07): la **dominada con el pie** (pierna del lado de la pelota; la izquierda es la derecha en espejo) y la **chilena** (tijera desde la patada hasta pararse; también si falla) usan animaciones de Mixamo pasadas al esqueleto Quaternius. `Cuerpo/Modelo` → grupo **Animaciones de Mixamo** (**Usar Mixamo** apagado = los gestos de antes). Los demás golpes siguen con gestos. Cómo agregar más: `modelo/mixamo/convertir_mixamo.gd`. **Los .fbx de Mixamo no se suben al repo** (decisión de Pudú 2026-12-07, por la licencia): solo la animación convertida (`animaciones_mixamo.res`).
 - **Panel de debug** (`PanelDebug`, con las ayudas, tecla Retroceso): **un solo texto** arriba a la izquierda con altura y rapidez de la pelota, cadena de toques, último evento, **y por cada jugador** sus dominadas (récord) y su último golpe (zona, calidad, carga o control; verde = bien, rojo = mal). Cada `Feedback` arma sus líneas y el panel las junta (grupo `"feedback_jugador"`).
 
 ---
@@ -250,7 +254,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 | 7 | Pase (fuerza, orientación) + taco + globo. | ✅ | Prueba automática: el globo sube sobre la cabeza y es un solo golpe. |
 | 8 | Remate (carga y error, volea, taco). | ✅ | Goles con error según calidad y carga. |
 | 9 | Salto + cabezazo (pase y remate de cabeza). Chilena (segundo salto). | ✅ | Pruebas automáticas: cabecea saltando; chilena de espaldas al arco = gol; chilena sin pelota = cae y se lesiona. |
-| 10 | Feedback: sonido, destello, vibración. | ✅ | Se siente el toque perfecto. |
+| 10 | Feedback: sonido, destello, vibración; cargas (luces, aro y "ding"), fulgor, lesión (cruz y cojera); animaciones de Mixamo (dominada con el pie, chilena). | ✅ | Se siente el toque perfecto. Pruebas automáticas: aro dorado con 4 cargas, fulgor solo con cargas, cruz roja al lesionarse. |
 | 11 | Arquero: moverse, atajar / rechazar, saque y quemar; control humano. | ✅ | Prueba automática: saque y quemar. |
 | 12 | IA del arquero con perfiles. | ✅ (primera versión) | Prueba automática: ataja un tiro recto y saca. |
 | 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | 🟡 falta: minijuego de inicio (al final, con menús y opciones) | Pruebas automáticas: puntos, doble toque, quemar. |
@@ -266,7 +270,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 
 1. **Reglas del 25 con el equipo**: Kurt propone "nadie toca dos veces seguidas"; aquí dominar varias veces sí vale y la falta es tocar → piso → tocar. Hay que unificar.
 2. **Licencia de `dominada.wav`** (copiado del proyecto "juego musical"): ¿es tuyo o libre? Si no, se cambia.
-3. **Patadas animadas**: vamos con **Mixamo** (Pudú ya tiene cuenta, 2026-12-07). Falta elegir y bajar las animaciones (patadas, cabezazo, chilena, cojear) y pasarlas al esqueleto de Quaternius.
+3. **Más animaciones de Mixamo**: ya entraron la dominada con el pie y la chilena (2026-12-07; los .fbx no se suben). ¿Cuáles siguen? (pase, remate, cabezazo, pecho, dominadas de rodilla y cabeza, arquero, cojear).
 4. **"Golpear la pelota bajando"**: hoy no es regla (se explicó cómo funciona); ¿lo modulamos?
 5. **Reglas del `CLAUDE.md` de la raíz**: después de trabajar en paralelo y comparar los juegos (en `main`, lo edita Pudú).
 6. **Fase 17 en red**: se prueba al final, con el juego listo.
@@ -276,7 +280,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 ---
 
 ## 15. Arte (para otro momento)
-- Hoy: modelos **Quaternius** (CC0) con colores por jugador y gestos simples.
+- Hoy: modelos **Quaternius** (CC0) con colores por jugador y gestos simples. La dominada con el pie y la chilena ya usan **animaciones de Mixamo** pasadas al esqueleto Quaternius (`modelo/mixamo/`).
 - Investigación de estilo pendiente. Referencia de tono: juego colorido de pegarle a la pelota, estilo pelea (tipo *Lethal League*, en los referentes del GDD).
 
 ---
