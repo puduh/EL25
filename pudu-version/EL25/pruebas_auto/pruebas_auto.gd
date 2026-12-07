@@ -1,5 +1,5 @@
 # pruebas_auto.gd — PRUEBAS AUTOMÁTICAS: arma la escena de juego (Testing3d), juega sola unos segundos y
-# LARGO (~290 líneas): se acepta porque son pruebas (no son parte del juego) y cada una es corta e independiente. Si crece mucho: separar en un archivo por tema dentro de pruebas_auto/.
+# LARGO (~500 líneas): se acepta porque son pruebas (no son parte del juego) y cada una es corta e independiente. Si crece mucho: separar en un archivo por tema dentro de pruebas_auto/.
 # revisa que lo importante siga funcionando (levantar, buffer, doble toque, puntos, quemar, saque).
 # Cómo usarla: abrir pruebas_auto/pruebas_auto.tscn y apretar F6. El resultado sale en pantalla y en Salida.
 # Sin pantalla (Claude, antes de cada commit): Godot --headless res://pruebas_auto/pruebas_auto.tscn
@@ -36,6 +36,8 @@ func _ready() -> void:
 	capa.add_child(_texto)
 	add_child(capa)
 	_nivel = ESCENA.instantiate()
+	for nombre in ["pj", "pj2", "pj3"]:  # las pruebas de siempre son sin IA; las de IA la prenden ellas
+		_nivel.get_node(nombre + "/IA").activa = false
 	add_child(_nivel)
 	_pj = _nivel.get_node("pj")
 	_arquero = _nivel.get_node("pj3")
@@ -66,6 +68,15 @@ func _correr() -> void:
 	_revisar("Segundo salto en el aire no vuelve a saltar (espacio de la chilena)", await _segundo_salto())
 	_revisar("Globo: mantener pase + apretar dominar = pase alto, y uno solo", await _globo())
 	_revisar("Toque perfecto destella y toque malo no", await _destello())
+	_revisar("IA: levanta la pelota y le da un pase al compañero", await _ia_levanta_y_pasa())
+	_revisar("IA arquero: ataja un tiro recto y hace el saque", await _ia_arquero())
+	_revisar("Giro suave: media vuelta no es de golpe, pero termina en ~0,25 s", await _giro_suave())
+	_revisar("Fijar mirada (Atajar fuera del arco): camina hacia atrás sin girar", await _fijar_mirada())
+	_revisar("Arquero: salto + lado = se tira y la toma en el aire", await _estirada())
+	_revisar("Correr: Shift izquierdo = P1 corre (velocidad_correr) y P2 no", await _piquero())
+	_revisar("Estamina: después de ~4 s corriendo vuelve a caminar", await _estamina())
+	_revisar("Asistencia de pase: se corrige hacia un compañero, no hacia el arquero", await _asistencia())
+	_revisar("Mando: X del mando 1 = pase de P1; del mando 2 = pase de P2; gatillo RT = correr", await _mando())
 	_anotar("\nRESULTADO: %s" % ("TODO BIEN ✔" if _fallas == 0 else "%d FALLARON ✘" % _fallas))
 	if DisplayServer.get_name() == "headless":
 		get_tree().quit(_fallas)
@@ -93,7 +104,7 @@ func _buffer() -> bool:
 	while _distancia() > 1.3:
 		await get_tree().physics_frame
 	var salio := [false]
-	var anotar := func(_golpe): salio[0] = true
+	var anotar := func(_golpe, _calidad): salio[0] = true
 	_pj.golpeo.connect(anotar)
 	Input.action_press("p1_dominar")
 	await _esperar(3)
@@ -212,7 +223,7 @@ func _globo() -> bool:
 	_preparar(Vector3(0, 0, -0.5))
 	await _esperar(5)
 	var golpes := [0]
-	var anotar := func(_golpe): golpes[0] += 1
+	var anotar := func(_golpe, _calidad): golpes[0] += 1
 	_pj.golpeo.connect(anotar)
 	Input.action_press("p1_pasar")
 	await _esperar_reloj(0.3)
@@ -246,6 +257,223 @@ func _destello() -> bool:
 	return bueno and malo
 
 
+## P2 con IA "bueno", lejos del arco, con la pelota quieta cerca; P1 (sin IA) quieto como compañero.
+func _ia_levanta_y_pasa() -> bool:
+	seed(3)
+	var ia := _nivel.get_node("pj2/IA")
+	var p2: CharacterBody3D = _nivel.get_node("pj2")
+	ia.perfil = load("res://escenas/pruebas/ia/perfiles/bueno.tres")
+	await _esperar_reloj(0.5)
+	_pelota.reiniciar()
+	await _esperar(2)
+	_pj.colocar(Vector3(-2, _pj.global_position.y, 0))
+	p2.colocar(Vector3(3, p2.global_position.y, 4))
+	_pelota.colocar(p2.global_position + Vector3(0, _pelota.radio() - p2.media_altura, -1.5))
+	await _esperar(3)
+	var golpes := []
+	var anotar := func(g, _calidad): golpes.append(g)
+	p2.golpeo.connect(anotar)
+	ia.activar(true)
+	var hasta := Time.get_ticks_msec() + 8000
+	while Time.get_ticks_msec() < hasta and not "pase" in golpes:
+		await get_tree().physics_frame
+	ia.activar(false)
+	p2.golpeo.disconnect(anotar)
+	_anotar("   (IA P2: %s)" % ", ".join(golpes))
+	return "dominar" in golpes and "pase" in golpes
+
+
+## P3 al arco con IA "bueno": un tiro recto a la altura del pecho; la toma y después saca.
+func _ia_arquero() -> bool:
+	var ia := _nivel.get_node("pj3/IA")
+	ia.perfil = load("res://escenas/pruebas/ia/perfiles/bueno.tres")
+	if not _arquero.al_arco:
+		_arquero.poner_al_arco(true)
+	_pj.colocar(Vector3(3, _pj.global_position.y, -4))  # alguien a quien sacarle
+	ia.activar(true)
+	await _esperar_reloj(1.0)  # que se ubique
+	_arbitro.ultimo_toque = null  # un tiro "de nadie": no hay falta de directo al arquero
+	var pies: float = _arquero.global_position.y - _arquero.media_altura
+	_pelota.colocar(Vector3(_arquero.global_position.x, pies + 1.1, _arquero.global_position.z + 6.0), Vector3(0, 3.3, -9))
+	var tomo := false
+	for i in 240:
+		await get_tree().physics_frame
+		if _arquero.tiene_pelota_en_manos():
+			tomo = true
+			break
+	var saco := false
+	var hasta := Time.get_ticks_msec() + 3000
+	while tomo and Time.get_ticks_msec() < hasta:
+		await get_tree().physics_frame
+		if not _arquero.tiene_pelota_en_manos():
+			saco = true
+			break
+	ia.activar(false)
+	_anotar("   (IA arquero: la tomó %s, sacó %s)" % [tomo, saco])
+	return tomo and saco
+
+
+## Media vuelta: a los 3 ciclos todavía va girando; a los 0,3 s ya mira hacia atrás.
+func _giro_suave() -> bool:
+	var control: Node = _pj.get_node("Control")
+	control.set_physics_process(false)  # sin teclado: la prueba escribe la dirección
+	_preparar(Vector3(3, 0, 3))
+	_pj.direccion_deseada = Vector3.BACK * 0.1
+	await _esperar(3)
+	var a_medias: bool = _pj.mirando.dot(Vector3.BACK) < 0.9
+	await _esperar(36)
+	var termino: bool = _pj.mirando.dot(Vector3.BACK) > 0.99
+	_pj.direccion_deseada = Vector3.ZERO
+	control.set_physics_process(true)
+	_anotar("   (giro: a medias %s, terminó %s)" % [a_medias, termino])
+	return a_medias and termino
+
+
+## Con fijar_mirada, caminar hacia atrás no lo gira (así se da la espalda a la pelota para el taco).
+func _fijar_mirada() -> bool:
+	var control: Node = _pj.get_node("Control")
+	control.set_physics_process(false)
+	_preparar(Vector3(3, 0, 3))
+	_pj.fijar_mirada = true
+	_pj.direccion_deseada = Vector3.BACK
+	await _esperar(40)
+	var bien: bool = _pj.mirando.dot(Vector3.FORWARD) > 0.99 and _pj.global_position.z > 5.5
+	_pj.fijar_mirada = false
+	_pj.direccion_deseada = Vector3.ZERO
+	control.set_physics_process(true)
+	return bien
+
+
+## El arquero se tira a su derecha y toma una pelota que está 1,4 m a ese lado (palo de un arco de 3 m).
+func _estirada() -> bool:
+	var control: Node = _arquero.get_node("Control")
+	control.set_physics_process(false)
+	_pelota.reiniciar()
+	_arquero.soltar_pelota()
+	_arquero.colocar(Vector3(-4.5, _arquero.global_position.y, -11))
+	_arquero.mirar_hacia(Vector3.BACK, true)
+	await _esperar(3)
+	var derecha: Vector3 = _arquero.mirando.cross(Vector3.UP)
+	var desde: Vector3 = _arquero.global_position
+	_pelota.colocar(desde + derecha * 1.4 + Vector3.UP * 0.3, Vector3.UP * 1.5)
+	await _esperar(3)
+	_arquero.direccion_deseada = derecha
+	_arquero.saltar()
+	var tomo := false
+	for i in 90:
+		await get_tree().physics_frame
+		tomo = tomo or _arquero.tiene_pelota_en_manos()
+	var avance: float = (_arquero.global_position - desde).dot(derecha)
+	_arquero.direccion_deseada = Vector3.ZERO
+	_arquero.soltar_pelota()
+	await _esperar_reloj(0.5)  # que se levante
+	control.set_physics_process(true)
+	_anotar("   (estirada: avanzó %.1f m, la tomó %s)" % [avance, tomo])
+	return tomo and avance > 1.4 and avance < 2.3
+
+
+## Aprieta Shift izquierdo de verdad (como el teclado): P1 corre a velocidad_correr; sin Shift, camina.
+func _piquero() -> bool:
+	_preparar(Vector3(3, 0, 3))
+	_pelota.colocar(Vector3(12, 0.5, 12))  # lejos, para que no estorbe
+	var shift := InputEventKey.new()
+	shift.physical_keycode = KEY_SHIFT
+	shift.location = KEY_LOCATION_LEFT
+	shift.pressed = true
+	Input.parse_input_event(shift)
+	Input.flush_buffered_events()
+	Input.action_press("p1_izquierda")
+	await _esperar(30)
+	var p2_corre: bool = Input.is_action_pressed("p2_correr")
+	var corriendo := Vector2(_pj.velocity.x, _pj.velocity.z).length()
+	var suelto := shift.duplicate()
+	suelto.pressed = false
+	Input.parse_input_event(suelto)
+	Input.flush_buffered_events()
+	await _esperar(30)
+	var caminando := Vector2(_pj.velocity.x, _pj.velocity.z).length()
+	Input.action_release("p1_izquierda")
+	await _esperar(10)
+	_anotar("   (correr: %.1f m/s, caminar: %.1f m/s, P2 corre: %s)" % [corriendo, caminando, p2_corre])
+	return absf(corriendo - _pj.velocidad_correr) < 0.1 and absf(caminando - _pj.velocidad) < 0.1 and not p2_corre
+
+
+## Corre sin parar: a los 3,3 s todavía corre; a los 4,3 s se le acabó la estamina y camina.
+func _estamina() -> bool:
+	var control: Node = _pj.get_node("Control")
+	control.set_physics_process(false)
+	_pelota.colocar(Vector3(12, 0.5, 12))
+	_pj.colocar(Vector3(12, _pj.global_position.y, 0))
+	_pj.estamina = 1.0
+	_pj.direccion_deseada = Vector3.LEFT
+	_pj.corriendo = true
+	await _esperar(400)
+	var a_los_3: float = Vector2(_pj.velocity.x, _pj.velocity.z).length()
+	await _esperar(120)
+	var a_los_4: float = Vector2(_pj.velocity.x, _pj.velocity.z).length()
+	_pj.corriendo = false
+	_pj.direccion_deseada = Vector3.ZERO
+	_pj.estamina = 1.0
+	control.set_physics_process(true)
+	_anotar("   (estamina: a los 3,3 s %.1f m/s, a los 4,3 s %.1f m/s)" % [a_los_3, a_los_4])
+	return absf(a_los_3 - _pj.velocidad_correr) < 0.1 and absf(a_los_4 - _pj.velocidad) < 0.1
+
+
+## Pase apuntando 15° al lado de un compañero: se corrige hacia él. Con el ARQUERO ahí, no se corrige.
+func _asistencia() -> bool:
+	var otro: CharacterBody3D = _nivel.get_node("pj2")
+	var adelante_15: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(15.0))
+	var al_companero := await _pase_hacia(otro, adelante_15)
+	_arquero.colocar(Vector3(-4.5, _arquero.global_position.y, -11))
+	otro.colocar(Vector3(10, otro.global_position.y, 10))
+	var con_arquero := await _pase_hacia(_arquero, adelante_15)
+	_anotar("   (asistencia: hacia el compañero quedó a %.0f°; hacia el arquero se corrigió %.0f°)" % [al_companero, con_arquero])
+	return al_companero < 6.0 and con_arquero < 2.0
+
+
+## Pone a "quien" 6 m en "direccion" desde P1, da un pase sin carga en el punto dulce mirando a −Z y
+## devuelve: si quien es de cancha, los grados entre la pelota y él; si es el arquero, cuánto se desvió de −Z.
+func _pase_hacia(quien: CharacterBody3D, direccion: Vector3) -> float:
+	_preparar(Vector3(0, 0, -0.5))
+	var lugar: Vector3 = _pj.global_position + direccion * 6.0
+	quien.colocar(Vector3(lugar.x, quien.global_position.y, lugar.z))
+	await _esperar_reloj(0.45)
+	await _esperar(3)
+	var desde: Vector3 = _pelota.global_position
+	_pj.intentar_golpe("Pase", 0.0)
+	await _esperar(30)
+	var v := _pelota.global_position - desde
+	v.y = 0.0
+	v = v.normalized()
+	if quien.al_arco:
+		return rad_to_deg(v.angle_to(Vector3.FORWARD))
+	return rad_to_deg(v.angle_to(direccion))
+
+
+## Aprieta botones de mando "de verdad" y revisa a qué acción y a qué jugador llegan.
+func _mando() -> bool:
+	var x0 := InputEventJoypadButton.new()
+	x0.device = 0
+	x0.button_index = JOY_BUTTON_X
+	x0.pressed = true
+	Input.parse_input_event(x0)
+	var rt1 := InputEventJoypadMotion.new()
+	rt1.device = 1
+	rt1.axis = JOY_AXIS_TRIGGER_RIGHT
+	rt1.axis_value = 1.0
+	Input.parse_input_event(rt1)
+	Input.flush_buffered_events()
+	var bien: bool = Input.is_action_pressed("p1_pasar") and not Input.is_action_pressed("p2_pasar") \
+			and Input.is_action_pressed("p2_correr") and not Input.is_action_pressed("p1_correr")
+	x0.pressed = false
+	Input.parse_input_event(x0)
+	rt1.axis_value = 0.0
+	Input.parse_input_event(rt1)
+	Input.flush_buffered_events()
+	await _esperar(2)
+	return bien
+
+
 # ---------------------------------------------------------------- Ayudantes
 
 
@@ -253,7 +481,7 @@ func _destello() -> bool:
 func _preparar(lugar: Vector3, velocidad := Vector3.ZERO) -> void:
 	_pelota.reiniciar()
 	_pj.colocar(Vector3(5, _pj.global_position.y, 5))
-	_pj.mirar_hacia(Vector3.FORWARD)
+	_pj.mirar_hacia(Vector3.FORWARD, true)
 	var pies: float = _pj.global_position.y - _pj.media_altura
 	_pelota.colocar(_pj.global_position + Vector3(lugar.x, 0, lugar.z) + Vector3(0, pies - _pj.global_position.y + _pelota.radio(), 0), velocidad)
 
