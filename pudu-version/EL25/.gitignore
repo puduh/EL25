@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Animaciones de Mixamo originales: no se suben (licencia). Solo va la conversión (animaciones_mixamo.res).
+escenas/pruebas/jugador/modelo/mixamo/*.fbx
+escenas/pruebas/jugador/modelo/mixamo/*.fbx.import

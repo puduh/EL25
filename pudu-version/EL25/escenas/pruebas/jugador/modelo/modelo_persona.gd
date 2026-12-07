@@ -1,17 +1,21 @@
 # modelo_persona.gd — Modelo 3D de persona (Quaternius, CC0): solo se ve, no choca con nada.
-# LARGO (~215 líneas): se acepta porque es solo visual (apariencia + animaciones). En la versión base: separar la apariencia (pelo, polera) de la elección de animaciones y gestos.
+# LARGO (~250 líneas): se acepta porque es solo visual (apariencia + animaciones). En la versión base: separar la apariencia (pelo, polera) de la elección de animaciones y gestos.
 # Carga el cuerpo (hombre o mujer), le pone pelo o barba, pinta polera y zapatillas (polera.gdshader)
 # y elige la animación (quieto, trotar, en el aire) según la velocidad de "cuerpo".
 # GESTOS: escucha los golpes de "cuerpo" (señal golpeo) y los toques de la pelota (señal golpeada):
 #   patadas, rodilla, taco, cabezazo y pecho → gestos_modelo.gd (gira huesos, va dentro del Skeleton3D);
 #   saque y quemar → animación OverhandThrow (librería 2); pelota en el cuerpo del arquero → Punch_Jab (rechazo);
 #   pelota en las manos o atajando → brazos adelante.
+# MIXAMO (mixamo/animaciones_mixamo.res, armada con mixamo/convertir_mixamo.gd): la dominada con el pie y la chilena
+#   usan animaciones de Mixamo (con la pierna del lado de la pelota) en vez de los gestos. "usar_mixamo" las apaga.
+#   Una chilena fallida (sin alcance) también se tira con la animación.
 # El nodo se pone a la altura de los PIES del personaje, mirando hacia −Z (su "adelante").
 extends Node3D
 
 const RUTA := "res://escenas/pruebas/jugador/modelo/"
 const ANIMACIONES := preload(RUTA + "animaciones_UAL1.glb")
 const ANIMACIONES_2 := preload(RUTA + "animaciones_UAL2.glb")
+const MIXAMO := preload(RUTA + "mixamo/animaciones_mixamo.res")
 const GESTOS := preload(RUTA + "gestos_modelo.gd")
 const POLERA := preload(RUTA + "polera.gdshader")
 const PELOS := {"pelado": "", "corto": "Hair_Buzzed", "moño": "Hair_Buns"}
@@ -52,6 +56,16 @@ const HUESOS_ZAPATILLAS := ["foot_l", "foot_r", "ball_l", "ball_r"]
 ## Qué tan rápido suben y bajan los brazos al tomar la pelota (más alto = más rápido).
 @export var rapidez_brazos: float = 6.0
 
+@export_group("Animaciones de Mixamo")
+## Encendido = dominada con el pie y chilena con las animaciones de Mixamo. Apagado = los gestos de antes.
+@export var usar_mixamo: bool = true
+## Dominada: segundo de la animación desde el que empieza (el golpe ya pasó) y su velocidad (1 = normal).
+@export var inicio_dominada: float = 0.12
+@export var velocidad_dominada: float = 1.3
+## Chilena: segundo desde el que empieza (la patada está cerca del 1,0) y su velocidad. Termina parándose.
+@export var inicio_chilena: float = 0.85
+@export var velocidad_chilena: float = 1.4
+
 var _animador: AnimationPlayer
 var _gestos: SkeletonModifier3D
 # Hasta cuándo (ms) se está haciendo una animación entera (lanzar, rechazo): mientras, no se cambia.
@@ -76,10 +90,12 @@ func _ready() -> void:
 	for nombre in ["Idle", "Jog_Fwd", "Jump"]:
 		_animador.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 	_animador.add_animation_library("ual2", ANIMACIONES_2.instantiate().find_child("AnimationPlayer", true, false).get_animation_library(""))
+	_animador.add_animation_library("mixamo", MIXAMO)
 	_animador.play("Idle")
 	_crear_gestos(modelo, esqueleto)
 	if cuerpo != null:
 		cuerpo.golpeo.connect(_al_golpear)
+		cuerpo.sin_alcance.connect(_al_fallar)
 		_conectar_pelota.call_deferred()
 
 
@@ -128,6 +144,12 @@ func _al_golpear(golpe: String, _calidad: float) -> void:
 	var nodo := cuerpo.get_node_or_null("Golpes/" + golpe.capitalize())
 	var zona: String = nodo.ultima_zona if nodo != null else ""
 	var carga: float = nodo.carga if nodo != null else 0.0
+	if usar_mixamo and golpe == "chilena":
+		_accion("mixamo/chilena", inicio_chilena, velocidad_chilena)
+		return
+	if usar_mixamo and golpe == "dominar" and zona == "pies":
+		_accion("mixamo/dominada_der" if _pelota_a_la_derecha() else "mixamo/dominada_izq", inicio_dominada, velocidad_dominada)
+		return
 	var gesto := golpe  # "dominar", "pase" o "remate" con el pie
 	match zona:
 		"frente", "cabeza", "pecho", "taco", "volea":
@@ -135,6 +157,12 @@ func _al_golpear(golpe: String, _calidad: float) -> void:
 		"rodilla":
 			gesto = "rodilla" if golpe == "dominar" else "volea"
 	_gestos.hacer(gesto, _pelota_a_la_derecha(), carga)
+
+
+## Golpe que no salió: una chilena fallida (sin pelota o sin las cargas) igual se tira con la animación.
+func _al_fallar(golpe: String) -> void:
+	if usar_mixamo and golpe.begins_with("chilena") and (golpe.contains("se cae") or golpe.contains("no había pelota")):
+		_accion("mixamo/chilena", inicio_chilena, velocidad_chilena)
 
 
 ## Toques sin botón (la pelota chocó con el cuerpo): pecho y taco tienen gesto;
