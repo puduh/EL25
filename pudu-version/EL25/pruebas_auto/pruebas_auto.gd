@@ -60,6 +60,7 @@ func _correr() -> void:
 	_revisar("Doble toque (toque, piso, toque) es falta", await _doble_toque())
 	_revisar("Gol de cabeza suma 10; normal y volea, 5 (es el mismo gol)", _goles(0, ["remate frente", "remate pies", "remate volea"]) == [10, 5, 5])
 	_revisar("Del 20 en adelante: normal y volea 1, gol de lujo 5 (gana)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [5] and _goles(24, ["taco"]) == [1])
+	_revisar("Antes del 20 suma todo: de 15, una chilena llega a 30 (gana)", _goles(15, ["remate chilena"]) == [15])
 	_revisar("Quemar solo del 20 al 24", await _quemar())
 	_revisar("Arquero con la pelota: pase = saque", await _saque())
 	var volea := [await _volea(0.95), await _volea(1.1), await _volea(1.25)]
@@ -67,8 +68,11 @@ func _correr() -> void:
 	_revisar("Volea en el medio de la zona rosada sale casi perfecta", volea[1] >= 0.9)
 	_revisar("Saltando: remate de cabeza (frente) en el aire", await _cabezazo_saltando("Remate"))
 	_revisar("Saltando: pase de cabeza (frente) en el aire", await _cabezazo_saltando("Pase"))
-	_revisar("Chilena sin pelota: no salta de nuevo, queda tirado y se puede lesionar", await _chilena_fallida())
-	_revisar("Chilena de espaldas al arco: la pelota sale hacia la espalda y es gol de chilena", await _chilena_gol())
+	_revisar("Chilena sin pelota: no salta de nuevo, queda tirado y se puede lesionar (10 s, con cruz roja)", await _chilena_fallida())
+	_revisar("Chilena con 4 cargas, de espaldas al arco: sale hacia la espalda, con fulgor, y es gol de chilena", await _chilena_gol(true))
+	_revisar("Chilena SIN las 4 cargas: con la pelota sobre la cabeza igual no le pega y se cae", await _chilena_gol(false))
+	_revisar("Cargas: 4 dominadas seguidas = chilena lista; si la pelota toca el piso se pierden", await _cargas())
+	_revisar("Remate con las 4 cargas: sale más fuerte y con fulgor; sin cargas, sin fulgor", await _remate_cargas())
 	_revisar("Globo: mantener pase + apretar dominar = pase alto (pasa sobre la cabeza), y uno solo", await _globo())
 	_revisar("Toque perfecto destella y toque malo no", await _destello())
 	_revisar("IA: levanta la pelota y le da un pase al compañero", await _ia_levanta_y_pasa())
@@ -229,15 +233,18 @@ func _chilena_fallida() -> bool:
 		await get_tree().physics_frame
 	await _esperar(5)
 	var tirado: bool = _pj.esta_en_el_suelo()
-	var lesionado: bool = _pj.esta_lesionado()
+	var lesionado: bool = _pj.esta_lesionado() and _pj.segundos_lesion() <= 10
+	await get_tree().process_frame
+	var cruz: bool = _pj.get_node("IndicadorLesion")._cruz.visible
 	chilena.probabilidad_lesion = probabilidad
 	_sanar()
-	_anotar("   (chilena fallida: tirado %s, lesionado %s)" % [tirado, lesionado])
-	return no_salto and tirado and lesionado
+	_anotar("   (chilena fallida: tirado %s, lesionado %s (%d s o menos), cruz roja %s)" % [tirado, lesionado, 10, cruz])
+	return no_salto and tirado and lesionado and cruz
 
 
 ## Chilena de espaldas al arco con la pelota sobre la cabeza: sale hacia su espalda y es gol de chilena.
-func _chilena_gol() -> bool:
+## con_cargas: antes del segundo salto se le dan las 4 cargas (4 dominadas seguidas). Sin ellas, no le pega y se cae.
+func _chilena_gol(con_cargas: bool) -> bool:
 	var goles := []
 	var anotar := func(_por, golpe): goles.append(golpe)
 	_arbitro.gol.connect(anotar)
@@ -253,17 +260,74 @@ func _chilena_gol() -> bool:
 		await get_tree().physics_frame
 	var pies: float = _pj.global_position.y - _pj.media_altura
 	_pelota.colocar(Vector3(_pj.global_position.x, pies + 1.95, _pj.global_position.z) + _pj.mirando * 0.15)
+	if con_cargas:
+		for i in 4:
+			_pj.golpeo.emit("dominar", 1.0)  # como si hubiera dominado 4 veces seguidas
+	var lista: bool = _pj.get_node("Cargas").tiene_4_cargas
 	await _esperar(2)
 	_pj.saltar()
 	await _esperar(2)
 	var hacia_la_espalda: bool = _pelota.linear_velocity.normalized().dot(-_pj.mirando) > 0.8
+	var le_pego: bool = _pelota.linear_velocity.length() > 5.0
+	var fulgor: bool = _pelota.get_node("Fulgor")._halo.visible or _pelota.get_node("Fulgor")._hasta_ms > 0
+	var en_el_suelo := false
+	for i in 150:
+		await get_tree().physics_frame
+		en_el_suelo = en_el_suelo or _pj.esta_en_el_suelo()
 	await _esperar(150)
 	_arbitro.gol.disconnect(anotar)
 	await _esperar_reloj(_arbitro.espera_reinicio + 0.3)  # después del gol la pelota vuelve a las manos del arquero
 	_arquero.soltar_pelota()
 	_sanar()
-	_anotar("   (chilena: hacia la espalda %s, goles %s)" % [hacia_la_espalda, goles])
-	return hacia_la_espalda and goles == ["remate chilena"]
+	_anotar("   (chilena %s cargas: lista %s, le pegó %s, hacia la espalda %s, fulgor %s, en el suelo %s, goles %s)" % ["con" if con_cargas else "sin", lista, le_pego, hacia_la_espalda, fulgor, en_el_suelo, goles])
+	if not con_cargas:
+		return not lista and not le_pego and en_el_suelo and goles.is_empty()
+	return lista and hacia_la_espalda and fulgor and goles == ["remate chilena"]
+
+
+## Levanta la pelota y domina hasta tener 4 cargas (sin que toque el piso); después la deja caer al piso.
+func _cargas() -> bool:
+	var cargas := _pj.get_node("Cargas")
+	cargas.perder()
+	await _esperar_reloj(0.5)
+	_preparar(Vector3(0, 0, -0.45))
+	await _esperar(10)
+	var maximo := 0
+	for i in 600:  # domina cada vez que puede (pies o rodilla), hasta juntar las 4
+		await get_tree().physics_frame
+		maximo = maxi(maximo, cargas.cargas)
+		if cargas.tiene_4_cargas:
+			break
+		if _pj.golpe_listo("Dominar") and _pelota.linear_velocity.y <= 0.0:
+			_pj.intentar_golpe("Dominar")
+	var lista: bool = cargas.tiene_4_cargas
+	var luces: bool = _pj.get_node("IndicadorCargas")._aro.visible
+	for i in 300:  # ahora la deja caer
+		await get_tree().physics_frame
+		if cargas.cargas == 0:
+			break
+	_anotar("   (cargas: llegó a %d, lista %s, aro dorado %s, al tocar el piso quedan %d)" % [maximo, lista, luces, cargas.cargas])
+	return lista and luces and cargas.cargas == 0
+
+
+## Remata dos veces igual (pelota en el punto dulce, carga máxima): sin cargas y con las 4. Con cargas sale más rápido y brilla.
+func _remate_cargas() -> bool:
+	var resultado := []
+	for con_cargas in [false, true]:
+		var cargas := _pj.get_node("Cargas")
+		cargas.perder()
+		await _esperar_reloj(0.5)
+		_preparar(Vector3(0, 0, -0.5))
+		await _esperar(5)
+		if con_cargas:
+			for i in 4:
+				_pj.golpeo.emit("dominar", 1.0)
+		_pj.intentar_golpe("Remate", 1.0)
+		await _esperar(1)
+		var fulgor: bool = _pelota.get_node("Fulgor")._hasta_ms > 0
+		resultado.append([Vector2(_pelota.linear_velocity.x, _pelota.linear_velocity.z).length(), fulgor])
+	_anotar("   (remate sin cargas: %.1f m/s, fulgor %s · con 4 cargas: %.1f m/s, fulgor %s)" % [resultado[0][0], resultado[0][1], resultado[1][0], resultado[1][1]])
+	return not resultado[0][1] and resultado[1][1] and resultado[1][0] > resultado[0][0] * 1.15
 
 
 ## Levanta a P1 del suelo y lo sana (para que las pruebas que siguen no lo encuentren tirado o lesionado).
@@ -584,10 +648,10 @@ func _ayudas() -> bool:
 	tecla.keycode = KEY_BACKSPACE
 	tecla.pressed = true
 	Input.parse_input_event(tecla)
-	await _esperar(2)
+	await _esperar_cuadros(3)
 	var apagadas := ayudas.all(func(a): return not a.visible)
 	Input.parse_input_event(tecla.duplicate())
-	await _esperar(2)
+	await _esperar_cuadros(3)
 	var prendidas := ayudas.all(func(a): return a.visible)
 	_anotar("   (ayudas: %d nodos; con Retroceso se apagaron %s y volvieron %s)" % [ayudas.size(), apagadas, prendidas])
 	return ayudas.size() >= 2 and apagadas and prendidas
@@ -600,14 +664,14 @@ func _camaras() -> bool:
 	f2.keycode = KEY_F2
 	f2.pressed = true
 	Input.parse_input_event(f2)
-	await _esperar(2)
+	await _esperar_cuadros(3)
 	var tras_f2 := get_viewport().get_camera_3d()
 	var select := InputEventJoypadButton.new()
 	select.device = 1
 	select.button_index = JOY_BUTTON_BACK
 	select.pressed = true
 	Input.parse_input_event(select)
-	await _esperar(2)
+	await _esperar_cuadros(3)
 	var tras_select := get_viewport().get_camera_3d()
 	_anotar("   (cámaras: %s → %s → %s)" % [inicial.get_parent().get_parent().name, tras_f2.get_parent().get_parent().name,
 			tras_select.get_parent().get_parent().name])
@@ -654,6 +718,12 @@ func _preparar(lugar: Vector3, velocidad := Vector3.ZERO) -> void:
 func _distancia() -> float:
 	var d := _pelota.global_position - _pj.global_position
 	return Vector2(d.x, d.z).length()
+
+
+## Espera cuadros de dibujo (no de física): las teclas simuladas (parse_input_event) se entregan en el cuadro.
+func _esperar_cuadros(cuadros: int) -> void:
+	for i in cuadros:
+		await get_tree().process_frame
 
 
 func _esperar(ciclos: int) -> void:
