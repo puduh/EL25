@@ -1,6 +1,6 @@
 # puntos_25.gd — Los PUNTOS del 25: escucha los goles del árbitro y suma según el tipo de gol.
-# Cabeza 10, taco 5, normal 5 (pie, volea o rodilla: es el mismo gol; chilena 15, cuando exista). Del 20 al 25: normal 1 y gol de lujo 5
-# (cabeza, taco o chilena: un gol de lujo en 20 gana el juego); antes de 20 un gol no pasa de 20. Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
+# Cabeza 10, taco 5, normal 5 (pie, volea o rodilla: es el mismo gol), chilena 15. Del 20 al 25: normal 1 y gol de lujo 5
+# (cabeza, taco o chilena: un gol de lujo en 20 gana el juego); antes de 20 un gol suma todo, aunque pase de 25 (gana). Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
 # No dibuja nada: lo muestra marcador_25.gd.
 extends Node
 
@@ -22,7 +22,7 @@ signal llegaron_a_la_meta
 @export_group("Reglas")
 ## Puntaje final del juego.
 @export var meta: int = 25
-## Desde aquí: gol normal = "puntos_tramo_final" y gol de lujo = "puntos_lujo_tramo_final" (sin pasar de la meta). Antes, un gol no pasa de aquí.
+## Desde aquí: gol normal = "puntos_tramo_final" y gol de lujo = "puntos_lujo_tramo_final" (sin pasar de la meta). Antes de aquí, un gol suma todo lo suyo, aunque llegue a la meta o más.
 @export var inicio_tramo_final: int = 20
 @export var puntos_tramo_final: int = 1
 @export var puntos_lujo_tramo_final: int = 5
@@ -63,7 +63,7 @@ func _al_gol(_por: Node, golpe: String) -> void:
 	if puntos >= inicio_tramo_final:
 		suma = mini(puntos + (puntos_lujo_tramo_final if tipo != "normal" else puntos_tramo_final), meta) - puntos
 	else:
-		suma = mini(puntos + _puntos_de(tipo), inicio_tramo_final) - puntos
+		suma = _puntos_de(tipo)  # antes del 20 suma todo, aunque llegue a 25 o más (gana)
 	puntos += suma
 	puntos_cambiaron.emit(puntos, suma, tipo)
 	if puntos >= meta:

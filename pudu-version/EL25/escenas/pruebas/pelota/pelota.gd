@@ -1,4 +1,4 @@
-# pelota.gd — Pelota (0,22 m). Solo avisa (piso, toques, reinicio); las reglas las decide partida_prueba.gd.
+# pelota.gd — Pelota (0,22 m). Solo avisa (piso, toques, reinicio); las reglas las decide el árbitro (partida/arbitro_25.gd).
 # LARGO (~210 líneas): se acepta porque la física de la pelota (amortiguar roces, frenar al rodar, avisar eventos) tiene que estar en un solo lugar. En la versión base: separar el registro de eventos.
 # Si choca sin botón con Pies o CuerpoFisico (grupo "partes_jugador"), cuenta como toque y se AMORTIGUA;
 # el pecho amortigua más. Los pisos deben estar en el grupo "piso". R = reiniciar. Sensación: MECANICAS_A_CONSEGUIR.md §7.
