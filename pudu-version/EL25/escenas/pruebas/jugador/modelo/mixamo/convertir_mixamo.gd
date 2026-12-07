@@ -7,7 +7,8 @@
 # Método: las dos están en pose T. Cada hueso copia cuánto giró respecto a su pose de descanso (en el mundo),
 # corregido para que apunte igual que el de Mixamo; la cadera copia su movimiento a escala del modelo.
 # ESPEJO: también arma la versión con la otra pierna (izquierda ↔ derecha). SIN CADERA: la cadera queda quieta
-# (para la chilena, que ya inclina el cuerpo entero desde golpe_chilena.gd).
+# (opción para animaciones que el juego ya mueve por código). La chilena va CON cadera: la animación hace la voltereta,
+# la caída de espaldas y la levantada (golpe_chilena.gd ya no inclina el cuerpo).
 # No depende de nada del juego (solo del modelo Superhero_Male). No emite señales.
 # LARGO (~160 líneas): es una herramienta suelta; no se divide.
 extends SceneTree
@@ -18,7 +19,7 @@ const MODELO := "res://escenas/pruebas/jugador/modelo/Superhero_Male_FullBody.gl
 const ANIMACIONES := {
 	"dominada_der": ["Kick Soccerball.fbx", false, false],
 	"dominada_izq": ["Kick Soccerball.fbx", true, false],
-	"chilena": ["Scissor Kick.fbx", false, true],
+	"chilena": ["Scissor Kick.fbx", false, false],
 }
 const FPS := 30.0
 ## Hueso de Mixamo → hueso Quaternius.

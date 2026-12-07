@@ -62,9 +62,10 @@ const HUESOS_ZAPATILLAS := ["foot_l", "foot_r", "ball_l", "ball_r"]
 ## Dominada: segundo de la animación desde el que empieza (el golpe ya pasó) y su velocidad (1 = normal).
 @export var inicio_dominada: float = 0.12
 @export var velocidad_dominada: float = 1.3
-## Chilena: segundo desde el que empieza (la patada está cerca del 1,0) y su velocidad. Termina parándose.
+## Chilena: segundo desde el que empieza (ya volteándose; la patada está cerca del 1,0) y su velocidad.
+## Cae de espaldas cerca del 1,2, rueda y se para al 2,7: más velocidad = se levanta antes.
 @export var inicio_chilena: float = 0.85
-@export var velocidad_chilena: float = 1.4
+@export var velocidad_chilena: float = 1.8
 
 var _animador: AnimationPlayer
 var _gestos: SkeletonModifier3D

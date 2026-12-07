@@ -4,7 +4,8 @@
 # CARGAS: solo le pega con 4 dominadas seguidas (nodo Cargas, jugador/cargas.gd); sin ellas, se cae. Al intentarla se gastan.
 # PUNTO DULCE: la pelota un poco más arriba de la cabeza y apenas delante de la cara. La zona es generosa.
 # ASISTENCIA AL ARCO (generosa): si la espalda apunta más o menos al arco, la chilena se corrige hacia el arco y falla menos.
-# CAÍDA: siempre termina en el suelo, de espaldas (más rato si falló). Si NO le pegó (sin cargas o sin pelota) puede
+# CAÍDA: siempre termina en el suelo, de espaldas (más rato si falló). La voltereta y la levantada las hace la animación
+# de Mixamo (modelo_persona.gd); "inclinacion" en 0 = el código no tumba el cuerpo. Si NO le pegó (sin cargas o sin pelota) puede
 # LESIONARSE: camina lento, no corre y no puede hacer chilenas por "segundos_lesion" (jugador.lesionar()).
 # Depende de jugador.gd (tirar_al_suelo, lesionar, el nodo Cuerpo para inclinarlo). No emite señales propias:
 # el jugador avisa golpeo("chilena") o sin_alcance.
@@ -41,14 +42,16 @@ extends GolpeBase
 @export_range(0.0, 1.0) var fuerza_asistencia: float = 0.85
 
 @export_group("Caída y lesión")
-## Grados que se tira de espaldas (90 = acostado).
-@export var inclinacion: float = 95.0
+## Grados que el código tira de espaldas el cuerpo entero (90 = acostado). 0 = no lo inclina: la animación de
+## Mixamo (Cuerpo/Modelo → Usar Mixamo) ya hace la voltereta y la caída. Súbelo solo si apagas Usar Mixamo.
+@export var inclinacion: float = 0.0
 ## Segundos que tarda en tirarse de espaldas.
 @export var tiempo_tirarse: float = 0.2
 ## Cuánto baja el cuerpo al quedar acostado (m): el centro queda cerca del piso.
 @export var bajada: float = 0.65
-## Segundos en el suelo si le pegó y si no le pegó.
-@export var segundos_en_el_suelo: float = 0.6
+## Segundos en el suelo si le pegó y si no le pegó (no camina ni golpea). Con la animación de Mixamo, ~0,7 s
+## es lo que tarda en rodar y pararse: menos = se mueve antes de terminar de pararse.
+@export var segundos_en_el_suelo: float = 0.7
 @export var segundos_en_el_suelo_fallo: float = 1.0
 ## Segundos que tarda en pararse.
 @export var segundos_pararse: float = 0.4
@@ -149,4 +152,5 @@ func _physics_process(delta: float) -> void:
 ## Inclina el cuerpo hacia atrás (radianes) y lo baja en la misma proporción (acostado = "bajada" más abajo).
 func _inclinar(angulo: float) -> void:
 	_cuerpo.rotation.x = angulo
-	_cuerpo.position.y = -bajada * clampf(angulo / deg_to_rad(inclinacion), 0.0, 1.0)
+	var parte := clampf(angulo / deg_to_rad(inclinacion), 0.0, 1.0) if inclinacion > 0.0 else 0.0
+	_cuerpo.position.y = -bajada * parte
