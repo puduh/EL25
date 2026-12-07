@@ -26,16 +26,18 @@
 | **Dominar** | Toque con la zona donde está la pelota (pies, rodilla, cabeza; pecho = control). **Con la pelota en el piso, la levanta** (no hay botón Levantar, decisión 2026-12-06). |
 | **Pase** | Pase con fuerza regulable (mantener). Con la pelota atrás = **taco**. |
 | **Remate** | Tiro al arco (mantener para cargar). Con la pelota atrás = **taco**. |
-| **Salto** | **Solo agrega altura.** En el aire se usan los mismos botones con la zona donde quede la pelota: delante de la cara → pase o remate de cabeza. **Saltar de nuevo en el aire = chilena** (hoy solo está el espacio, §5.7). No hay doble salto. |
-| **Atajar** | Al arco: mantener para tomar la pelota con las manos (§8). |
+| **Correr** | Mantener mientras te mueves: de 3 a **5,5 m/s** (`jugador` → **Velocidad Correr**). Elegido mirando juegos y partidos reales: correr ≈ 1,3–1,8 veces el trote. **Estamina ✅**: alcanza para ~4 s de carrera, se recarga en 5 s sin correr (quieto, el doble de rápido); vacía, vuelve a caminar hasta recargar un 30 %. El anillo de los pies la muestra (grupo **Estamina** en `jugador`). No es conducción: los roces siguen amortiguados. La IA corre si le faltan más de 3 m. |
+| **Salto** | **Solo agrega altura.** En el aire se usan los mismos botones con la zona donde quede la pelota: delante de la cara → pase o remate de cabeza. **Saltar de nuevo en el aire = chilena** (hoy solo está el espacio, §5.7). No hay doble salto. **Al arco, salto + izquierda o derecha = tirarse** (estirada, §8). |
+| **Atajar** | Al arco: mantener para tomar la pelota con las manos (§8). **Fuera del arco: mantener = caminar sin girar** (fijar mirada): para acomodarse y dar la espalda a la pelota (taco). |
 | **Globo** | **Mantener Pase y, sin soltarlo, apretar Dominar** cerca de la pelota: pase alto (45°) con la fuerza cargada en Pase. Si la pelota no llegó, espera como el buffer. |
 
 - **El golpe se hace según la zona del cuerpo donde está la pelota** y su **punto dulce** (§4).
 - Los golpes salen **al soltar** el botón (mantener = carga).
 - **Buffer ✅**: si sueltas antes de que llegue la pelota, el golpe espera hasta **0,4 s** y sale solo (`Control` → `buffer`). Es para la FLUIDEZ, no es timing.
 - **Movimiento según la cámara activa** (W = fondo de la pantalla), para jugar con cualquier cámara.
+- **Giro suave ✅**: el jugador gira de a poco hacia donde camina (media vuelta en 0,25 s, `jugador` → **Rapidez Giro**), igual las IA. Los golpes salen hacia donde mira en ese momento.
 - Hoy hay un esquema, `control_teclado_mando.gd` (teclado o mando; la cámara se mueve sola). El esquema con mouse va con la escena de cámaras (fase 16).
-- En el **Mapa de entrada**, cada acción tiene su tecla **y** su botón de mando.
+- En el **Mapa de entrada**, cada acción tiene su tecla **y** su botón de mando ✅ (P1 = mando 1, P2 = mando 2, P3 = mando 3; botones en `CLAUDE.md`).
 - **Varios jugadores en la misma PC**: acciones con prefijo `p1_`, `p2_`, `p3_` (teclas en `CLAUDE.md`). El online se analiza más adelante.
 - Mostrar los botones en pantalla: se ve después.
 
@@ -94,7 +96,8 @@
 - El pecho **solo recibe y amortigua** (sin botón): la pelota pierde fuerza y cae delante.
 
 ### 5.4 Pase ✅
-- **Fuerza regulable**: mantener el botón. Sin cono de asistencia (se descartó).
+- **Fuerza regulable**: mantener el botón.
+- **Asistencia de pase ✅ (decisión 2026-12-06, cambia la anterior "sin asistencia")**: no es automática. Si apuntas a menos de 25° de un compañero **de cancha** (nunca al arquero), el pase se corrige un 70 % hacia él; el error del punto dulce y de la carga se suma igual. `Golpes/Pase` → **Angulo Asistencia** y **Fuerza Asistencia** (0 = sin ayuda). El remate no tiene asistencia.
 - Si el cuerpo mira para otro lado, el pase sale peor. **Excepción:** con la pelota detrás sale **taco**.
 - **Globo** ✅: ver §2. `Golpes/Pase` → **Angulo Globo** (45°).
 
@@ -106,7 +109,7 @@
 
 ### 5.6 Cabeza y taco ✅
 - **Cabezazo**: el Salto solo sube al jugador (y sus zonas). Con la pelota en la zona **frente**, Pase o Remate cabecean; en la zona **cabeza** (encima), Dominar.
-- **Taco**: sirve para **pase y remate**, no para dominar.
+- **Taco**: sirve para **pase y remate**, no para dominar. Para dar la espalda a la pelota: mantener **Atajar** (fijar mirada) y caminar hacia atrás o al lado.
 
 ### 5.7 Chilena ✅ (se construye al final, pero se deja planificada)
 - **Un salto, y saltar de nuevo en el aire para golpear con chilena**, con la **pelota por encima de la cabeza** y **bajando**. Hoy el segundo salto llega a `jugador.saltar()` y no hace nada (espacio listo: falta `golpes/golpe_chilena.gd` en un nodo `Golpes/Chilena`, sin gesto ni efecto todavía).
@@ -120,14 +123,14 @@
 
 ## 6. Feedback y debug ✅
 - **Sonido en cada dominada** ✅. **Destello** en la pelota cuando un golpe sale con calidad ≥ 90 % ✅ (nodo `Destello`, `destello_toque.gd`).
-- **Vibración** del mando en golpes y atajadas: se agrega al final.
-- **Panel de debug** (`PanelDebug`, con las ayudas F1): zona de la pelota, calidad del último toque, fuerza cargada, altura y rapidez de la pelota, último evento, quién está al arco, puntaje.
+- **Vibración ✅** del mando (`Control` → grupo **Vibración del mando**): golpe suave, toque casi perfecto fuerte (cuando destella), **roce sin querer** (avisa que ese toque cuenta para el doble toque) y atajada. Solo vibra el mando de un jugador humano.
+- **Panel de debug** (`PanelDebug`, con las ayudas F1): **un solo texto** arriba a la izquierda con altura y rapidez de la pelota, cadena de toques, último evento, **y por cada jugador** sus dominadas (récord) y su último golpe (zona, calidad, carga o control; verde = bien, rojo = mal). Cada `Feedback` arma sus líneas y el panel las junta (grupo `"feedback_jugador"`).
 
 ---
 
 ## 7. Pelota y sensación ("feeling") ✅
 - Pelota de **0,22 m** de diámetro (radio 0,11; solo se cambia en `pelota.tscn`). Física a **120 ciclos por segundo** (más precisión, casi sin costo; se puede volver a 60 sin romper nada).
-- Canchas de barrio, sin pasto: cemento de calle, cancha de cemento y de tierra, cada una con su material físico. Hoy: cemento.
+- Canchas de barrio, sin pasto: cemento de calle, cancha de cemento y de tierra, cada una con su material físico. Hoy: cemento. **`prueba_rebote.tscn` se guarda:** de ahí sale la cancha de cemento (su piso con `cemento.tres`) y después se hace una de **tierra** a partir de ella.
 
 **Qué queremos sentir**
 1. **La pelota solo se mueve fuerte cuando YO le pego con un botón.** Un roce sin querer con el pie o el cuerpo la mueve poco y la deja cerca (el cuerpo **amortigua**, no es una pared).
@@ -142,6 +145,8 @@
 | Si se siente… | Mueve… |
 |---|---|
 | El roce la manda lejos / la deja muy muerta | `pelota` → **Rapidez Maxima Toque Cuerpo** (más bajo = amortigua más) |
+| Al recibir con el pecho cae lejos o sobre los pies / no da tiempo de dominar | `pelota` → **Rapidez Salida Pecho** y **Rebote Toque Pecho** |
+| La pelota se queda encima de la cabeza o pegada al cuerpo | `jugador.tscn` → `CuerpoFisico` → forma **cápsula** (punta redonda: la pelota resbala) y su **Radio** |
 | Dominar caminando se queda atrás o se adelanta | `Golpes/Dominar` → **Herencia Movimiento** o **Avance Dominar** |
 | Rueda demasiado | `pelota` → **Frenado Rodando** |
 | Levantar sube poco | `Golpes/Dominar` → **Altura Desde Piso** (mínimo, hoy pecho) |
@@ -158,7 +163,8 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 - **Cualquier jugador puede ir al arco** (`jugador.gd` → `al_arco`); el arquero separado se borró.
 - Se mueve libre, puede tocarla las veces que quiera, **mantener Atajar** la toma con las manos (zona de manos). Si no aprieta, la rechaza con el cuerpo.
 - Con la pelota en las manos: Pase = **saque**; Remate = **quemar** (solo de 20 a 24).
-- **IA del arquero**: varios **perfiles** (`torpe`, `normal`, `bueno`: retraso de reacción, error, cuánto sale a achicar), asignados **al azar** (fase 12).
+- **Estirada ✅**: **salto + izquierda o derecha** = se tira hacia ese lado con las manos listas (la toma sola en el aire) y queda un momento en el suelo. Salto hacia adelante o atrás = salto normal. Se ajusta en `jugador` → grupo **Estirada**. La IA del arquero también se tira si un tiro le pasa lejos (`IA` → **Distancia Estirada**).
+- **IA del arquero** ✅: `ia/control_ia.gd` con perfiles (`torpe`, `normal`, `bueno`: reacción, error, cuánto sale, cuánto espera para el saque), al azar si no se elige uno.
 - 💡 El arquero recibe órdenes de un `Control` humano o de IA; el resto no cambia.
 
 ---
@@ -201,9 +207,10 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 ---
 
 ## 10. IA de jugadores ✅
-- La IA **levanta, domina, da pases y remata**, y **se equivoca** (porcentaje ajustable).
+- La IA **levanta, domina, recibe, da pases y remata**, y **se equivoca** según su perfil (llega mal ubicada, golpea antes del punto dulce, apunta corrido). Juega el que está más cerca de donde caerá la pelota (humano o IA); los demás esperan en su lugar. Nunca toca la pelota si fue el último y picó (no comete doble toque a propósito).
 - Usa los mismos **perfiles** que el arquero (al azar).
-- 💡 La IA "aprieta los mismos botones" que un humano a través de un `Control` propio.
+- La IA "aprieta los mismos botones" que un humano: nodo `IA` del jugador (`ia/control_ia.gd`). Casilla **Activa**: prendida juega la IA y el teclado de ese jugador no hace nada. Hoy P2 y P3 juegan con IA.
+- **Fluidez de la IA** (medida con `pruebas_auto/fluidez_ia.tscn`, 8 partidos de 60 s con las 3 IA): de ~27 a ~42 golpes por minuto; el hueco más largo sin golpes, de ~9 s a ~5 s; la pelota quieta, de ~8 s a ~2 s por minuto. Qué la hizo fluir: el que no juega se ofrece de apoyo a 5 m de la pelota (`distancia_apoyo`); reacción más rápida; pase más suave (`vuelo_pase`); recibir de primera; rodear la pelota y no pararse encima de ella. Después: pies más chicos (`Pies` → radio 0,3 → 0,2 m, igual que el cuerpo): roces de pies −54 %, roces totales de ~4,4 a ~3,4 por minuto. Después: cuerpo en cápsula de radio 0,16 (antes cilindro 0,2 con tapa plana: la pelota se quedaba ~3 s sobre la cabeza) y pecho que la suelta un poco más arriba y adelante; de 5 juegos de valores probados fue el mejor: roces de ~3,6 a ~1,8 y faltas de ~1,2 a ~0,6 por minuto, y recibir al pecho deja la pelota a ~0,45 m para dominar antes del piso.
 
 ---
 
@@ -240,11 +247,11 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 | 7 | Pase (fuerza, orientación) + taco + globo. | ✅ | Prueba automática: el globo sale a ~45° y es un solo golpe. |
 | 8 | Remate (carga y error, volea, taco). | ✅ | Goles con error según calidad y carga. |
 | 9 | Salto + cabezazo (pase y remate de cabeza). Espacio para la chilena (segundo salto). | ✅ | Pruebas automáticas: cabecea saltando (pies a ~1 m), segundo salto no salta. |
-| 10 | Feedback: sonido, destello, vibración. | 🟡 falta: vibración (al final, decisión de Pudú) | Se siente el toque perfecto. |
+| 10 | Feedback: sonido, destello, vibración. | ✅ | Se siente el toque perfecto. |
 | 11 | Arquero: moverse, atajar / rechazar, saque y quemar; control humano. | ✅ | Prueba automática: saque y quemar. |
-| 12 | IA del arquero con perfiles. | ⬜ | Bots distintos atajan distinto. |
+| 12 | IA del arquero con perfiles. | ✅ (primera versión) | Prueba automática: ataja un tiro recto y saca. |
 | 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | 🟡 falta: minijuego de inicio (⏳ §14) | Pruebas automáticas: puntos, doble toque, quemar. |
-| 14 | IA de jugadores. | ⬜ | Bots levantan, dominan, pasan, rematan y se equivocan. |
+| 14 | IA de jugadores. | 🟡 hecho: levantar, dominar, recibir, pase, remate, evitar el doble toque · falta: globo, cabezazo y que se equivoque más "a propósito" | Prueba automática: levanta y pasa. Con P2 y P3 en IA el juego sigue solo. |
 | 15 | Castigo (machacar botones). | ⬜ | Al llegar a 25. |
 | 16 | Escena aparte de cámaras (1ª y 3ª persona). | ⬜ | Solo para mostrar y analizar. |
 | 17 | Varios jugadores en la misma PC (`p1_`, `p2_`, `p3_`). | 🟡 hecho: 3 en la misma PC · falta: ⏳ red | Dos o tres personas juegan a la vez. |
@@ -274,11 +281,11 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 ---
 
 ## 16. Para después
-**Versión final** (después del testeo, siguiendo la arquitectura del equipo): reordenar en escenas propias con números en archivos de datos · zona de desvío del arquero a los costados · superficies tierra y calle (tierra: rebota poco, frena más, bote algo irregular).
+**Versión final** (después del testeo, siguiendo la arquitectura del equipo): **dividir los scripts largos** (`jugador.gd`, `control_ia.gd`, `pruebas_auto.gd`, cada uno dice cómo en su cabecera; por ahora no se dividen) · reordenar en escenas propias con números en archivos de datos · zona de desvío del arquero a los costados · superficies tierra y calle (tierra: rebota poco, frena más, bote algo irregular).
 
-**En el tintero** (prioridad baja): el que la tiró fuera va a "buscarla" antes de reiniciar · techo invisible (¿hace falta?) · choque accidental entre jugadores (sin botón de empujar) · comba (Magnus) · resistencia del aire realista · plugins Phantom Camera y Debug Draw 3D.
+**En el tintero** (prioridad baja): trucos en el aire estilo FIFA Street (vuelta al mundo como variante de Dominar, sin tocar las reglas del 25) · el que la tiró fuera va a "buscarla" antes de reiniciar · techo invisible (¿hace falta?) · choque accidental entre jugadores (sin botón de empujar) · comba (Magnus) · resistencia del aire realista · plugins Phantom Camera y Debug Draw 3D.
 
-**Ya decidido que NO va:** timing (ventanas de tiempo), conducción, empujones, asistencia de dirección en pase y remate, botón Levantar.
+**Ya decidido que NO va:** timing (ventanas de tiempo), conducción, empujones, asistencia en el remate, pase automático, botón Levantar.
 
 ---
 

@@ -25,7 +25,7 @@ Pudú (Yerko): coordinación y level design. Es novato en programación y en God
 
 **Principio de diseño: FLUIDEZ.** El ciclo levantar → pase → el que recibe levanta → pase o remate → al arco o gol → repetir tiene que sentirse fluido. Levantar y pasar son generosos (zona amplia, buffer, resultado mínimo garantizado); la dificultad está en hacerlo mejor (punto dulce), no en lograrlo. Toda mecánica nueva se revisa contra este ciclo.
 
-**Pruebas automáticas** (`pruebas_auto/`, aisladas: nada del juego depende de ellas). Antes de cada commit se corren (`Godot --headless res://pruebas_auto/pruebas_auto.tscn`, ~10 s) y el informe dice cuántas pasaron. Pudú también puede correrlas: abrir `pruebas_auto/pruebas_auto.tscn` y F6. Si una regla cambia **a propósito**, se cambia también su prueba. Siempre van en su propio commit (`test: …`). **Para quitarlas:** borrar la carpeta `pruebas_auto/` desde Godot y este párrafo.
+**Pruebas automáticas** (`pruebas_auto/`, aisladas: nada del juego depende de ellas; ahí también está `fluidez_ia.tscn`, que mide qué tan fluido juegan las IA). Antes de cada commit se corren (`Godot --headless res://pruebas_auto/pruebas_auto.tscn`, ~10 s) y el informe dice cuántas pasaron. Pudú también puede correrlas: abrir `pruebas_auto/pruebas_auto.tscn` y F6. Si una regla cambia **a propósito**, se cambia también su prueba. Siempre van en su propio commit (`test: …`). **Para quitarlas:** borrar la carpeta `pruebas_auto/` desde Godot y este párrafo.
 
 **Commits y push (por paquetes)**
 - **Un commit por paquete de cambios relacionados** (una mecánica con sus ajustes, un arreglo, un orden de documentos). No se mezclan paquetes en un commit.
@@ -50,17 +50,19 @@ Prototipo (greybox). Todavía no sigue la estructura de carpetas de la arquitect
 
 - `Testing3d.tscn` — escena principal. 1 unidad = 1 m.
   - **Piso** 30 × 30 m (x y z de −15 a +15). **Arco = muro de z = −15** (nodo `StaticBody3D`; se ataca hacia −Z). **Pared = muro de x = −15** (`StaticBody3D2`). ⚠️ Las mallas de esos muros tienen los nombres cruzados (`muro` es la del arco, `arco` la de la pared): guíate por la posición. Paredes invisibles en x = +15,5 (`paredlateral`) y z = +15,5 (`paredfondo`).
-  - **Jugadores** (instancias de `escenas/pruebas/jugador/jugador.tscn`, cualquiera puede ir al arco): `pj` = P1 (hombre pelado, polera azul; la cámara 1A cuelga de él) · `pj2` = P2 (mujer con moño, polera naranja) · `pj3` = P3 (barba, sin polera; empieza al arco).
-  - `Arco` (instancia de `arco/arco.tscn`, x = −4,5, z = −14,78; gol 3 × 2 m), `pelota` (instancia de `pelota/pelota.tscn`, roja, 0,22 m), y los nodos de la partida: `Arbitro`, `Puntos`, `Marcador`, `PanelDebug`. La raíz tiene la casilla `Mostrar Ayudas` (o **F1**).
+  - **Jugadores** (instancias de `escenas/pruebas/jugador/jugador.tscn`, cualquiera puede ir al arco): `pj` = P1 (hombre pelado, polera azul; la cámara 1A cuelga de él) · `pj2` = P2 (mujer con moño, polera naranja) · `pj3` = P3 (barba, sin polera; empieza al arco). **P2 y P3 juegan con IA** (nodo `IA` → casilla **Activa**; apágala para jugarlos con teclado).
+  - ⚠️ **Hijos editables:** los ajustes de P2 y P3 (prefijo del `Control`, `Modelo`, `IA` activa) son cambios a nodos **de adentro** de la instancia. Por eso `pj2` y `pj3` tienen **"Hijos editables"** (clic derecho en el nodo → *Editable Children*; en el archivo, las líneas `[editable path=...]` del final). Sin eso, Godot los borra al guardar y salen 3 "Player 1". No la apagues.
+  - `Arco` (instancia de `arco/arco.tscn`, x = −4,5, z = −14,78; gol de 3 × 2 m, el `Ancho` que trae el arco), `pelota` (instancia de `pelota/pelota.tscn`, roja, 0,22 m), y los nodos de la partida: `Arbitro`, `Puntos`, `Marcador`, `PanelDebug`. La raíz tiene la casilla `Mostrar Ayudas` (o **F1**).
 - **Teclas** (los golpes salen al **soltar**; mantener = carga):
-  | | Mover | Saltar | Dominar | Pase | Remate | Atajar |
-  |---|---|---|---|---|---|---|
-  | P1 | WASD | Espacio | K | L | J | I |
-  | P2 | flechas | Num0 | Num1 | Num2 | Num3 | Num5 |
-  | P3 | T F G H | Y | V | B | N | C |
+  | | Mover | Correr (mantener) | Saltar | Dominar | Pase | Remate | Atajar |
+  |---|---|---|---|---|---|---|---|
+  | P1 | WASD | Shift izq. | Espacio | K | L | J | I |
+  | P2 | flechas | Shift der. | Num0 | Num1 | Num2 | Num3 | Num5 |
+  | P3 | T F G H | X | Y | V | B | N | C |
+  | Mando (P1 = 1.º, P2 = 2.º, P3 = 3.º) | stick izq. o cruz | RT o RB | Y | A | X | B | LB |
 
-  **Globo:** mantener Pase y, sin soltarlo, apretar Dominar · **Salto en el aire** = chilena (por ahora no hace nada) · R reinicia la pelota · F1 ayudas visuales.
+  **Globo:** mantener Pase y, sin soltarlo, apretar Dominar · **Salto en el aire** = chilena (por ahora no hace nada) · **Atajar fuera del arco** (mantener) = caminar sin girar (taco) · Correr gasta **estamina** (anillo en los pies) · el mando **vibra** con los toques · **Al arco, salto + lado** = tirarse · R reinicia la pelota · F1 ayudas visuales.
 - **Capas de choque:** 1 mundo, 2 jugador, 3 pelota, 4 personajes_quietos (sin uso), 5 pies, 6 cuerpo_jugador. La pelota choca con pies y cuerpo (cuenta como toque), no con el choque de mundo del jugador. Piso y muros: `BoxShape3D`.
 - **Cámaras** (se elige con la casilla **Current**, solo una): **1A** pegada al jugador · **4** lateral al arco (desde x ≈ +10, z = −6, ~3 m de alto, FOV 40) · **3** aérea trasera (~38° hacia abajo, FOV 61). Los números de `docs/ANALISIS_CAMARA.md` son de otra cancha: no se copian tal cual.
-- `escenas/pruebas/<tema>/` — todo lo de testeo: `jugador/` (con `golpes/` y `modelo/`, modelos Quaternius CC0), `pelota/` (con `prueba_rebote.tscn`: teclas 1, 2, 3), `arco/`, `partida/`, `feedback/`, `escenarios/` (`escenario_pase.tscn`, F6). Los pisos van en el grupo `"piso"`.
+- `escenas/pruebas/<tema>/` — todo lo de testeo: `jugador/` (con `golpes/` y `modelo/`, modelos Quaternius CC0), `ia/` (IA y sus perfiles), `pelota/` (con `prueba_rebote.tscn`: teclas 1, 2, 3), `arco/`, `partida/`, `feedback/`, `escenarios/` (`escenario_pase.tscn`, F6). Los pisos van en el grupo `"piso"`.
 - `pruebas_auto/` — pruebas automáticas (ver arriba). `material/` y `piso.tres` — materiales en uso.
