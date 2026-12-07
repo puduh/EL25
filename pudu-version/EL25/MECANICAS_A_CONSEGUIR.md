@@ -29,7 +29,7 @@
 | **Correr** | Mantener mientras te mueves: de 3 a **5,5 m/s** (`jugador` → **Velocidad Correr**). Elegido mirando juegos y partidos reales: correr ≈ 1,3–1,8 veces el trote. **Estamina ✅**: alcanza para ~1,3 s de carrera (un pique corto, ~7 m; antes 4 s), se recarga en 5 s sin correr (quieto, el doble de rápido); vacía, vuelve a caminar hasta recargar un 30 %. El anillo de los pies la muestra (grupo **Estamina** en `jugador`). No es conducción: los roces siguen amortiguados. La IA corre si le faltan más de 3 m. |
 | **Salto** | **Solo agrega altura.** En el aire se usan los mismos botones con la zona donde quede la pelota: delante de la cara → pase o remate de cabeza. **Saltar de nuevo en el aire = chilena** (§5.7). No hay doble salto. **Al arco, salto + izquierda o derecha = tirarse** (estirada, §8). |
 | **Atajar** | Al arco: mantener para tomar la pelota con las manos (§8). **Fuera del arco: mantener = caminar sin girar** (fijar mirada): para acomodarse y dar la espalda a la pelota (taco). |
-| **Globo** | **Mantener Pase y, sin soltarlo, apretar Dominar** cerca de la pelota: pase alto que **siempre pasa sobre la cabeza** de cualquier jugador (sube 2,6 m); la carga de Pase elige **qué tan lejos cae** (3 a 9 m). El que recibe tiene que acomodarse para dominar o cabecear. Si la pelota no llegó, espera como el buffer. |
+| **Globo** | **Mantener Pase y, sin soltarlo, apretar Dominar** cerca de la pelota: pase alto que **siempre pasa sobre la cabeza** de cualquier jugador (sube 3,3 m); la carga de Pase elige **qué tan lejos cae** (3 a 9 m). El que recibe tiene que acomodarse para dominar o cabecear. Si la pelota no llegó, espera como el buffer. |
 
 - **El golpe se hace según la zona del cuerpo donde está la pelota** y su **punto dulce** (§4).
 - Los golpes salen **al soltar** el botón (mantener = carga).
@@ -90,16 +90,17 @@
 - Con el botón **Dominar**, en la zona donde esté la pelota. La pelota vuelve a la **misma altura** (pie → pie, cabeza → cabeza).
 - Buen toque (punto dulce) → sube casi recta. Regular → se desvía un poco (hay que dar un paso). Malo → **sale lejos y descontrolada**.
 - Sonido en cada dominada (`feedback/dominada.wav`).
-- ⏳ **Cargas** (4 cargas por toques perfectos que se pierden al tocar el piso; darían chilena buena, tiro espectacular o menos error): no están hechas. Si siguen en el plan → §14.
+- **Cargas ✅ (decisión de Pudú 2026-12-07)**: cada **dominada seguida** suma una carga, hasta **4** (nodo `Cargas`, `jugador/cargas.gd`, valor **Maximo**). Con las 4 se enciende **tiene_4_cargas**: la chilena puede pegarle (§5.7). Se **pierden todas** si la pelota toca el piso, se reinicia, la toca otro o él da otro golpe (pase, remate). La chilena las gasta al intentarla.
+- **Indicador ✅** (`IndicadorCargas`, `feedback/indicador_cargas.gd`, es parte del juego): 4 luces celestes sobre la cabeza, una por carga; con las 4, se ponen **doradas y laten**, aparece un **aro dorado en los pies** y suena un **"ding"** de dos notas (armado en el script; se puede cambiar en **Sonido Lista**). Sin cargas no se ve nada.
 
 ### 5.3 Control de pecho ✅
 - El pecho **solo recibe y amortigua** (sin botón): la pelota pierde fuerza y cae delante.
 
 ### 5.4 Pase ✅
 - **Fuerza regulable**: mantener el botón.
-- **Asistencia de pase ✅ (decisión 2026-12-06, cambia la anterior "sin asistencia")**: no es automática. Si apuntas a menos de 25° de un compañero **de cancha** (nunca al arquero), el pase se corrige un 70 % hacia él; el error del punto dulce y de la carga se suma igual. `Golpes/Pase` → **Angulo Asistencia** y **Fuerza Asistencia** (0 = sin ayuda). El remate no tiene asistencia.
+- **Asistencia de pase ✅ (decisión 2026-12-06, cambia la anterior "sin asistencia")**: no es automática. Si apuntas a menos de 35° de un compañero **de cancha** (nunca al arquero), el pase se corrige un 85 % hacia él (antes 25° y 70 %; más fuerza también: **Rapidez Pase** 10,5 m/s, de cabeza 8; 2026-12-07); el error del punto dulce y de la carga se suma igual. `Golpes/Pase` → **Angulo Asistencia** y **Fuerza Asistencia** (0 = sin ayuda). El remate no tiene asistencia.
 - Si el cuerpo mira para otro lado, el pase sale peor. **Excepción:** con la pelota detrás sale **taco**.
-- **Globo** ✅: ver §2. `Golpes/Pase` → grupo **Globo** (**Altura Globo** 2,6 m, distancias 3 y 9 m).
+- **Globo** ✅: ver §2. `Golpes/Pase` → grupo **Globo** (**Altura Globo** 3,3 m, distancias 3 y 9 m).
 
 ### 5.5 Remate ✅
 - Se apunta con la **dirección** (stick / WASD).
@@ -114,10 +115,11 @@
 ### 5.7 Chilena ✅
 - **Un salto, y saltar de nuevo en el aire = chilena** ✅: el jugador se tira de espaldas y patea **un poco más arriba de su cabeza** (punto dulce 1,95 m desde los pies, zona generosa). La pelota sale **hacia su espalda**. Si sale más o menos hacia el arco (hasta 60°), **asistencia generosa**: se corrige hacia el arco y falla menos. Gol = "remate chilena" (15 puntos).
 - **No importa hacia dónde mira el jugador.** Se puede intentar también **desde un pase alto**.
-- ⏳ Antes: "con 4 cargas sale buena, sin ellas fallo". Depende de si siguen las cargas (§14).
-- **Siempre termina en el suelo**, de espaldas: 1 s si le pegó, 2 s si no (no camina ni golpea). **Sin pelota (falló): 50 % de lesión por 60 s**: camina al 60 %, no corre y no puede hacer chilenas (el panel de debug lo muestra). Valores: `Golpes/Chilena` → grupo **Caída y lesión**.
-- Ideas que **no** se eligieron: aviso de chilena disponible, cámara lenta, tijera.
-- Hecha en **`golpe_chilena.gd`** (nodo `Golpes/Chilena`). La IA todavía no hace chilenas.
+- **Necesita las 4 cargas ✅** (§5.2): con ellas le pega; **sin ellas no le pega y se cae** (como fallar: 2 s en el suelo y 50 % de lesión).
+- **Fulgor ✅** (`Fulgor` en la pelota, `feedback/fulgor_pelota.gd`): con un **remate** (pie, volea, cabeza, taco) la pelota brilla **naranja** y deja una estela; con la **chilena**, **magenta**. Dura 0,9 s o hasta que otro la toque.
+- **Siempre termina en el suelo**, de espaldas: 0,6 s si le pegó, 1 s si no (no camina ni golpea). **Sin pelota o sin cargas (falló): 50 % de lesión por 10 s**: camina al 60 %, no corre y no puede hacer chilenas. Se ve: **cruz roja que late sobre la cabeza con los segundos que quedan** y **cojea** al caminar (`IndicadorLesion`, `feedback/indicador_lesion.gd`). Valores: `Golpes/Chilena` → grupo **Caída y lesión**.
+- Ideas que **no** se eligieron: cámara lenta, tijera. (El aviso de chilena disponible sí entró: el indicador de cargas, §5.2.)
+- Hecha en **`golpe_chilena.gd`** (nodo `Golpes/Chilena`). La IA también la hace (§10).
 
 ---
 
@@ -181,7 +183,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 | Normal: con el pie, **de volea o de rodilla** (es el mismo gol; decisión de Pudú 2026-12-07) | 5 |
 
 - Si un gol cumple dos tipos, **cuenta el de más valor**.
-- ⏳ Antes de los 20, un gol no pasa de 20 (supuesto de Claude, §14).
+- **Antes de los 20 suma todo ✅ (decisión de Pudú 2026-12-07)**: aunque llegue a 25 o más (por ejemplo, de 15 una chilena = 30: gana).
 
 ### 9.2 Del 20 al 25
 - De **20 a 25**: gol normal (pie, volea, rodilla) **vale 1**; gol de lujo (cabeza, taco, chilena) **vale 5**: un gol de lujo desde el 20 **gana el juego** (nunca se pasa de 25).
@@ -208,6 +210,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 
 ## 10. IA de jugadores ✅
 - La IA **levanta, domina, recibe, da pases y remata**, y **se equivoca** según su perfil (llega mal ubicada, golpea antes del punto dulce, apunta corrido). Juega el que está más cerca de donde caerá la pelota (humano o IA); los demás esperan en su lugar. Nunca toca la pelota si fue el último y picó (no comete doble toque a propósito).
+- **Goles primero ✅ (pedido de Pudú 2026-12-07)**: domina poco y **remata al palo que el arquero deja libre** (`IA` → **Apuntar Al Palo**); solo da un pase si está lejos del arco (más que la **Distancia Remate** del perfil) y un compañero está al menos **Ventaja Pase** m más cerca. Cerca del arco (**Distancia Lujo**) a veces busca un **gol de lujo**: **cabezazo** (una dominada cargada la sube a la frente; **Probabilidad Cabezazo**) o **chilena** (4 dominadas = las 4 cargas, una más cargada que la sube recta, y salto + salto de espaldas al arco; **Probabilidad Chilena**). Si pierde las cargas o la pelota baja, remata normal. Medido (8 partidos): unas 2 chilenas por partido; goles de 0,1 a 1 por partido (con el arco de 5 × 2,1 m de Pudú y el arquero IA más torpe: **Cobertura** 0,7 y **Distancia Atajar** 3 m).
 - Usa los mismos **perfiles** que el arquero (al azar).
 - La IA "aprieta los mismos botones" que un humano: nodo `IA` del jugador (`ia/control_ia.gd`). Casilla **Activa**: prendida juega la IA y el teclado de ese jugador no hace nada. Hoy P2, P3 y P4 juegan con IA.
 - **Fluidez de la IA** (medida con `pruebas_auto/fluidez_ia.tscn`, 8 partidos de 60 s con las 3 IA): de ~27 a ~42 golpes por minuto; el hueco más largo sin golpes, de ~9 s a ~5 s; la pelota quieta, de ~8 s a ~2 s por minuto. Qué la hizo fluir: el que no juega se ofrece de apoyo a 5 m de la pelota (`distancia_apoyo`); reacción más rápida; pase más suave (`vuelo_pase`); recibir de primera; rodear la pelota y no pararse encima de ella. Después: pies más chicos (`Pies` → radio 0,3 → 0,2 m, igual que el cuerpo): roces de pies −54 %, roces totales de ~4,4 a ~3,4 por minuto. Después: cuerpo en cápsula de radio 0,16 (antes cilindro 0,2 con tapa plana: la pelota se quedaba ~3 s sobre la cabeza) y pecho que la suelta un poco más arriba y adelante; de 5 juegos de valores probados fue el mejor: roces de ~3,6 a ~1,8 y faltas de ~1,2 a ~0,6 por minuto, y recibir al pecho deja la pelota a ~0,45 m para dominar antes del piso. **Cancha de baby (16 × 14 m, 4 jugadores, 2026-12-07):** 45 golpes por minuto (igual), pero pelota quieta ~3,6 s por minuto (antes ~0,9), hueco más largo ~5,8 s (antes ~4) y menos goles: falta ajustar la IA a la cancha chica.
@@ -243,18 +246,18 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 | 3 | Dividir el jugador: `jugador.gd` + `Control` + `Golpes` (un script por golpe). | ✅ | Todo funciona igual que antes. |
 | 4 | Persona 1,70 m + zonas visibles + punto dulce y calidad. | ✅ | Se ven zona y calidad del toque. |
 | 5 | Levantar = Dominar desde el piso (sin timing), generoso. | ✅ | Prueba automática: pecho siempre, cabeza en el punto dulce. |
-| 6 | Dominar con calidad, control y desvío; pecho que amortigua; carga. | 🟡 falta: cargas (⏳ §14) | Dominar seguido exige acomodarse. |
+| 6 | Dominar con calidad, control y desvío; pecho que amortigua; carga. | ✅ | Dominar seguido exige acomodarse. Prueba automática: 4 dominadas = chilena lista; al piso se pierden. |
 | 7 | Pase (fuerza, orientación) + taco + globo. | ✅ | Prueba automática: el globo sube sobre la cabeza y es un solo golpe. |
 | 8 | Remate (carga y error, volea, taco). | ✅ | Goles con error según calidad y carga. |
 | 9 | Salto + cabezazo (pase y remate de cabeza). Chilena (segundo salto). | ✅ | Pruebas automáticas: cabecea saltando; chilena de espaldas al arco = gol; chilena sin pelota = cae y se lesiona. |
 | 10 | Feedback: sonido, destello, vibración. | ✅ | Se siente el toque perfecto. |
 | 11 | Arquero: moverse, atajar / rechazar, saque y quemar; control humano. | ✅ | Prueba automática: saque y quemar. |
 | 12 | IA del arquero con perfiles. | ✅ (primera versión) | Prueba automática: ataja un tiro recto y saca. |
-| 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | 🟡 falta: minijuego de inicio (⏳ §14) | Pruebas automáticas: puntos, doble toque, quemar. |
-| 14 | IA de jugadores. | 🟡 hecho: levantar, dominar, recibir, pase, remate, evitar el doble toque, jugar la pelota pegada a un muro · falta: globo, cabezazo y que se equivoque más "a propósito" | Prueba automática: levanta y pasa. Con P2 y P3 en IA el juego sigue solo. |
+| 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | 🟡 falta: minijuego de inicio (al final, con menús y opciones) | Pruebas automáticas: puntos, doble toque, quemar. |
+| 14 | IA de jugadores. | 🟡 hecho: levantar, dominar, recibir, pase, remate, evitar el doble toque, jugar la pelota pegada a un muro, goles primero (remate al palo libre), cabezazo y chilena con cargas · falta: globo, que se equivoque más "a propósito" y más goles contra el arquero IA | Prueba automática: levanta y pasa. Con P2 y P3 en IA el juego sigue solo. |
 | 15 | Castigo (machacar botones). | ⬜ | Al llegar a 25. |
-| 16 | Escena aparte de cámaras (1ª y 3ª persona). | ⬜ | Solo para mostrar y analizar. |
-| 17 | Varios jugadores en la misma PC (`p1_`, `p2_`, `p3_`). | 🟡 hecho: 3 en la misma PC · falta: ⏳ red | Dos o tres personas juegan a la vez. |
+| 16 | Cámaras (1ª y 3ª persona y las del análisis de cámara). | 🟡 hecho: 7 cámaras en Testing3d (F2 o Select), mirar con stick o mouse · falta: ¿escena aparte? (⏳ §14) y que la 3ª persona no atraviese muros | Prueba automática: cambiar de cámara y mirar en 1ª persona. |
+| 17 | Varios jugadores en la misma PC (`p1_` a `p4_`). | 🟡 hecho: hasta 4 en la misma PC (P4 solo con mando) · falta: red (al final, con el juego listo) | Dos o tres personas juegan a la vez. |
 
 ---
 
@@ -263,14 +266,12 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 
 1. **Reglas del 25 con el equipo**: Kurt propone "nadie toca dos veces seguidas"; aquí dominar varias veces sí vale y la falta es tocar → piso → tocar. Hay que unificar.
 2. **Licencia de `dominada.wav`** (copiado del proyecto "juego musical"): ¿es tuyo o libre? Si no, se cambia.
-3. **Patadas animadas**: hoy son gestos de huesos; ¿buscamos animaciones (por ejemplo Mixamo)?
-4. **"Solo golpear la pelota bajando"** y la escalera de alturas pie → rodilla → cabeza: ¿siguen siendo regla? Hoy no están.
-5. **Cargas** (§5.2) y su relación con la chilena: ¿siguen en el plan?
-6. **Puntos antes de los 20**: hoy un gol no pasa de 20 (supuesto de Claude). ¿Así?
-7. **Minijuego de dominar al inicio**: ¿cuándo lo hacemos?
-8. **Reglas del `CLAUDE.md` de la raíz**: conversar con el equipo la propuesta de Kurt antes de cambiarlo (en `main`, lo edita Pudú).
-9. ~~**Tecla para cambiar de cámara**~~ ✅ F2 o Select del mando.
-10. **Fase 17 en red**: ¿se analiza o se queda en la misma PC?
+3. **Patadas animadas**: vamos con **Mixamo** (Pudú ya tiene cuenta, 2026-12-07). Falta elegir y bajar las animaciones (patadas, cabezazo, chilena, cojear) y pasarlas al esqueleto de Quaternius.
+4. **"Golpear la pelota bajando"**: hoy no es regla (se explicó cómo funciona); ¿lo modulamos?
+5. **Reglas del `CLAUDE.md` de la raíz**: después de trabajar en paralelo y comparar los juegos (en `main`, lo edita Pudú).
+6. **Fase 17 en red**: se prueba al final, con el juego listo.
+7. **Cámaras (fase 16)**: ya están todas en Testing3d; ¿hace falta igual una escena aparte solo de cámaras?
+8. **Minijuego de dominar al inicio, menús y opciones**: al final.
 
 ---
 
