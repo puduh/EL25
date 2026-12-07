@@ -1,9 +1,12 @@
 # control_ia.gd — IA: un "Control" que aprieta los MISMOS botones que un humano (moverse, golpear, atajar).
-# LARGO (~490 líneas): se acepta en la prueba porque jugador y arquero comparten la lectura de la pelota. En la
+# LARGO (~605 líneas): se acepta en la prueba porque jugador y arquero comparten la lectura de la pelota. En la
 # versión base: separar ia_jugador.gd e ia_arquero.gd sobre una base común.
 # Va en jugador.tscn como nodo "IA". Con "activa" encendida apaga el Control de teclado de ese jugador.
 # JUGADOR: si es el más cercano a donde caerá la pelota, va, se ubica para dejarla en el punto dulce y golpea:
-#   domina unas veces (según el perfil), y después pasa al compañero más cercano o remata si está cerca del arco.
+#   GOLES PRIMERO: domina poco y remata al palo que el arquero deja libre; solo pasa si está lejos del arco y un
+#   compañero está bastante más cerca. Cerca del arco a veces busca un GOL DE LUJO: CABEZAZO (una dominada cargada
+#   la sube a la frente) o CHILENA (4 dominadas = las 4 cargas, una más cargada para subirla recta, y salto + salto
+#   de espaldas al arco). Si pierde las cargas o la pelota baja de la frente, remata normal.
 #   Si no le toca, espera en su lugar. Nunca la toca si fue el último y la pelota picó (doble toque).
 #   MUROS: si su lugar ideal queda detrás de una pared (pelota pegada al muro), la pasa en diagonal contra la pared
 #   (rebota hacia la cancha); si igual se traba empujando, le pega hacia donde mira (segundos_trabado).
@@ -45,6 +48,21 @@ const PERFILES := [
 ## Si le faltan más de estos metros para llegar a donde va, corre (como un humano manteniendo Correr).
 @export var distancia_correr: float = 3.0
 
+@export_group("Goles (lo primero)")
+## A menos de esta distancia del arco (m) a veces busca un gol de lujo (cabezazo o chilena).
+@export var distancia_lujo: float = 8.0
+## Probabilidad (0–1) de buscar una chilena: domina 4 veces (las cargas), la sube recta y se tira de espaldas al arco.
+@export_range(0.0, 1.0) var probabilidad_chilena: float = 0.3
+## Probabilidad (0–1) de buscar un cabezazo: la sube con una dominada cargada y remata de cabeza.
+@export_range(0.0, 1.0) var probabilidad_cabezazo: float = 0.3
+## Solo da un pase si está lejos del arco y un compañero está al menos esto (m) más cerca; si no, remata.
+@export var ventaja_pase: float = 2.0
+## A qué parte del medio ancho del arco apunta el remate, hacia el palo que el arquero deja libre (0 = al centro, 1 = al palo).
+@export_range(0.0, 1.0) var apuntar_al_palo: float = 0.85
+## A qué altura (m desde los pies) espera la pelota para el cabezazo y para la chilena.
+@export var altura_cabezazo: float = 1.6
+@export var altura_chilena: float = 1.5
+
 @export_group("Muros")
 ## Distancia (m) que deja entre su centro y un muro cuando su lugar ideal queda detrás de él (el cuerpo mide 0,22 de radio).
 @export var margen_muro: float = 0.35
@@ -57,9 +75,9 @@ const PERFILES := [
 ## Dónde se para el arquero: esta distancia (m) delante de la línea del arco.
 @export var distancia_linea: float = 1.0
 ## Hasta dónde se corre a los costados: parte de la mitad del ancho del arco (1 = hasta el palo).
-@export_range(0.0, 1.0) var cobertura: float = 0.85
+@export_range(0.0, 1.0) var cobertura: float = 0.7
 ## Distancia (m) a la que un tiro que viene al arco le hace estirar las manos.
-@export var distancia_atajar: float = 4.0
+@export var distancia_atajar: float = 3.0
 ## Si un tiro que viene va a pasar a más de esto (m) a su costado, se tira (salto + lado, como un humano).
 @export var distancia_estirada: float = 1.0
 
@@ -82,6 +100,7 @@ var _objetivo: Vector3 = Vector3.ZERO
 var _reaccion_hasta_ms: int = 0
 var _lugar_espera: Vector3 = Vector3.ZERO
 var _con_pelota_desde_ms: int = -1
+var _lujo: String = ""  # gol de lujo que busca en esta jugada: "", "cabeza" o "chilena"
 var _trabado_desde_ms: int = -1  # desde cuándo empuja sin avanzar (−1 = no está trabado)
 
 
@@ -148,6 +167,18 @@ func _nuevo_plan() -> void:
 	_paciente = randf() < perfil.precision
 	if _dominadas == 0:
 		_dominadas_meta = randi_range(perfil.dominadas_min, perfil.dominadas_max)
+		# GOLES PRIMERO: cerca del arco, a veces busca un gol de lujo; si no, domina poco y remata.
+		_lujo = ""
+		if _arco != null and _a_distancia_del_arco(jugador.global_position) < distancia_lujo:
+			var suerte := randf()
+			if suerte < probabilidad_chilena and not jugador.esta_lesionado():
+				_lujo = "chilena"
+				_dominadas_meta = 5  # 4 para las cargas y la 5.ª, cargada, la sube recta para tirarse
+			elif suerte < probabilidad_chilena + probabilidad_cabezazo:
+				_lujo = "cabeza"
+				_dominadas_meta = 1  # una dominada cargada la sube a la altura de la frente
+			else:
+				_dominadas_meta = mini(_dominadas_meta, 1)
 
 
 func _physics_process(_delta: float) -> void:
@@ -163,22 +194,37 @@ func _physics_process(_delta: float) -> void:
 # ---------------------------------------------------------------- Jugador de campo
 
 func _jugar_campo() -> void:
-	var punto := _punto_para(jugador)
 	if _alguien_la_tiene_en_las_manos() or _prohibido(jugador) or _mas_cercano() != jugador:
 		_esperar()
 		return
 	if Time.get_ticks_msec() < _reaccion_hasta_ms:
 		_caminar(_objetivo)  # todavía reaccionando: sigue hacia donde iba
 		return
+	# Gol de lujo que ya no se puede (perdió las cargas o la pelota bajó de la frente): vuelve al remate normal.
+	if (_lujo == "chilena" and _dominadas >= _dominadas_meta and not _tiene_cargas()) \
+			or (_lujo == "cabeza" and _plan == "Remate" and _pelota.linear_velocity.y < 0.0 and jugador.altura_sobre_pies(_pelota) < 1.2):
+		_lujo = ""
+		_plan = ""
 	# RECIBIR: una pelota rápida de otro (pase, rebote) se recibe de frente y dominando (levantándola).
 	var recibiendo := _va_rapida() and _ultimo_toque != jugador
 	if recibiendo:
 		_plan = "Dominar"
 	elif _plan == "":
-		_elegir_golpe(punto)
+		_elegir_golpe(_punto_para(jugador))
+	# Cabezazo y chilena esperan la pelota más arriba (frente o sobre la cabeza), no en los pies.
+	var altura_objetivo := altura_golpe
+	if _plan == "Chilena":
+		altura_objetivo = altura_chilena
+	elif _plan == "Remate" and _lujo == "cabeza":
+		altura_objetivo = altura_cabezazo
+	var punto := _punto_para(jugador, altura_objetivo)
 	var v := _pelota.linear_velocity
 	var hacia := -Vector3(v.x, 0.0, v.z).normalized() if recibiendo else _direccion_del_golpe(punto)
+	if _plan == "Chilena":
+		hacia = -hacia  # de espaldas al arco: la chilena sale hacia la espalda
 	var distancia_ideal: float = jugador.get_node("Golpes/" + _plan).distancia_ideal
+	if _plan == "Remate" and _lujo == "cabeza":
+		distancia_ideal = jugador.get_node("Golpes/Remate").distancia_ideal_cabeza
 	_objetivo = punto - hacia * distancia_ideal + _error
 	# Nunca pararse encima de la pelota (los pies la tocarían sin querer).
 	var separacion := _objetivo - punto
@@ -233,8 +279,8 @@ func _va_rapida() -> bool:
 
 ## Dónde le conviene a "quien" tomar la pelota: donde baja a la altura de golpe y, si va rápida,
 ## el punto de su camino más cercano a "quien" (así el receptor de un pase sale a cortarla).
-func _punto_para(quien: Node3D) -> Vector3:
-	var punto := _punto_de_golpe()
+func _punto_para(quien: Node3D, altura: float = -1.0) -> Vector3:
+	var punto := _punto_de_golpe(altura_golpe if altura < 0.0 else altura)
 	if _va_rapida():
 		var camino := Vector3(_pelota.linear_velocity.x, 0.0, _pelota.linear_velocity.z).normalized()
 		punto += camino * clampf((quien.global_position - punto).dot(camino), 0.0, 8.0)
@@ -242,12 +288,12 @@ func _punto_para(quien: Node3D) -> Vector3:
 	return punto
 
 
-## Dónde estará la pelota cuando baje a "altura_golpe" (si rueda: un poco más adelante en su camino).
-func _punto_de_golpe() -> Vector3:
+## Dónde estará la pelota cuando baje a "altura" (m desde los pies; si rueda: un poco más adelante en su camino).
+func _punto_de_golpe(altura: float) -> Vector3:
 	var p := _pelota.global_position
 	var v := _pelota.linear_velocity
 	var g: float = float(ProjectSettings.get_setting("physics/3d/default_gravity")) * _pelota.gravity_scale
-	var sobre := p.y - (_pies() + altura_golpe)
+	var sobre := p.y - (_pies() + altura)
 	var discriminante := v.y * v.y + 2.0 * g * sobre
 	var t := 0.25
 	if sobre > 0.02 and discriminante > 0.0:
@@ -257,19 +303,52 @@ func _punto_de_golpe() -> Vector3:
 	return punto
 
 
+## GOLES PRIMERO: domina lo que planeó y después remata (o se tira la chilena). Solo da un pase si está lejos del
+## arco y un compañero está bastante más cerca ("ventaja_pase"); si no, remata igual desde donde esté.
 func _elegir_golpe(punto: Vector3) -> void:
-	_receptor = _companero_mas_cercano()
+	_receptor = _mejor_ubicado(punto)
+	var distancia := _a_distancia_del_arco(punto)
 	if _dominadas < _dominadas_meta:
 		_plan = "Dominar"
-	elif _receptor == null or _a_distancia_del_arco(punto) < perfil.distancia_remate:
+	elif _lujo == "chilena":
+		_plan = "Chilena"
+	elif _lujo == "cabeza" or distancia < perfil.distancia_remate or _receptor == null:
 		_plan = "Remate"
 	else:
 		_plan = "Pase"
 
 
+## El compañero de cancha que está al menos "ventaja_pase" m más cerca del arco que "punto" (el más cercano al arco), o null.
+func _mejor_ubicado(punto: Vector3) -> Node3D:
+	var mejor: Node3D = null
+	var mejor_distancia := _a_distancia_del_arco(punto) - ventaja_pase
+	for j in _jugadores_de_campo():
+		if j == jugador:
+			continue
+		var d := _a_distancia_del_arco(j.global_position)
+		if d < mejor_distancia:
+			mejor = j
+			mejor_distancia = d
+	return mejor
+
+
+## GOLES PRIMERO: apunta al palo que el arquero deja más libre ("apuntar_al_palo" del medio ancho del arco), no al centro.
+## Devuelve cuánto correrse del centro, a lo ancho del arco (m).
+func _lado_libre() -> float:
+	var arquero: Node3D = null
+	for j in get_tree().get_nodes_in_group("jugadores"):
+		if j.al_arco:
+			arquero = j
+	var medio: float = (_arco.get("ancho") if _arco.get("ancho") != null else 3.0) * 0.5 * apuntar_al_palo
+	if arquero == null:
+		return 0.0
+	var donde := (arquero.global_position - _arco.global_position).dot(_arco.global_basis.x)
+	return -medio if donde > 0.0 else medio
+
+
 ## Hacia dónde quiere mandar la pelota: al compañero (pase) o al arco (remate y dominadas).
 func _direccion_del_golpe(punto: Vector3) -> Vector3:
-	var destino := _arco.global_position + _arco.global_basis.x * _error_apuntar if _arco != null else Vector3.FORWARD * 20.0
+	var destino := _arco.global_position + _arco.global_basis.x * (_lado_libre() + _error_apuntar) if _arco != null else Vector3.FORWARD * 20.0
 	if _plan == "Pase" and is_instance_valid(_receptor):
 		destino = _receptor.global_position
 	var hacia := destino - punto
@@ -283,7 +362,15 @@ func _intentar(hacia: Vector3, distancia_ideal: float, recibiendo: bool = false)
 	jugador.mirar_hacia(hacia)
 	# Cerca de su lugar se acomoda sin girar hacia donde camina (así queda mirando hacia donde golpeará).
 	jugador.fijar_mirada = jugador.global_position.distance_to(_objetivo) < 1.5
+	if _plan == "Chilena":
+		_intentar_chilena()
+		return
 	if not jugador.golpe_listo(_plan):
+		return
+	if _plan == "Remate" and _lujo == "cabeza":
+		# Cabezazo: espera que la pelota esté en la frente (y mirar al arco).
+		if jugador.zona_de_la_pelota() == "frente" and jugador.mirando.dot(hacia) > 0.8:
+			jugador.intentar_golpe(_plan, _carga())
 		return
 	var altura: float = jugador.altura_sobre_pies(_pelota)
 	var en_el_piso: bool = altura < _pelota.radio() + 0.05 and absf(_pelota.linear_velocity.y) < 0.5
@@ -308,8 +395,37 @@ func _intentar(hacia: Vector3, distancia_ideal: float, recibiendo: bool = false)
 		jugador.intentar_golpe(_plan, _carga())
 
 
+## Chilena (con las 4 cargas y la pelota subida recta): de espaldas al arco, salta cuando la pelota cae a la altura
+## de la cabeza y, ya en el aire, salta otra vez (= chilena, igual que un humano).
+func _intentar_chilena() -> void:
+	var altura: float = jugador.altura_sobre_pies(_pelota)
+	var lado := Vector3(_pelota.global_position.x - jugador.global_position.x, 0.0, _pelota.global_position.z - jugador.global_position.z)
+	if jugador.is_on_floor():
+		var cayendo: bool = _pelota.linear_velocity.y < 0.5
+		if cayendo and altura > 1.3 and altura < 2.4 and lado.length() < 0.8 and jugador.mirando.dot(-_direccion_al_arco()) > 0.7:
+			jugador.saltar()
+	elif jugador.golpe_listo("Chilena") or altura < 1.0:
+		jugador.saltar()  # segundo salto en el aire = chilena (si la pelota ya bajó, igual se tira: se cae)
+
+
+func _direccion_al_arco() -> Vector3:
+	if _arco == null:
+		return Vector3.FORWARD
+	var hacia := _arco.global_position - jugador.global_position
+	hacia.y = 0.0
+	return hacia.normalized()
+
+
+func _tiene_cargas() -> bool:
+	var cargas := jugador.get_node_or_null("Cargas")
+	return cargas != null and cargas.tiene_4_cargas
+
+
 func _carga() -> float:
 	match _plan:
+		"Dominar":
+			# La última dominada antes de un gol de lujo va cargada: sube recta, a la frente o sobre la cabeza.
+			return 1.0 if _lujo != "" and _dominadas == _dominadas_meta - 1 else 0.0
 		"Remate":
 			return perfil.fuerza_remate
 		"Pase":
