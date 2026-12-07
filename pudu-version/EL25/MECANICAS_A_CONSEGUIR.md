@@ -26,10 +26,10 @@
 | **Dominar** | Toque con la zona donde está la pelota (pies, rodilla, cabeza; pecho = control). **Con la pelota en el piso, la levanta** (no hay botón Levantar, decisión 2026-12-06). |
 | **Pase** | Pase con fuerza regulable (mantener). Con la pelota atrás = **taco**. |
 | **Remate** | Tiro al arco (mantener para cargar). Con la pelota atrás = **taco**. |
-| **Correr** | Mantener mientras te mueves: de 3 a **5,5 m/s** (`jugador` → **Velocidad Correr**). Elegido mirando juegos y partidos reales: correr ≈ 1,3–1,8 veces el trote. **Estamina ✅**: alcanza para ~4 s de carrera, se recarga en 5 s sin correr (quieto, el doble de rápido); vacía, vuelve a caminar hasta recargar un 30 %. El anillo de los pies la muestra (grupo **Estamina** en `jugador`). No es conducción: los roces siguen amortiguados. La IA corre si le faltan más de 3 m. |
-| **Salto** | **Solo agrega altura.** En el aire se usan los mismos botones con la zona donde quede la pelota: delante de la cara → pase o remate de cabeza. **Saltar de nuevo en el aire = chilena** (hoy solo está el espacio, §5.7). No hay doble salto. **Al arco, salto + izquierda o derecha = tirarse** (estirada, §8). |
+| **Correr** | Mantener mientras te mueves: de 3 a **5,5 m/s** (`jugador` → **Velocidad Correr**). Elegido mirando juegos y partidos reales: correr ≈ 1,3–1,8 veces el trote. **Estamina ✅**: alcanza para ~1,3 s de carrera (un pique corto, ~7 m; antes 4 s), se recarga en 5 s sin correr (quieto, el doble de rápido); vacía, vuelve a caminar hasta recargar un 30 %. El anillo de los pies la muestra (grupo **Estamina** en `jugador`). No es conducción: los roces siguen amortiguados. La IA corre si le faltan más de 3 m. |
+| **Salto** | **Solo agrega altura.** En el aire se usan los mismos botones con la zona donde quede la pelota: delante de la cara → pase o remate de cabeza. **Saltar de nuevo en el aire = chilena** (§5.7). No hay doble salto. **Al arco, salto + izquierda o derecha = tirarse** (estirada, §8). |
 | **Atajar** | Al arco: mantener para tomar la pelota con las manos (§8). **Fuera del arco: mantener = caminar sin girar** (fijar mirada): para acomodarse y dar la espalda a la pelota (taco). |
-| **Globo** | **Mantener Pase y, sin soltarlo, apretar Dominar** cerca de la pelota: pase alto (45°) con la fuerza cargada en Pase. Si la pelota no llegó, espera como el buffer. |
+| **Globo** | **Mantener Pase y, sin soltarlo, apretar Dominar** cerca de la pelota: pase alto que **siempre pasa sobre la cabeza** de cualquier jugador (sube 2,6 m); la carga de Pase elige **qué tan lejos cae** (3 a 9 m). El que recibe tiene que acomodarse para dominar o cabecear. Si la pelota no llegó, espera como el buffer. |
 
 - **El golpe se hace según la zona del cuerpo donde está la pelota** y su **punto dulce** (§4).
 - Los golpes salen **al soltar** el botón (mantener = carga).
@@ -99,7 +99,7 @@
 - **Fuerza regulable**: mantener el botón.
 - **Asistencia de pase ✅ (decisión 2026-12-06, cambia la anterior "sin asistencia")**: no es automática. Si apuntas a menos de 25° de un compañero **de cancha** (nunca al arquero), el pase se corrige un 70 % hacia él; el error del punto dulce y de la carga se suma igual. `Golpes/Pase` → **Angulo Asistencia** y **Fuerza Asistencia** (0 = sin ayuda). El remate no tiene asistencia.
 - Si el cuerpo mira para otro lado, el pase sale peor. **Excepción:** con la pelota detrás sale **taco**.
-- **Globo** ✅: ver §2. `Golpes/Pase` → **Angulo Globo** (45°).
+- **Globo** ✅: ver §2. `Golpes/Pase` → grupo **Globo** (**Altura Globo** 2,6 m, distancias 3 y 9 m).
 
 ### 5.5 Remate ✅
 - Se apunta con la **dirección** (stick / WASD).
@@ -111,13 +111,13 @@
 - **Cabezazo**: el Salto solo sube al jugador (y sus zonas). Con la pelota en la zona **frente**, Pase o Remate cabecean; en la zona **cabeza** (encima), Dominar.
 - **Taco**: sirve para **pase y remate**, no para dominar. Para dar la espalda a la pelota: mantener **Atajar** (fijar mirada) y caminar hacia atrás o al lado.
 
-### 5.7 Chilena ✅ (se construye al final, pero se deja planificada)
-- **Un salto, y saltar de nuevo en el aire para golpear con chilena**, con la **pelota por encima de la cabeza** y **bajando**. Hoy el segundo salto llega a `jugador.saltar()` y no hace nada (espacio listo: falta `golpes/golpe_chilena.gd` en un nodo `Golpes/Chilena`, sin gesto ni efecto todavía).
+### 5.7 Chilena ✅
+- **Un salto, y saltar de nuevo en el aire = chilena** ✅: el jugador se tira de espaldas y patea **un poco más arriba de su cabeza** (punto dulce 1,95 m desde los pies, zona generosa). La pelota sale **hacia su espalda**. Si sale más o menos hacia el arco (hasta 60°), **asistencia generosa**: se corrige hacia el arco y falla menos. Gol = "remate chilena" (15 puntos).
 - **No importa hacia dónde mira el jugador.** Se puede intentar también **desde un pase alto**.
 - ⏳ Antes: "con 4 cargas sale buena, sin ellas fallo". Depende de si siguen las cargas (§14).
-- **El fallo tiene probabilidad de lesión**: se mueve más lento un rato. `@export`: `probabilidad_lesion`, `duracion_lesion` (s), `velocidad_lesionado` (%).
+- **Siempre termina en el suelo**, de espaldas: 1 s si le pegó, 2 s si no (no camina ni golpea). **Sin pelota (falló): 50 % de lesión por 60 s**: camina al 60 %, no corre y no puede hacer chilenas (el panel de debug lo muestra). Valores: `Golpes/Chilena` → grupo **Caída y lesión**.
 - Ideas que **no** se eligieron: aviso de chilena disponible, cámara lenta, tijera.
-- 💡 Cálculo por posición: zona de chilena **por encima de la cabeza** (cabeza +0,1 a +0,6 m, `@export`) que sube con el salto; dentro del alcance; pelota bajando; punto dulce más chico. Script propio **`golpe_chilena.gd`**.
+- Hecha en **`golpe_chilena.gd`** (nodo `Golpes/Chilena`). La IA todavía no hace chilenas.
 
 ---
 
@@ -244,14 +244,14 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 | 4 | Persona 1,70 m + zonas visibles + punto dulce y calidad. | ✅ | Se ven zona y calidad del toque. |
 | 5 | Levantar = Dominar desde el piso (sin timing), generoso. | ✅ | Prueba automática: pecho siempre, cabeza en el punto dulce. |
 | 6 | Dominar con calidad, control y desvío; pecho que amortigua; carga. | 🟡 falta: cargas (⏳ §14) | Dominar seguido exige acomodarse. |
-| 7 | Pase (fuerza, orientación) + taco + globo. | ✅ | Prueba automática: el globo sale a ~45° y es un solo golpe. |
+| 7 | Pase (fuerza, orientación) + taco + globo. | ✅ | Prueba automática: el globo sube sobre la cabeza y es un solo golpe. |
 | 8 | Remate (carga y error, volea, taco). | ✅ | Goles con error según calidad y carga. |
-| 9 | Salto + cabezazo (pase y remate de cabeza). Espacio para la chilena (segundo salto). | ✅ | Pruebas automáticas: cabecea saltando (pies a ~1 m), segundo salto no salta. |
+| 9 | Salto + cabezazo (pase y remate de cabeza). Chilena (segundo salto). | ✅ | Pruebas automáticas: cabecea saltando; chilena de espaldas al arco = gol; chilena sin pelota = cae y se lesiona. |
 | 10 | Feedback: sonido, destello, vibración. | ✅ | Se siente el toque perfecto. |
 | 11 | Arquero: moverse, atajar / rechazar, saque y quemar; control humano. | ✅ | Prueba automática: saque y quemar. |
 | 12 | IA del arquero con perfiles. | ✅ (primera versión) | Prueba automática: ataja un tiro recto y saca. |
 | 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | 🟡 falta: minijuego de inicio (⏳ §14) | Pruebas automáticas: puntos, doble toque, quemar. |
-| 14 | IA de jugadores. | 🟡 hecho: levantar, dominar, recibir, pase, remate, evitar el doble toque · falta: globo, cabezazo y que se equivoque más "a propósito" | Prueba automática: levanta y pasa. Con P2 y P3 en IA el juego sigue solo. |
+| 14 | IA de jugadores. | 🟡 hecho: levantar, dominar, recibir, pase, remate, evitar el doble toque, jugar la pelota pegada a un muro · falta: globo, cabezazo y que se equivoque más "a propósito" | Prueba automática: levanta y pasa. Con P2 y P3 en IA el juego sigue solo. |
 | 15 | Castigo (machacar botones). | ⬜ | Al llegar a 25. |
 | 16 | Escena aparte de cámaras (1ª y 3ª persona). | ⬜ | Solo para mostrar y analizar. |
 | 17 | Varios jugadores en la misma PC (`p1_`, `p2_`, `p3_`). | 🟡 hecho: 3 en la misma PC · falta: ⏳ red | Dos o tres personas juegan a la vez. |
