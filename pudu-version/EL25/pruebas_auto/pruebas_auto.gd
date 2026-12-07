@@ -37,6 +37,7 @@ func _ready() -> void:
 	add_child(capa)
 	_nivel = ESCENA.instantiate()
 	_nivel.get_node("pj4").free()  # las pruebas de siempre son con 3 jugadores (P4 se cruzaría en los pases de prueba)
+	_nivel.get_node("PantallaFinal").activa = false  # que llegar a 25 en una prueba no congele el juego
 	for nombre in ["pj", "pj2", "pj3"]:  # las pruebas de siempre son sin IA; las de IA la prenden ellas
 		_nivel.get_node(nombre + "/IA").activa = false
 	add_child(_nivel)
