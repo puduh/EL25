@@ -1,6 +1,6 @@
 # destello_toque.gd — DESTELLO en la pelota cuando un golpe sale casi perfecto (punto dulce).
 # Escucha la señal golpeo del jugador, que trae la calidad del golpe. Saque y quemar no tienen
-# calidad: no destellan. Es parte del juego (no es ayuda visual): F1 no lo apaga.
+# calidad: no destellan. Es parte del juego (no es ayuda visual): Retroceso (ayudas) no lo apaga.
 # Va en jugador.tscn como hijo del jugador. La vibración del mando (mismo momento, más fuerte) está en el Control.
 extends Node3D
 

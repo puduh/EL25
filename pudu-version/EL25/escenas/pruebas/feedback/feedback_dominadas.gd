@@ -4,7 +4,7 @@
 # Las líneas las muestra el panel de debug (PanelDebug, panel_partida.gd), todas juntas, con texto_debug().
 # La serie termina cuando la pelota toca el piso, se reinicia o se da un pase / remate.
 # SONIDO: cada dominada (también levantarla del piso) suena.
-#   El sonido NO es ayuda visual: sigue sonando con F1 apagado.
+#   El sonido NO es ayuda visual: sigue sonando con las ayudas apagadas (Retroceso).
 extends Node3D
 
 ## El jugador al que se le cuentan las dominadas (normalmente el nodo padre).

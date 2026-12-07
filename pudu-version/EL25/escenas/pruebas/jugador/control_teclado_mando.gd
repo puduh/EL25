@@ -1,5 +1,5 @@
 # control_teclado_mando.gd — El ÚNICO script que lee botones (teclado y mando) y hace vibrar el mando. La IA es otro "Control".
-# LARGO (~190 líneas): se acepta porque botones y vibración son el mismo mando. En la versión base: la vibración en su propio nodo de feedback.
+# LARGO (~240 líneas): se acepta porque botones, mirar (1a persona) y vibración son el mismo mando. En la versión base: la vibración en su propio nodo de feedback y el mirar en el rig de la cámara.
 # Mover → dirección según la cámara activa; mantener Correr (Shift izq. / Shift der. / X) = correr; saltar. Dominar, pase y remate golpean al SOLTAR;
 # mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_, p4_):
 # p1 WASD, Espacio, K dominar, L pase, J remate, I atajar · p2 flechas, Num0, Num1/2/3, Num5 atajar
@@ -8,6 +8,8 @@
 # BUFFER (generoso): si sueltas un golpe y la pelota todavía no llega, el apretón queda guardado unos
 # instantes y sale solo apenas la pelota entra a la zona (jugador.golpe_listo()). Así no se frena el juego.
 # GLOBO: mantener Pase y, sin soltarlo, apretar Dominar = pase alto. SALTO en el aire = chilena (jugador.saltar()).
+# PRIMERA Y TERCERA PERSONA: si la cámara activa cuelga de este jugador (1A o Camara3aPersona de P1), el STICK DERECHO o el MOUSE la giran
+# para mirar (izquierda/derecha y arriba/abajo). Con esa cámara el mouse queda atrapado en la ventana: Esc lo suelta, clic lo vuelve a atrapar.
 extends Node
 
 ## Mientras se mantiene un golpe: su nombre ("Dominar", "Pase", "Remate") y la carga (0 a 1).
@@ -30,6 +32,19 @@ signal carga_cambio(golpe: String, fraccion: float)
 @export_group("Buffer (apretar antes de tiempo)")
 ## Segundos que un golpe apretado antes de tiempo espera a la pelota. 0 = sin buffer.
 @export var buffer: float = 0.4
+
+@export_group("Mirar en primera persona (stick derecho o mouse)")
+## Grados por segundo con el stick derecho a fondo.
+@export var giro_stick: float = 140.0
+## Grados por cada píxel que se mueve el mouse.
+@export var giro_mouse: float = 0.15
+## Lo más que se puede mirar hacia arriba y hacia abajo (grados). Hacia abajo se ven los pies.
+@export var limite_arriba: float = 60.0
+@export var limite_abajo: float = 80.0
+## Encendido = stick o mouse hacia arriba mira hacia abajo (como en un avión).
+@export var invertir_vertical: bool = false
+## Movimiento mínimo del stick que se toma en cuenta (evita que la cámara se mueva sola).
+@export_range(0.0, 0.5) var zona_muerta_stick: float = 0.15
 
 @export_group("Vibración del mando")
 ## Encendido = el mando vibra con los toques (solo si este jugador lo maneja un humano con mando).
@@ -70,7 +85,7 @@ func _conectar_pelota() -> void:
 		pelota.golpeada.connect(_vibrar_roce)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if jugador == null:
 		return
 	var entrada := Input.get_vector(prefijo + "izquierda", prefijo + "derecha", prefijo + "adelante", prefijo + "atras")
@@ -101,6 +116,7 @@ func _physics_process(_delta: float) -> void:
 					_guardados[GOLPES[accion]] = [carga, Time.get_ticks_msec() + int(buffer * 1000.0)]
 	_soltar_guardados()
 	_avisar_carga()
+	_mirar(delta)
 
 
 ## GLOBO: con Pase apretado (sin soltarlo), Dominar lanza un pase alto con la fuerza que llevaba Pase.
@@ -165,6 +181,59 @@ func _direccion_segun_camara(entrada: Vector2) -> Vector3:
 	return (derecha.normalized() * entrada.x - frente.normalized() * entrada.y).limit_length(1.0)
 
 
+# ---------------------------------------------------------------- Mirar en primera persona
+
+var _mouse_suelto: bool = false  # el jugador soltó el mouse con Esc
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if not is_physics_processing() or _camara_propia() == null:
+		return
+	if evento is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_girar_camara(_camara_propia(), -evento.relative.x * giro_mouse, -evento.relative.y * giro_mouse)
+	elif evento is InputEventKey and evento.pressed and evento.keycode == KEY_ESCAPE:
+		_mouse_suelto = true
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	elif evento is InputEventMouseButton and evento.pressed:
+		_mouse_suelto = false
+
+
+## Cada ciclo: atrapa o suelta el mouse según la cámara activa y gira con el stick derecho.
+func _mirar(delta: float) -> void:
+	var camara := _camara_propia()
+	if camara == null:
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		return
+	if not _mouse_suelto and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	var stick := Vector2(Input.get_joy_axis(_numero_mando(), JOY_AXIS_RIGHT_X), Input.get_joy_axis(_numero_mando(), JOY_AXIS_RIGHT_Y))
+	if stick.length() > zona_muerta_stick:
+		_girar_camara(camara, -stick.x * giro_stick * delta, -stick.y * giro_stick * delta)
+
+
+## La cámara activa si cuelga de este jugador (primera persona); si no, null.
+func _camara_propia() -> Camera3D:
+	var camara := get_viewport().get_camera_3d()
+	return camara if camara != null and jugador != null and jugador.is_ancestor_of(camara) else null
+
+
+## Gira la cámara: horizontal sin límite; vertical entre limite_abajo y limite_arriba (grados).
+## Primera persona: gira la cámara misma. Tercera persona (Rig → Pivot → Camera3D): gira el Pivot y la cámara
+## da vueltas alrededor del jugador; ahí no sube de la horizontal (si no, quedaría bajo el piso).
+func _girar_camara(camara: Camera3D, horizontal: float, vertical: float) -> void:
+	if invertir_vertical:
+		vertical = -vertical
+	var nodo: Node3D = camara.get_parent() if camara.get_parent().name == "Pivot" else camara
+	nodo.rotation.y += deg_to_rad(horizontal)
+	nodo.rotation.x = clampf(nodo.rotation.x + deg_to_rad(vertical), deg_to_rad(-limite_abajo), deg_to_rad(limite_arriba if nodo == camara else 0.0))
+
+
+## Número del mando de este jugador (el del Inspector, o según el prefijo: p1_ → 0, p2_ → 1...).
+func _numero_mando() -> int:
+	return mando if mando >= 0 else maxi(int(prefijo.substr(1, 1)) - 1, 0)
+
+
 # ---------------------------------------------------------------- Vibración
 
 func _vibrar_golpe(_golpe: String, calidad: float) -> void:
@@ -179,7 +248,7 @@ func _vibrar_roce(por: Node, golpe: String) -> void:
 
 ## Vibra el mando de este jugador, solo si lo maneja un humano (con la IA activa este Control está apagado).
 func _vibrar(cual: Vector2) -> void:
-	var numero := mando if mando >= 0 else maxi(int(prefijo.substr(1, 1)) - 1, 0)
+	var numero := _numero_mando()
 	if not vibrar or not is_physics_processing() or not numero in Input.get_connected_joypads():
 		return
 	Input.start_joy_vibration(numero, cual.x * 0.5, cual.x, cual.y)

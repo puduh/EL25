@@ -65,7 +65,7 @@ var _materiales: Dictionary = {}
 
 
 func _ready() -> void:
-	# AYUDA VISUAL (debug): las zonas de colores se prenden y apagan con la casilla "Mostrar Ayudas" o F1.
+	# AYUDA VISUAL (debug): las zonas de colores se prenden y apagan con la casilla "Mostrar Ayudas" o la tecla Retroceso.
 	add_to_group("ayudas_visuales")
 	if mostrar_zonas:
 		_dibujar_zonas()

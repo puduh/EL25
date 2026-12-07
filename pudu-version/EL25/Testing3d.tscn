@@ -3,12 +3,12 @@
 [ext_resource type="PackedScene" uid="uid://dov6ar6e21xrr" path="res://escenas/pruebas/pelota/pelota.tscn" id="5_p2nue"]
 [ext_resource type="PackedScene" uid="uid://bn6cyuegrmpue" path="res://escenas/pruebas/jugador/jugador.tscn" id="6_pj"]
 [ext_resource type="PackedScene" uid="uid://dclddg7yspc6w" path="res://escenas/pruebas/arco/arco.tscn" id="8_arco"]
-[ext_resource type="PackedScene" path="res://escenas/pruebas/cancha/cancha_baby.tscn" id="15_cancha"]
 [ext_resource type="Script" uid="uid://krrknjgjd2y2" path="res://escenas/pruebas/partida/partida_prueba.gd" id="9_partida"]
 [ext_resource type="Script" uid="uid://dmryc6nqo4p8q" path="res://escenas/pruebas/partida/arbitro_25.gd" id="11_arbitro"]
 [ext_resource type="Script" uid="uid://bi4m5cbnh2nep" path="res://escenas/pruebas/partida/puntos_25.gd" id="12_puntos"]
 [ext_resource type="Script" uid="uid://dfrchdxs7f85c" path="res://escenas/pruebas/partida/marcador_25.gd" id="13_marcador"]
 [ext_resource type="Script" uid="uid://bfmv3g25e2hni" path="res://escenas/pruebas/partida/panel_partida.gd" id="14_panel"]
+[ext_resource type="PackedScene" uid="uid://crf14tb2ts0hx" path="res://escenas/pruebas/cancha/cancha_baby.tscn" id="15_cancha"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8vkxt"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -32,27 +32,39 @@ shadow_enabled = true
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1643356537]
 environment = SubResource("Environment_qp674")
 
-[node name="Cancha" parent="." instance=ExtResource("15_cancha")]
+[node name="Cancha" parent="." unique_id=1650315683 instance=ExtResource("15_cancha")]
 
 [node name="pj" parent="." unique_id=1498326525 instance=ExtResource("6_pj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1856896, 2.5)
 
 [node name="Camara1a" type="Camera3D" parent="pj" unique_id=1756044302]
-transform = Transform3D(0.9996568, 0.0019207062, -0.026127446, 0, 0.99730885, 0.07331513, 0.02619795, -0.073289976, 0.99696654, 0.033294052, 1.243851, -0.4926052)
+transform = Transform3D(1, 0, 0, 0, 0.99556196, 0.09410831, 0, -0.09410831, 0.99556196, 0.033, 1.489, 1.072)
+fov = 77.3
+near = 0.044
+
+[node name="Camara3aPersona" type="Node3D" parent="pj"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+
+[node name="Pivot" type="Node3D" parent="pj/Camara3aPersona"]
+transform = Transform3D(1, 0, 0, 0, 0.92718385, 0.37460659, 0, -0.37460659, 0.92718385, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="pj/Camara3aPersona/Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 4.5)
+fov = 65.0
 
 [node name="pj2" parent="." unique_id=1218966482 groups=["bloque"] instance=ExtResource("6_pj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.1, 0.5)
 nombre_jugador = "PLAYER 2"
 
-[node name="Modelo" parent="pj2/Cuerpo"]
+[node name="Modelo" parent="pj2/Cuerpo" parent_id_path=PackedInt32Array(1218966482, 1670943986) index="0"]
 mujer = true
 pelo = "moño"
 color_polera = Color(1, 0.5, 0.05, 1)
 
-[node name="Control" parent="pj2"]
+[node name="Control" parent="pj2" index="4" unique_id=1433152875]
 prefijo = "p2_"
 
-[node name="IA" parent="pj2"]
+[node name="IA" parent="pj2" index="8"]
 activa = true
 
 [node name="pj3" parent="." unique_id=1592218960 instance=ExtResource("6_pj")]
@@ -60,30 +72,30 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -6)
 nombre_jugador = "PLAYER 3"
 al_arco = true
 
-[node name="Modelo" parent="pj3/Cuerpo"]
+[node name="Modelo" parent="pj3/Cuerpo" parent_id_path=PackedInt32Array(1592218960, 1670943986) index="0"]
 pelo = "corto"
 barba = true
 con_polera = false
 
-[node name="Control" parent="pj3"]
+[node name="Control" parent="pj3" index="4" unique_id=1433152875]
 prefijo = "p3_"
 
-[node name="IA" parent="pj3"]
+[node name="IA" parent="pj3" index="8"]
 activa = true
 
-[node name="pj4" parent="." instance=ExtResource("6_pj")]
+[node name="pj4" parent="." unique_id=587051927 instance=ExtResource("6_pj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.1, 0.5)
 nombre_jugador = "PLAYER 4"
 
-[node name="Modelo" parent="pj4/Cuerpo"]
+[node name="Modelo" parent="pj4/Cuerpo" parent_id_path=PackedInt32Array(587051927, 1670943986) index="0"]
 mujer = true
 pelo = "corto"
 color_polera = Color(0.1, 0.6, 0.25, 1)
 
-[node name="Control" parent="pj4"]
+[node name="Control" parent="pj4" index="4" unique_id=1433152875]
 prefijo = "p4_"
 
-[node name="IA" parent="pj4"]
+[node name="IA" parent="pj4" index="8"]
 activa = true
 
 [node name="pelota" parent="." unique_id=352901644 instance=ExtResource("5_p2nue")]
@@ -94,14 +106,14 @@ rapidez_maxima_toque_cuerpo = 1.2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -7)
 
 [node name="vfifa23" type="Node3D" parent="." unique_id=1847362915]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 2.015, 1.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 0.58, 0.205)
 
 [node name="Pivot" type="Node3D" parent="vfifa23" unique_id=1938475620]
-transform = Transform3D(0.043619335, -0.34987408, 0.9357807, 0, 0.9366722, 0.3502074, -0.99904823, -0.015275814, 0.040857017, 0, 0, 0)
+transform = Transform3D(0.35020733, -0.439741, 0.82703245, 0, 0.88294756, 0.46947157, -0.9366722, -0.16441238, 0.3092147, 0, 0, 0)
 
 [node name="Camera4" type="Camera3D" parent="vfifa23/Pivot" unique_id=1029384756]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 12)
-fov = 33.0
+transform = Transform3D(1, 0, 0, 0, 1, 7.450581e-09, 0, 7.450581e-09, 1.0000001, 0.925, -1.255, 16.53)
+fov = 31.0
 
 [node name="vopuesta" type="Node3D" parent="." unique_id=1564738291]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -1.5)
@@ -114,10 +126,40 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 19.7)
 current = true
 fov = 50.0
 
+[node name="CamaraDiagonal" type="Node3D" parent="." unique_id=1090386096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+
+[node name="Pivot" type="Node3D" parent="CamaraDiagonal" unique_id=819227102]
+transform = Transform3D(0.90630776, 0.2601898, -0.33302775, 0, 0.7880108, 0.6156615, 0.42261827, -0.5579788, 0.7141803, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CamaraDiagonal/Pivot" unique_id=1531235399]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 18)
+fov = 40.0
+
+[node name="CamaraLateralTV" type="Node3D" parent="." unique_id=518406289]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+
+[node name="Pivot" type="Node3D" parent="CamaraLateralTV" unique_id=732182443]
+transform = Transform3D(0, -0.5, 0.8660254, 0, 0.8660254, 0.5, -1, 0, 0, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CamaraLateralTV/Pivot" unique_id=198622216]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22)
+fov = 40.0
+
+[node name="CamaraCenital" type="Node3D" parent="." unique_id=2034181150]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+
+[node name="Pivot" type="Node3D" parent="CamaraCenital" unique_id=592442687]
+transform = Transform3D(1, 0, 0, 0, 0.42261824, 0.9063078, 0, -0.9063078, 0.42261824, 0, 0, 0)
+
+[node name="Camera3D" type="Camera3D" parent="CamaraCenital/Pivot" unique_id=852152332]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 22)
+fov = 40.0
+
 [node name="Arbitro" type="Node" parent="." unique_id=1919755638 node_paths=PackedStringArray("puntos")]
 script = ExtResource("11_arbitro")
-limite_cancha = 10.0
 puntos = NodePath("../Puntos")
+limite_cancha = 10.0
 
 [node name="Puntos" type="Node" parent="." unique_id=1294495481 node_paths=PackedStringArray("arbitro")]
 script = ExtResource("12_puntos")
@@ -137,15 +179,15 @@ offset_left = 12.0
 offset_top = 10.0
 offset_right = 1400.0
 offset_bottom = 400.0
+mouse_filter = 2
 theme_override_colors/default_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/normal_font_size = 18
-mouse_filter = 2
 bbcode_enabled = true
+text = "Panel de prueba"
 fit_content = true
 autowrap_mode = 0
-text = "Panel de prueba"
 
 [editable path="pj2"]
 [editable path="pj3"]
