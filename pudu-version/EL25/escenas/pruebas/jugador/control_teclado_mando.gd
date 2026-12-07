@@ -3,11 +3,11 @@
 # Mover → dirección según la cámara activa; mantener Correr (Shift izq. / Shift der. / X) = correr; saltar. Dominar, pase y remate golpean al SOLTAR;
 # mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_, p4_):
 # p1 WASD, Espacio, K dominar, L pase, J remate, I atajar · p2 flechas, Num0, Num1/2/3, Num5 atajar
-# · p3 TFGH, Y, V/B/N, C atajar · p4 solo mando · MANDO (P1 = mando 0…): stick o cruz mover, A dominar, X pase, B remate, Y saltar, LB atajar, RT o RB correr. Atajar: al arco toma la pelota (se mantiene); fuera del arco, mantenerlo = caminar sin girar.
+# · p3 TFGH, Y, V/B/N, C atajar · p4 solo mando · MANDO (P1 = mando 0…): stick o cruz mover, A dominar, X pase, B remate, Y saltar, LT o LB atajar, RT o RB correr. Atajar: al arco toma la pelota (se mantiene); fuera del arco, mantenerlo = caminar sin girar.
 # Al arco, salto + un lado = tirarse (estirada, la hace jugador.saltar()).
 # BUFFER (generoso): si sueltas un golpe y la pelota todavía no llega, el apretón queda guardado unos
 # instantes y sale solo apenas la pelota entra a la zona (jugador.golpe_listo()). Así no se frena el juego.
-# GLOBO: mantener Pase y, sin soltarlo, apretar Dominar = pase alto. SALTO en el aire = chilena (jugador.saltar()).
+# GLOBO: mantener Pase y, sin soltarlo, apretar Dominar = pase alto. SALTO en el aire = chilena (jugador.saltar() → Golpes/Chilena).
 # PRIMERA Y TERCERA PERSONA: si la cámara activa cuelga de este jugador (1A o Camara3aPersona de P1), el STICK DERECHO o el MOUSE la giran
 # para mirar (izquierda/derecha y arriba/abajo). Con esa cámara el mouse queda atrapado en la ventana: Esc lo suelta, clic lo vuelve a atrapar.
 extends Node

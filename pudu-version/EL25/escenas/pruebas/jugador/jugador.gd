@@ -1,5 +1,5 @@
 # jugador.gd — Cuerpo del jugador: camina, corre (mantener Correr), salta, gira de a poco (rapidez_giro) y lleva Pies y CuerpoFisico (empujan la pelota).
-# LARGO (~370 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos y estirada) y las preguntas de zonas.
+# LARGO (~395 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos y estirada) y las preguntas de zonas.
 # Los botones los lee Control; los golpes viven en Golpes (uno por script) y se piden con intentar_golpe().
 # Las zonas de toque las calcula Cuerpo/Zonas. Persona de 1,70 m: el centro está a 0,85 m de los pies.
 # AL ARCO (al_arco): se mueve y golpea igual, pero además usa las manos (ZonaAtajada): atajar() la toma y,
@@ -7,6 +7,7 @@
 # FIJAR MIRADA (fijar_mirada): camina sin girar, para acomodarse o dar la espalda a la pelota (taco).
 # ESTAMINA: correr la gasta (segundos_correr) y se recarga sin correr; vacía, camina hasta recargar un poco.
 # ESTIRADA: al arco, saltar con una dirección hacia el lado = tirarse hacia ese lado con las manos listas.
+# CHILENA: saltar y, en el aire, saltar otra vez (Golpes/Chilena). Después queda tirado (tirar_al_suelo) y, si falló, quizás lesionado (lesionar: lento y sin correr).
 extends CharacterBody3D
 
 ## El jugador le pegó a la pelota con este golpe ("dominar", "pase", "remate", "saque", "quemar") y su calidad
@@ -33,8 +34,8 @@ signal atajada(pelota: Node3D)
 @export var velocidad_correr: float = 5.5
 
 @export_group("Estamina (correr)")
-## Segundos que se puede correr con la estamina llena (4 s ≈ 22 m). Al vaciarse, vuelve a caminar.
-@export var segundos_correr: float = 4.0
+## Segundos que se puede correr con la estamina llena (1,33 s ≈ 7 m: un pique corto; antes 4 s). Al vaciarse, vuelve a caminar.
+@export var segundos_correr: float = 1.33
 ## Segundos para recargarla entera sin correr. Quieto recarga el doble de rápido.
 @export var segundos_recarga: float = 5.0
 ## Si se vació, no puede volver a correr hasta recargar esta parte (0,3 = 30 %): así no corre a tirones.
@@ -86,6 +87,9 @@ var _quieto_hasta_ms: int = 0
 var _agotado: bool = false
 var _corriendo_ahora: bool = false
 var _ultimo_atajar_ms: int = -1000
+var _en_el_suelo_hasta_ms: int = 0  # tirado tras una chilena
+var _lesionado_hasta_ms: int = 0
+var _ritmo_lesionado: float = 1.0
 # Dónde van las partes físicas respecto al centro del jugador (se lee de su posición en el editor).
 var _partes_fisicas: Array[Node3D] = []
 var _desfases: Array[Vector3] = []
@@ -157,6 +161,7 @@ func colocar(lugar: Vector3) -> void:
 	_pedir_salto = false
 	_estirandose = false
 	_quieto_hasta_ms = 0
+	_en_el_suelo_hasta_ms = 0  # colocado = de pie (la chilena lo endereza)
 	_cuerpo.rotation.z = 0.0
 	for i in _partes_fisicas.size():
 		_partes_fisicas[i].global_position = lugar + _desfases[i]
@@ -192,8 +197,10 @@ func _caminar(delta: float) -> void:
 		velocity.z *= control_en_el_aire
 	if is_on_floor():
 		if direccion_deseada.length() > 0.01:
-			_corriendo_ahora = corriendo and not _agotado and estamina > 0.0
+			_corriendo_ahora = corriendo and not _agotado and estamina > 0.0 and not esta_lesionado()
 			var rapidez: float = velocidad_correr if _corriendo_ahora else velocidad
+			if esta_lesionado():
+				rapidez *= _ritmo_lesionado
 			velocity.x = direccion_deseada.x * rapidez
 			velocity.z = direccion_deseada.z * rapidez
 			if not fijar_mirada:
@@ -250,8 +257,7 @@ func saltar() -> void:
 			_tirarse(lado.normalized())
 			return
 	if not is_on_floor():
-		# ESPACIO PARA LA CHILENA: cuando exista Golpes/Chilena (golpes/golpe_chilena.gd), este segundo
-		# salto la intenta. Hoy no hace nada: sin golpe, sin gesto, sin efecto.
+		# CHILENA (Golpes/Chilena, golpes/golpe_chilena.gd): este segundo salto la intenta.
 		if _golpes.has_node("Chilena"):
 			intentar_golpe("Chilena")
 		return
@@ -262,6 +268,8 @@ func saltar() -> void:
 ## "variante": "" normal, "globo" = pase alto (mantener pase + apretar dominar).
 ## Si sale, avisa golpeo y devuelve true; si la pelota no está al alcance, avisa sin_alcance y devuelve false.
 func intentar_golpe(nombre: String, carga: float = 0.0, variante: String = "") -> bool:
+	if esta_en_el_suelo():
+		return false  # tirado tras una chilena: no golpea
 	if _manos.pelota_en_manos != null:
 		# Con la pelota en las manos: pase = saque, remate = quemar (si se puede; si no, saque).
 		if nombre == "Dominar":
@@ -352,6 +360,32 @@ func _gastar_estamina(delta: float) -> void:
 		estamina = minf(estamina + recarga, 1.0)
 		if _agotado and estamina >= minimo_para_volver:
 			_agotado = false
+
+
+## Lo deja tirado en el suelo "segundos" (no camina ni golpea). Lo usa la chilena al caer.
+func tirar_al_suelo(segundos: float) -> void:
+	_en_el_suelo_hasta_ms = Time.get_ticks_msec() + int(segundos * 1000.0)
+	_quieto_hasta_ms = maxi(_quieto_hasta_ms, _en_el_suelo_hasta_ms)
+
+
+## Está tirado en el suelo tras una chilena.
+func esta_en_el_suelo() -> bool:
+	return Time.get_ticks_msec() < _en_el_suelo_hasta_ms
+
+
+## Lesionado "segundos": camina a "ritmo" (0,6 = 60 %), no corre y no hace chilenas. Lo usa la chilena fallida.
+func lesionar(segundos: float, ritmo: float) -> void:
+	_lesionado_hasta_ms = Time.get_ticks_msec() + int(segundos * 1000.0)
+	_ritmo_lesionado = ritmo
+
+
+func esta_lesionado() -> bool:
+	return Time.get_ticks_msec() < _lesionado_hasta_ms
+
+
+## Segundos que le quedan de lesión (0 = sano). Lo muestra el panel de debug.
+func segundos_lesion() -> int:
+	return ceili(maxf(_lesionado_hasta_ms - Time.get_ticks_msec(), 0) / 1000.0)
 
 
 ## Está corriendo de verdad en este momento (apretando Correr, con estamina y moviéndose).

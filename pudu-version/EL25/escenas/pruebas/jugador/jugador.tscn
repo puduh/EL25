@@ -12,6 +12,7 @@
 [ext_resource type="Script" uid="uid://cki310s5uktmp" path="res://escenas/pruebas/feedback/anillo_carga.gd" id="11_anillo"]
 [ext_resource type="Script" uid="uid://5dtj3ml248ue" path="res://escenas/pruebas/feedback/destello_toque.gd" id="12_destello"]
 [ext_resource type="Script" uid="uid://bv7xcjg77su8p" path="res://escenas/pruebas/ia/control_ia.gd" id="13_ia"]
+[ext_resource type="Script" path="res://escenas/pruebas/jugador/golpes/golpe_chilena.gd" id="14_chilena"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_cuerpo"]
 height = 1.7
@@ -82,6 +83,9 @@ rapidez_pase = 9.0
 
 [node name="Remate" type="Node" parent="Golpes" unique_id=983757139]
 script = ExtResource("6_remate")
+
+[node name="Chilena" type="Node" parent="Golpes"]
+script = ExtResource("14_chilena")
 
 [node name="Feedback" type="Node3D" parent="." unique_id=1892919377 node_paths=PackedStringArray("jugador")]
 script = ExtResource("7_feedback")

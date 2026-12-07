@@ -1,6 +1,6 @@
 # golpe_pase.gd — Pase (botón L): de pie, rodilla, taco o cabeza. Punto dulce y zonas: golpe_dirigido.gd.
-# GLOBO (variante "globo"): mantener Pase y apretar Dominar cerca de la pelota = pase alto, con la fuerza
-# cargada en Pase. Lo arma el Control; aquí solo cambia el ángulo de salida.
+# GLOBO (variante "globo"): mantener Pase y apretar Dominar cerca de la pelota = pase alto: siempre sube sobre la
+# cabeza de cualquiera (altura_globo) y la carga de Pase elige qué tan lejos cae. Lo arma el Control.
 # ASISTENCIA (no automática): si apuntas cerca de un compañero de cancha (no al arquero), el pase se corrige un poco hacia él.
 extends GolpeDirigido
 
@@ -14,8 +14,12 @@ extends GolpeDirigido
 @export var angulo_pase_cabeza: float = 15.0
 
 @export_group("Globo")
-## Ángulo hacia arriba del globo (grados). Más alto = sube más y llega más corto.
-@export var angulo_globo: float = 45.0
+## Cuánto sube el globo sobre el punto donde se le pega (m), con o sin carga. 2,6 = pasa sobre la cabeza
+## de cualquier jugador (1,7–1,8 m): el que recibe tiene que acomodarse para dominar o cabecear.
+@export var altura_globo: float = 2.6
+## Dónde cae (m desde el que lo tira): sin carga y con carga máxima. La carga elige la distancia, no la altura.
+@export var distancia_globo_corta: float = 3.0
+@export var distancia_globo_larga: float = 9.0
 
 @export_group("Asistencia (no es automática)")
 ## Si un compañero de cancha (no el arquero) está a menos de estos grados de donde apuntas, el pase se corrige
@@ -30,7 +34,12 @@ func _salida(zona: String) -> Vector2:
 	if zona == "frente":
 		salida = Vector2(rapidez_pase_cabeza, angulo_pase_cabeza)
 	if variante == "globo":
-		salida.y = angulo_globo
+		# Subida fija (altura_globo) y la carga elige la distancia. golpe_dirigido después multiplica la
+		# rapidez por la carga (fuerza_sin_carga…1): aquí se divide por lo mismo para que no cambie la altura.
+		var g := gravedad_de(get_tree().get_first_node_in_group("pelota") as RigidBody3D)
+		var subida := sqrt(2.0 * g * altura_globo)
+		var avance := lerpf(distancia_globo_corta, distancia_globo_larga, carga) / (2.0 * subida / g)
+		salida = Vector2(Vector2(avance, subida).length() / lerpf(fuerza_sin_carga, 1.0, carga), rad_to_deg(atan2(subida, avance)))
 	return salida
 
 

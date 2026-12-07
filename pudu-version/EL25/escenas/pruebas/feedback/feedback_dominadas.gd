@@ -58,6 +58,8 @@ func texto_debug() -> String:
 	var quien: String = jugador.nombre_jugador if jugador != null else ""
 	var texto := "[color=#%s]%s · Dominadas: %d · última serie: %d · récord: %d[/color]" % [
 		_color_para(_cuenta).to_html(false), quien, _cuenta, _ultima_serie, _record]
+	if jugador != null and jugador.esta_lesionado():
+		texto += " [color=#ff5050]· LESIONADO %d s[/color]" % jugador.segundos_lesion()
 	if _texto_golpe != "":
 		texto += "\n[color=#%s]      %s[/color]" % [_color_golpe.to_html(false), _texto_golpe]
 	return texto

@@ -1,5 +1,5 @@
 # gestos_modelo.gd — Gestos "hechos a mano" (procedurales) encima de la animación del modelo:
-# patadas (dominar, pase, remate, volea, taco), rodilla, cabezazo, pecho y brazos adelante (pelota en las manos).
+# patadas (dominar, pase, remate, volea, taco, chilena), rodilla, cabezazo, pecho y brazos adelante (pelota en las manos).
 # No hay animaciones gratis de patear, así que se giran los huesos de la pierna, la espalda y los brazos
 # un rato corto después de cada golpe. Solo es visual: la física de los golpes no cambia.
 # Lo crea y lo maneja modelo_persona.gd (va como hijo del Skeleton3D). No emite señales.
@@ -21,6 +21,8 @@ extends SkeletonModifier3D
 @export var muslo_taco: float = 35.0
 ## Cuánto se dobla la rodilla en el taco y en la rodilla (grados).
 @export var doblar_rodilla: float = 80.0
+## Chilena: la pierna sube por encima de la cabeza (el cuerpo ya va de espaldas).
+@export var muslo_chilena: float = 150.0
 
 @export_group("Cabeza y pecho (grados)")
 ## Cabezazo de frente: la espalda y el cuello se tiran hacia adelante.
@@ -65,7 +67,7 @@ func preparar(adelante: Vector3, arriba: Vector3) -> void:
 	_lateral = _arriba.cross(adelante.normalized()).normalized()
 
 
-## Empieza un gesto: "dominar", "pase", "remate", "volea", "rodilla", "taco", "frente", "cabeza" o "pecho".
+## Empieza un gesto: "dominar", "pase", "remate", "volea", "rodilla", "taco", "chilena", "frente", "cabeza" o "pecho".
 ## derecha = con qué pierna; fuerza = carga del golpe (0 a 1).
 func hacer(gesto: String, derecha: bool = true, fuerza: float = 0.0) -> void:
 	_gesto = gesto
@@ -102,6 +104,8 @@ func _process_modification() -> void:
 			_pierna(esqueleto, lado, muslo_rodilla * w, -doblar_rodilla * w)
 		"taco":
 			_pierna(esqueleto, lado, -muslo_taco * w, -doblar_rodilla * w)
+		"chilena":
+			_pierna(esqueleto, lado, muslo_chilena * w, -10.0 * w)
 		"frente":
 			_espalda(esqueleto, cabezazo * 0.5 * w, cabezazo * 0.6 * w)
 		"cabeza":
