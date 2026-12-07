@@ -36,6 +36,7 @@ func _ready() -> void:
 	capa.add_child(_texto)
 	add_child(capa)
 	_nivel = ESCENA.instantiate()
+	_nivel.get_node("pj4").free()  # las pruebas de siempre son con 3 jugadores (P4 se cruzaría en los pases de prueba)
 	for nombre in ["pj", "pj2", "pj3"]:  # las pruebas de siempre son sin IA; las de IA la prenden ellas
 		_nivel.get_node(nombre + "/IA").activa = false
 	add_child(_nivel)
@@ -267,7 +268,7 @@ func _ia_levanta_y_pasa() -> bool:
 	_pelota.reiniciar()
 	await _esperar(2)
 	_pj.colocar(Vector3(-2, _pj.global_position.y, 0))
-	p2.colocar(Vector3(3, p2.global_position.y, 4))
+	p2.colocar(Vector3(3, p2.global_position.y, 5))
 	_pelota.colocar(p2.global_position + Vector3(0, _pelota.radio() - p2.media_altura, -1.5))
 	await _esperar(3)
 	var golpes := []
@@ -350,7 +351,7 @@ func _estirada() -> bool:
 	control.set_physics_process(false)
 	_pelota.reiniciar()
 	_arquero.soltar_pelota()
-	_arquero.colocar(Vector3(-4.5, _arquero.global_position.y, -11))
+	_arquero.colocar(Vector3(0, _arquero.global_position.y, -6))
 	_arquero.mirar_hacia(Vector3.BACK, true)
 	await _esperar(3)
 	var derecha: Vector3 = _arquero.mirando.cross(Vector3.UP)
@@ -375,7 +376,7 @@ func _estirada() -> bool:
 ## Aprieta Shift izquierdo de verdad (como el teclado): P1 corre a velocidad_correr; sin Shift, camina.
 func _piquero() -> bool:
 	_preparar(Vector3(3, 0, 3))
-	_pelota.colocar(Vector3(12, 0.5, 12))  # lejos, para que no estorbe
+	_pelota.colocar(Vector3(-6, 0.5, 5.5))  # lejos, para que no estorbe
 	var shift := InputEventKey.new()
 	shift.physical_keycode = KEY_SHIFT
 	shift.location = KEY_LOCATION_LEFT
@@ -402,13 +403,17 @@ func _piquero() -> bool:
 func _estamina() -> bool:
 	var control: Node = _pj.get_node("Control")
 	control.set_physics_process(false)
-	_pelota.colocar(Vector3(12, 0.5, 12))
-	_pj.colocar(Vector3(12, _pj.global_position.y, 0))
+	_pelota.colocar(Vector3(-6, 0.5, 5.5))
+	_pj.colocar(Vector3(6, _pj.global_position.y, 0))
 	_pj.estamina = 1.0
-	_pj.direccion_deseada = Vector3.LEFT
 	_pj.corriendo = true
-	await _esperar(400)
+	# La cancha mide 16 m de ancho: corre de ida y vuelta (izquierda, derecha, izquierda) para no chocar el muro.
+	_pj.direccion_deseada = Vector3.LEFT
+	await _esperar(200)
+	_pj.direccion_deseada = Vector3.RIGHT
+	await _esperar(200)
 	var a_los_3: float = Vector2(_pj.velocity.x, _pj.velocity.z).length()
+	_pj.direccion_deseada = Vector3.LEFT
 	await _esperar(120)
 	var a_los_4: float = Vector2(_pj.velocity.x, _pj.velocity.z).length()
 	_pj.corriendo = false
@@ -424,8 +429,8 @@ func _asistencia() -> bool:
 	var otro: CharacterBody3D = _nivel.get_node("pj2")
 	var adelante_15: Vector3 = Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(15.0))
 	var al_companero := await _pase_hacia(otro, adelante_15)
-	_arquero.colocar(Vector3(-4.5, _arquero.global_position.y, -11))
-	otro.colocar(Vector3(10, otro.global_position.y, 10))
+	_arquero.colocar(Vector3(0, _arquero.global_position.y, -6))
+	otro.colocar(Vector3(-6, otro.global_position.y, 5))
 	var con_arquero := await _pase_hacia(_arquero, adelante_15)
 	_anotar("   (asistencia: hacia el compañero quedó a %.0f°; hacia el arquero se corrigió %.0f°)" % [al_companero, con_arquero])
 	return al_companero < 6.0 and con_arquero < 2.0
