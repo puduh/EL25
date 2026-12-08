@@ -21,7 +21,7 @@ extends Node3D
 
 @export_group("Sonido")
 ## Sonido de cada dominada (vacío = sin sonido).
-@export var sonido_dominada: AudioStream = preload("res://escenas/pruebas/feedback/dominada.wav")
+@export var sonido_dominada: AudioStream = preload("res://audio/efectos/dominada_1.wav")
 ## Volumen (dB). 0 = como viene el archivo; −6 = la mitad.
 @export var volumen: float = -4.0
 

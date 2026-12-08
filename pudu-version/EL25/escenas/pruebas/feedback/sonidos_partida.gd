@@ -4,7 +4,7 @@
 #   · la pelota: bote en el piso, roce con el cuerpo (pecho, cabeza, rodilla sin golpe) y choque con reja, muro o poste (más fuerte si va rápida);
 #   · la atajada, el gol, la falta, la pelota fuera (sin falta) y el final (se llegó a 25).
 # La dominada NO está aquí: tiene su propio sonido en feedback_dominadas.gd.
-# Los sonidos están en audio/efectos/ (Kenney, CC0: ver su LICENCIA.txt). Cada uno se cambia en el Inspector.
+# Los sonidos están en audio/efectos/ (Mixkit, licencia libre sin crédito obligatorio: ver su LICENCIA.txt). Cada uno se cambia en el Inspector.
 # Depende de: los grupos "pelota", "arco" y "jugadores", y de los nodos Arbitro y Puntos (se arrastran al Inspector). Señales: ninguna.
 extends Node
 
@@ -12,18 +12,18 @@ extends Node
 @export var puntos: Node
 
 @export_group("Golpes")
-@export var pase: Array[AudioStream] = [preload("res://audio/efectos/pase_1.ogg"), preload("res://audio/efectos/pase_2.ogg"), preload("res://audio/efectos/pase_3.ogg")]
+@export var pase: Array[AudioStream] = [preload("res://audio/efectos/pase_1.wav"), preload("res://audio/efectos/pase_2.wav"), preload("res://audio/efectos/pase_3.wav")]
 ## Remate, chilena y quemar.
-@export var remate: Array[AudioStream] = [preload("res://audio/efectos/remate_1.ogg"), preload("res://audio/efectos/remate_2.ogg"), preload("res://audio/efectos/remate_3.ogg")]
+@export var remate: Array[AudioStream] = [preload("res://audio/efectos/remate_1.wav"), preload("res://audio/efectos/remate_2.wav"), preload("res://audio/efectos/remate_3.wav")]
 ## Volumen (dB) de un golpe sin calidad y de uno en el punto dulce.
 @export var volumen_golpe_malo: float = -8.0
 @export var volumen_golpe_dulce: float = 0.0
 
 @export_group("Pelota")
-@export var bote: Array[AudioStream] = [preload("res://audio/efectos/bote_1.ogg"), preload("res://audio/efectos/bote_2.ogg")]
-@export var roce_cuerpo: Array[AudioStream] = [preload("res://audio/efectos/cuerpo_1.ogg"), preload("res://audio/efectos/cuerpo_2.ogg")]
+@export var bote: Array[AudioStream] = [preload("res://audio/efectos/bote_1.wav"), preload("res://audio/efectos/bote_2.wav"), preload("res://audio/efectos/bote_3.wav")]
+@export var roce_cuerpo: Array[AudioStream] = [preload("res://audio/efectos/cuerpo_1.wav"), preload("res://audio/efectos/cuerpo_2.wav")]
 ## Reja, muro, poste: todo lo que no es piso ni jugador.
-@export var choque: Array[AudioStream] = [preload("res://audio/efectos/reja_1.ogg"), preload("res://audio/efectos/reja_2.ogg")]
+@export var choque: Array[AudioStream] = [preload("res://audio/efectos/reja_1.wav"), preload("res://audio/efectos/reja_2.wav")]
 ## Más lenta que esto (m/s), la pelota no suena al chocar (así no suena cuando rueda o queda quieta).
 @export var velocidad_minima: float = 1.5
 ## A esta velocidad (m/s) o más, el choque suena a todo volumen.
@@ -34,8 +34,10 @@ extends Node
 @export var silencio_tras_golpe: float = 0.15
 
 @export_group("Partida")
-@export var atajada: AudioStream = preload("res://audio/efectos/atajada.ogg")
+@export var atajada: AudioStream = preload("res://audio/efectos/atajada.wav")
+## Gol: la pelota entrando a la red y, encima, un sonido de logro.
 @export var gol: AudioStream = preload("res://audio/efectos/gol.wav")
+@export var gol_festejo: AudioStream = preload("res://audio/efectos/gol_festejo.wav")
 @export var falta: AudioStream = preload("res://audio/efectos/falta.wav")
 @export var fuera: AudioStream = preload("res://audio/efectos/fuera.wav")
 @export var fin: AudioStream = preload("res://audio/efectos/fin.wav")
@@ -59,7 +61,7 @@ func _ready() -> void:
 		jugador.golpeo.connect(_al_golpear)
 		jugador.atajada.connect(func(_p): _sonar(atajada))
 	if arbitro != null:
-		arbitro.gol.connect(func(_por, _golpe): _sonar(gol))
+		arbitro.gol.connect(func(_por, _golpe): _sonar(gol); _sonar(gol_festejo))
 		arbitro.falta.connect(_al_cobrar_falta)
 	if puntos != null:
 		puntos.llegaron_a_la_meta.connect(func(): _sonar(fin))

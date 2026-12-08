@@ -1,25 +1,28 @@
-﻿EFECTOS DE SONIDO — todos de Kenney (www.kenney.nl), licencia CC0 (dominio público):
-http://creativecommons.org/publicdomain/zero/1.0/
-Se pueden usar en proyectos personales, educativos y comerciales. Dar crédito no es obligatorio (igual va en Créditos).
+EFECTOS DE SONIDO — todos de Mixkit (mixkit.co, de Envato), bajo la "Mixkit Sound Effects Free License":
+se pueden usar gratis en proyectos comerciales y personales (juegos incluidos), sin obligación de dar crédito
+(igual va en Créditos). Licencia: https://mixkit.co/license/
+Cada sonido se baja de https://assets.mixkit.co/active_storage/sfx/<n.º>/<n.º>.wav (los de 24 bits se pasaron a 16 bits para Godot).
 
-Paquetes: "Impact Sounds" (1.0) -> los .ogg  ·  "Interface Sounds" (1.0) -> los .wav
-Archivo de aquí  <-  nombre original en el paquete:
-pase_1.ogg  <-  impactSoft_medium_000.ogg
-pase_2.ogg  <-  impactSoft_medium_001.ogg
-pase_3.ogg  <-  impactSoft_medium_002.ogg
-remate_1.ogg  <-  impactPunch_heavy_000.ogg
-remate_2.ogg  <-  impactPunch_heavy_001.ogg
-remate_3.ogg  <-  impactPunch_heavy_002.ogg
-bote_1.ogg  <-  impactGeneric_light_000.ogg
-bote_2.ogg  <-  impactGeneric_light_001.ogg
-cuerpo_1.ogg  <-  impactSoft_heavy_000.ogg
-cuerpo_2.ogg  <-  impactSoft_heavy_001.ogg
-reja_1.ogg  <-  impactMetal_light_000.ogg
-reja_2.ogg  <-  impactMetal_light_001.ogg
-atajada.ogg  <-  impactPunch_medium_000.ogg
-gol.wav  <-  confirmation_002.wav
-falta.wav  <-  error_006.wav
-fuera.wav  <-  back_002.wav
-fin.wav  <-  maximize_006.wav
-menu_mover.wav  <-  tick_002.wav
-menu_elegir.wav  <-  select_001.wav
+Archivo de aquí  <-  sonido original de Mixkit:
+pase_1.wav  <-  Mixkit n.º 2108 Soccer ball quick kick
+pase_2.wav  <-  Mixkit n.º 2112 Hitting soccer ball
+pase_3.wav  <-  Mixkit n.º 2082 Sports ball hit
+remate_1.wav  <-  Mixkit n.º 2099 Soccer ball kick
+remate_2.wav  <-  Mixkit n.º 2093 Basketball ball, hard hit
+remate_3.wav  <-  Mixkit n.º 2163 Martial arts kick
+dominada_1.wav  <-  Mixkit n.º 2073 Game ball tap
+bote_1.wav  <-  Mixkit n.º 2083 Hitting the ball on the ground
+bote_2.wav  <-  Mixkit n.º 2070 Light impact on the ground
+bote_3.wav  <-  Mixkit n.º 2077 Ball bouncing in the ground
+cuerpo_1.wav  <-  Mixkit n.º 2153 Body punch quick hit
+cuerpo_2.wav  <-  Mixkit n.º 2151 Soft quick punch
+reja_1.wav  <-  Mixkit n.º 2177 Metal grill quick hit
+reja_2.wav  <-  Mixkit n.º 3138 Metal bar movement hits
+atajada.wav  <-  Mixkit n.º 2090 Hand receiving a basketball
+gol.wav  <-  Mixkit n.º 2084 Basketball ball hitting the net
+gol_festejo.wav  <-  Mixkit n.º 2068 Achievement completed
+falta.wav  <-  Mixkit n.º 950 Game show wrong answer buzz
+fuera.wav  <-  Mixkit n.º 2025 Losing marimba
+fin.wav  <-  Mixkit n.º 2059 Game level completed
+menu_mover.wav  <-  Mixkit n.º 2573 Interface option select
+menu_elegir.wav  <-  Mixkit n.º 1109 Select click

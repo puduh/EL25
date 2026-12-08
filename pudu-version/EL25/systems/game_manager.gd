@@ -21,6 +21,8 @@ const ACCIONES := ["adelante", "atras", "izquierda", "derecha", "correr", "salta
 const BUSES := ["Master", "Musica", "Efectos"]
 ## MÚSICA de fondo (bus "Musica"): una para los menús y otra para la partida. Sigue sonando al cambiar de pantalla.
 const MUSICA_MENU := "res://musika25/menu.mp3"
+## La canción del menú empieza ya avanzada estos segundos (la de la partida empieza desde el principio).
+const INICIO_MUSICA_MENU := 20.0
 const MUSICA_PARTIDA := "res://musika25/gameplay.mp3"
 ## Volumen de la música (dB) bajo los efectos. 0 = como viene el archivo; −6 = la mitad.
 const VOLUMEN_MUSICA := -6.0
@@ -74,12 +76,19 @@ func _ready() -> void:
 	get_tree().node_added.connect(_sonidos_de_menu)
 
 
-## Cada botón o barra que aparece en pantalla suena al llegarle el foco (mover) y al apretarlo (elegir).
+## Cada botón, lista o barra que aparece en pantalla suena al cambiar la selección (con mando, teclado o al pasar
+## el mouse encima), al apretarlo, al elegir otra opción de una lista y al mover una barra.
 func _sonidos_de_menu(nodo: Node) -> void:
-	if nodo is BaseButton or nodo is Slider:
-		nodo.focus_entered.connect(_menu_mover.play)
-	if nodo is BaseButton:
+	if not (nodo is BaseButton or nodo is Slider):
+		return
+	nodo.focus_entered.connect(_menu_mover.play)
+	nodo.mouse_entered.connect(_al_pasar_mouse.bind(nodo))
+	if nodo is OptionButton:
+		nodo.item_selected.connect(func(_i): _menu_elegir.play())
+	elif nodo is BaseButton:
 		nodo.pressed.connect(_menu_elegir.play)
+	if nodo is Slider:
+		nodo.value_changed.connect(func(_v): _menu_mover.play())
 
 
 ## Pone la canción que le toca a la pantalla: la partida tiene la suya; los menús (ui/), la del menú.
@@ -101,7 +110,13 @@ func _musica_de_la_escena() -> void:
 		return
 	cancion.loop = true
 	_musica.stream = cancion
-	_musica.play()
+	_musica.play(INICIO_MUSICA_MENU if ruta == MUSICA_MENU else 0.0)
+
+
+## Pasar el mouse sobre un botón suena como moverse con el mando (si ya tenía el foco, no suena dos veces).
+func _al_pasar_mouse(nodo: Control) -> void:
+	if not nodo.has_focus():
+		_menu_mover.play()
 
 
 ## Menús con mando: A = elegir (ui_accept) y B = volver (ui_cancel), con cualquier mando.
