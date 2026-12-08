@@ -60,7 +60,7 @@ func _correr() -> void:
 	_revisar("Buffer: K apretado antes de tiempo sale solo", await _buffer())
 	_revisar("Doble toque (toque, piso, toque) es falta", await _doble_toque())
 	_revisar("Gol de cabeza suma 10; normal y volea, 5 (es el mismo gol)", _goles(0, ["remate frente", "remate pies", "remate volea"]) == [10, 5, 5])
-	_revisar("Del 20 en adelante: normal y volea 1, gol de lujo 5 (gana)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [5] and _goles(24, ["taco"]) == [1])
+	_revisar("Del 20 en adelante: todo gol vale 1 (normal, volea, cabeza, taco o chilena)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [1] and _goles(20, ["taco"]) == [1] and _goles(20, ["remate chilena"]) == [1] and _goles(24, ["taco"]) == [1])
 	_revisar("Antes del 20 suma todo: de 15, una chilena llega a 30 (gana)", _goles(15, ["remate chilena"]) == [15])
 	_revisar("Quemar solo del 20 al 24", await _quemar())
 	_revisar("Arquero con la pelota: pase = saque", await _saque())
@@ -84,11 +84,13 @@ func _correr() -> void:
 	_revisar("Correr: Shift izquierdo = P1 corre (velocidad_correr) y P2 no", await _piquero())
 	_revisar("Estamina: después de ~1,3 s corriendo vuelve a caminar", await _estamina())
 	_revisar("Asistencia de pase: se corrige hacia un compañero, no hacia el arquero", await _asistencia())
+	_revisar("Asistencia de remate al arco: de frente un poco, de taco casi justo al arco", await _asistencia_remate())
+	_revisar("Taco fácil: cargando con la pelota detrás no gira; con la pelota delante sí", await _taco_facil())
 	_revisar("Mando: X del mando 1 = pase de P1; del mando 2 = pase de P2; gatillo RT = correr", await _mando())
 	_revisar("Cámaras: F2 y Select del mando pasan a la siguiente cámara", await _camaras())
 	_revisar("Ayudas: Retroceso apaga y prende el panel de texto y las zonas de colores", await _ayudas())
 	_revisar("Primera persona: el stick derecho del mando 1 gira la cámara 1A (y W sigue a la cámara)", await _primera_persona())
-	_revisar("Arquero: si la tira afuera no hace falta, y la pelota vuelve a sus manos", await _arquero_fuera())
+	_revisar("Arquero: si la tira afuera no hace falta ni reinicia: el juego sigue", await _arquero_fuera())
 	_revisar("Mando: gatillo LT = atajar", _lt_atajar())
 	_anotar("\nRESULTADO: %s" % ("TODO BIEN ✔" if _fallas == 0 else "%d FALLARON ✘" % _fallas))
 	if DisplayServer.get_name() == "headless":
@@ -580,6 +582,46 @@ func _asistencia() -> bool:
 	return al_companero < 6.0 and con_arquero < 2.0
 
 
+## Remate de P1 desde (5, 5), con el arco a ~23° de donde apunta: de frente se corrige un poco hacia el arco;
+## de taco (de espaldas al arco), casi justo al arco. Mide la dirección de tiro (antes del error al azar).
+func _asistencia_remate() -> bool:
+	var remate: Node = _pj.get_node("Golpes/Remate")
+	var arco := get_tree().get_first_node_in_group("arco") as Node3D
+	_preparar(Vector3(0, 0, -0.5))
+	await _esperar(3)
+	var al_arco: Vector3 = arco.global_position - _pj.global_position
+	al_arco.y = 0.0
+	var sin_ayuda := rad_to_deg(Vector3.FORWARD.angle_to(al_arco))
+	var de_frente := rad_to_deg(remate.direccion_de_tiro(_pj).angle_to(al_arco))
+	var zona_frente: String = _pj.zona_de_la_pelota()
+	_pj.mirar_hacia(Vector3.BACK, true)  # de espaldas al arco: la pelota queda en el taco
+	await _esperar(3)
+	var zona_taco: String = _pj.zona_de_la_pelota()
+	var de_taco := rad_to_deg(remate.direccion_de_tiro(_pj).angle_to(al_arco))
+	_anotar("   (remate: sin ayuda a %.0f° del arco; de frente (%s) a %.0f°; de taco (%s) a %.0f°)" % [sin_ayuda, zona_frente, de_frente, zona_taco, de_taco])
+	return zona_frente == "pies" and zona_taco == "taco" and de_frente < sin_ayuda - 4.0 and de_frente > 5.0 and de_taco < 4.0
+
+
+## Mantiene Pase con la pelota 1 m detrás (no gira: fijar mirada) y después 1 m delante (sí gira).
+func _taco_facil() -> bool:
+	_preparar(Vector3(0, 0, 1.0))
+	await _esperar(5)
+	Input.action_press("p1_pasar")
+	await _esperar(3)
+	var detras: bool = _pj.fijar_mirada
+	Input.action_release("p1_pasar")
+	await _esperar(3)
+	_preparar(Vector3(0, 0, -1.0))
+	await _esperar(5)
+	Input.action_press("p1_pasar")
+	await _esperar(3)
+	var delante: bool = _pj.fijar_mirada
+	Input.action_release("p1_pasar")
+	await _esperar_reloj(0.5)
+	_anotar("   (taco fácil: pelota detrás fija %s, delante fija %s)" % [detras, delante])
+	return detras and not delante
+
+
 ## Pone a "quien" 6 m en "direccion" desde P1, da un pase sin carga en el punto dulce mirando a −Z y
 ## devuelve: si quien es de cancha, los grados entre la pelota y él; si es el arquero, cuánto se desvió de −Z.
 func _pase_hacia(quien: CharacterBody3D, direccion: Vector3) -> float:
@@ -599,22 +641,27 @@ func _pase_hacia(quien: CharacterBody3D, direccion: Vector3) -> float:
 	return rad_to_deg(v.angle_to(direccion))
 
 
-## El arquero saca y la pelota pega en el muro fuera del arco: no hay falta. Después del reinicio, la tiene él.
+## El arquero saca y la pelota pega en el muro fuera del arco: no hay falta ni reinicio (no vuelve a sus manos).
 func _arquero_fuera() -> bool:
 	var faltas := []
 	var anotar := func(jugador, _motivo): faltas.append(jugador)
 	_arbitro.falta.connect(anotar)
 	if not _arquero.al_arco:
 		_arquero.poner_al_arco(true)
+	_arquero.soltar_pelota()
+	var reinicios := [0]
+	var contar := func(): reinicios[0] += 1
+	_pelota.reiniciada.connect(contar)
 	_arbitro.ultimo_toque = _arquero
 	_arbitro.ultimo_golpe = "saque manos"
 	get_tree().get_first_node_in_group("arco").fuera.emit(_pelota)
 	await _esperar_reloj(_arbitro.espera_reinicio + 0.3)
 	var en_manos: bool = _arquero.get_node("ZonaAtajada").pelota_en_manos == _pelota
 	_arbitro.falta.disconnect(anotar)
+	_pelota.reiniciada.disconnect(contar)
 	_arquero.soltar_pelota()
-	_anotar("   (arquero: faltas %d, la tiene en las manos: %s)" % [faltas.size(), en_manos])
-	return faltas.is_empty() and en_manos
+	_anotar("   (arquero: faltas %d, reinicios %d, la tiene en las manos: %s)" % [faltas.size(), reinicios[0], en_manos])
+	return faltas.is_empty() and reinicios[0] == 0 and not en_manos
 
 
 ## El gatillo izquierdo (LT) del mando 1 aprieta Atajar de P1 (LB está malo en el mando de Pudú).
