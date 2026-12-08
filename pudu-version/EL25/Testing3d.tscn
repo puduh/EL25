@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" uid="uid://crf14tb2ts0hx" path="res://escenas/pruebas/cancha/cancha_baby.tscn" id="15_cancha"]
 [ext_resource type="PackedScene" path="res://ui/pausa/pausa.tscn" id="16_pausa"]
 [ext_resource type="PackedScene" path="res://ui/pantalla_final/pantalla_final.tscn" id="17_final"]
+[ext_resource type="Script" path="res://escenas/pruebas/feedback/sonidos_partida.gd" id="18_sonidos"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8vkxt"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -168,6 +169,11 @@ limite_cancha = 10.0
 [node name="Puntos" type="Node" parent="." unique_id=1294495481 node_paths=PackedStringArray("arbitro")]
 script = ExtResource("12_puntos")
 arbitro = NodePath("../Arbitro")
+
+[node name="Sonidos" type="Node" parent="." node_paths=PackedStringArray("arbitro", "puntos")]
+script = ExtResource("18_sonidos")
+arbitro = NodePath("../Arbitro")
+puntos = NodePath("../Puntos")
 
 [node name="Marcador" type="CanvasLayer" parent="." unique_id=2114143421 node_paths=PackedStringArray("puntos", "arbitro")]
 script = ExtResource("13_marcador")

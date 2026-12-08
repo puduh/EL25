@@ -1,11 +1,12 @@
 # game_manager.gd — ÚNICO autoload del juego (Proyecto → Configuración → Globales: "GameManager").
-# LARGO (~190 líneas): partida + opciones + guardar van juntos porque es el único autoload permitido. En la versión base: las opciones en un Resource de data/ y los controles en su propio script.
+# LARGO (~250 líneas): partida + opciones + guardar + música van juntos porque es el único autoload permitido. En la versión base: las opciones en un Resource de data/ y los controles en su propio script.
 # Guarda lo que tiene que pasar de una pantalla a otra y las OPCIONES del jugador:
 #   · La PARTIDA que se armó en el menú: quiénes juegan (humanos y con qué mando), cámara del comienzo, personajes al azar.
 #     La escena de juego (Testing3d, partida_prueba.gd) lo lee al empezar. Si abres Testing3d directo (F6), no hay
 #     partida armada y la escena queda tal como está en el editor.
 #   · OPCIONES: sonido (general, música, efectos), video (tamaño de ventana, pantalla completa, calidad) y controles
 #     cambiados por cada jugador. Se guardan en user://opciones.cfg y se cargan solas al abrir el juego.
+#   · MÚSICA de fondo: la del menú o la de la partida, según la pantalla (musika25/), y los sonidos de los botones de los menús.
 # Depende de: los buses de sonido "Musica" y "Efectos" (default_bus_layout.tres) y las acciones p1_ a p4_ del Mapa de entrada.
 # Señales: opciones_cambiaron (cuando se aplica una opción).
 extends Node
@@ -18,6 +19,14 @@ const PARTIDA := "res://Testing3d.tscn"
 ## Acciones de cada jugador (sin el prefijo p1_…p4_).
 const ACCIONES := ["adelante", "atras", "izquierda", "derecha", "correr", "saltar", "dominar", "pasar", "rematar", "atajar"]
 const BUSES := ["Master", "Musica", "Efectos"]
+## MÚSICA de fondo (bus "Musica"): una para los menús y otra para la partida. Sigue sonando al cambiar de pantalla.
+const MUSICA_MENU := "res://musika25/menu.mp3"
+const MUSICA_PARTIDA := "res://musika25/gameplay.mp3"
+## Volumen de la música (dB) bajo los efectos. 0 = como viene el archivo; −6 = la mitad.
+const VOLUMEN_MUSICA := -6.0
+## SONIDOS DE LOS MENÚS (bus "Efectos"): moverse entre botones y elegir. Suenan en todos los botones y barras, sin tocar cada pantalla.
+const SONIDO_MENU_MOVER := preload("res://audio/efectos/menu_mover.wav")
+const SONIDO_MENU_ELEGIR := preload("res://audio/efectos/menu_elegir.wav")
 ## Tamaños de ventana que ofrece el menú de video.
 const RESOLUCIONES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 ## Calidad: 0 baja, 1 media, 2 alta. Cada una: [antialiasing, escala 3D, tamaño de sombras].
@@ -39,11 +48,60 @@ var resolucion: int = 0
 var pantalla_completa: bool = false
 var calidad: int = 2
 
+var _musica: AudioStreamPlayer
+var _menu_mover: AudioStreamPlayer
+var _menu_elegir: AudioStreamPlayer
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # sigue funcionando con el juego en pausa
 	cargar()
 	_mando_en_menus()
+	_musica = AudioStreamPlayer.new()
+	_musica.bus = &"Musica"
+	_musica.volume_db = VOLUMEN_MUSICA
+	add_child(_musica)
+	get_tree().scene_changed.connect(_musica_de_la_escena)
+	_musica_de_la_escena.call_deferred()
+	_menu_mover = AudioStreamPlayer.new()
+	_menu_mover.stream = SONIDO_MENU_MOVER
+	_menu_mover.bus = &"Efectos"
+	add_child(_menu_mover)
+	_menu_elegir = AudioStreamPlayer.new()
+	_menu_elegir.stream = SONIDO_MENU_ELEGIR
+	_menu_elegir.bus = &"Efectos"
+	add_child(_menu_elegir)
+	get_tree().node_added.connect(_sonidos_de_menu)
+
+
+## Cada botón o barra que aparece en pantalla suena al llegarle el foco (mover) y al apretarlo (elegir).
+func _sonidos_de_menu(nodo: Node) -> void:
+	if nodo is BaseButton or nodo is Slider:
+		nodo.focus_entered.connect(_menu_mover.play)
+	if nodo is BaseButton:
+		nodo.pressed.connect(_menu_elegir.play)
+
+
+## Pone la canción que le toca a la pantalla: la partida tiene la suya; los menús (ui/), la del menú.
+## Otras escenas (pruebas, escenarios con F6) quedan en silencio. Si ya suena la que toca, no la corta.
+func _musica_de_la_escena() -> void:
+	var escena := get_tree().current_scene
+	var ruta := ""
+	if escena != null and escena.scene_file_path == PARTIDA:
+		ruta = MUSICA_PARTIDA
+	elif escena != null and escena.scene_file_path.begins_with("res://ui/"):
+		ruta = MUSICA_MENU
+	if ruta == "":
+		_musica.stop()
+		return
+	if _musica.playing and _musica.stream != null and _musica.stream.resource_path == ruta:
+		return
+	var cancion := load(ruta) as AudioStreamMP3
+	if cancion == null:
+		return
+	cancion.loop = true
+	_musica.stream = cancion
+	_musica.play()
 
 
 ## Menús con mando: A = elegir (ui_accept) y B = volver (ui_cancel), con cualquier mando.
