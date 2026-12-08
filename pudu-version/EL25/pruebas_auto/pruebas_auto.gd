@@ -70,10 +70,11 @@ func _correr() -> void:
 	_revisar("Saltando: remate de cabeza (frente) en el aire", await _cabezazo_saltando("Remate"))
 	_revisar("Saltando: pase de cabeza (frente) en el aire", await _cabezazo_saltando("Pase"))
 	_revisar("Chilena: saltar en el aire ya no es chilena; mantener remate + saltar sí (sin pelota: queda tirado y se puede lesionar, cruz roja)", await _chilena_fallida())
-	_revisar("Chilena con 4 cargas, de espaldas al arco: sale fuerte hacia la espalda, con fulgor, y es gol de chilena", await _chilena_gol(true))
-	_revisar("Chilena SIN las 4 cargas: con la pelota sobre la cabeza igual no le pega y se cae", await _chilena_gol(false))
-	_revisar("Cargas: 4 dominadas seguidas = chilena lista; si la pelota toca el piso se pierden", await _cargas())
-	_revisar("Remate con las 4 cargas: sale más fuerte y con fulgor; sin cargas, sin fulgor", await _remate_cargas())
+	_revisar("Chilena con las 3 cargas, de espaldas al arco: sale fuerte hacia la espalda, con fulgor, y es gol de chilena", await _chilena_gol(true))
+	_revisar("Chilena SIN las cargas: con la pelota sobre la cabeza igual no le pega y se cae", await _chilena_gol(false))
+	_revisar("Chilena asistida: pelota 1 m más lejos y pateando tarde (fuera de la zona y ventana antiguas) igual conecta y es gol", await _chilena_gol(true, true))
+	_revisar("Cargas: 3 dominadas seguidas = chilena lista; si la pelota toca el piso se pierden", await _cargas())
+	_revisar("Remate con las cargas: sale más fuerte y con fulgor; sin cargas, sin fulgor", await _remate_cargas())
 	_revisar("Globo: mantener pase + apretar dominar = pase alto (pasa sobre la cabeza), y uno solo", await _globo())
 	_revisar("Toque perfecto destella y toque malo no", await _destello())
 	_revisar("IA: levanta la pelota y le da un pase al compañero", await _ia_levanta_y_pasa())
@@ -263,8 +264,10 @@ func _chilena_fallida() -> bool:
 
 ## Chilena de espaldas al arco: la empieza en el piso y, cuando llega la patada, la pelota está sobre su cabeza:
 ## sale FUERTE hacia su espalda, baja (dentro del arco) y es gol de chilena.
-## con_cargas: antes se le dan las 4 cargas (4 dominadas seguidas). Sin ellas, no le pega y se cae.
-func _chilena_gol(con_cargas: bool) -> bool:
+## con_cargas: antes se le dan las cargas (3 dominadas seguidas). Sin ellas, no le pega y se cae.
+## asistida: la pelota llega 1 m más lejos del punto ideal y tarde (segundo 1,1 de la animación): fuera de la zona
+## (0,9 m) y la ventana (0,78–1,0) que había antes de asistir la chilena.
+func _chilena_gol(con_cargas: bool, asistida: bool = false) -> bool:
 	var goles := []
 	var anotar := func(_por, golpe): goles.append(golpe)
 	_arbitro.gol.connect(anotar)
@@ -275,15 +278,17 @@ func _chilena_gol(con_cargas: bool) -> bool:
 	_pelota.colocar(Vector3(0, 0.4, 6))
 	await _esperar(10)
 	if con_cargas:
-		for i in 4:
-			_pj.golpeo.emit("dominar", 1.0)  # como si hubiera dominado 4 veces seguidas
+		for i in _pj.get_node("Cargas").maximo:
+			_pj.golpeo.emit("dominar", 1.0)  # como si hubiera dominado esas veces seguidas
 	var lista: bool = _pj.get_node("Cargas").tiene_4_cargas
 	var chilena := _pj.get_node("Golpes/Chilena")
 	_pj.chilena()
-	var espera: float = (chilena.patada_desde - chilena.inicio_animacion) / chilena.velocidad_animacion
+	var llega: float = 1.1 if asistida else chilena.patada_desde
+	var espera: float = (llega - chilena.inicio_animacion) / chilena.velocidad_animacion
 	await _esperar_reloj(espera - 0.05)
 	var pies: float = _pj.global_position.y - _pj.media_altura
-	_pelota.colocar(Vector3(_pj.global_position.x, pies + chilena.altura_ideal, _pj.global_position.z) + _pj.mirando * chilena.distancia_ideal)
+	var lejos: float = 1.0 if asistida else 0.0
+	_pelota.colocar(Vector3(_pj.global_position.x, pies + chilena.altura_ideal, _pj.global_position.z) + _pj.mirando * (chilena.distancia_ideal + lejos))
 	var velocidad := Vector3.ZERO
 	for i in 40:
 		await get_tree().physics_frame
@@ -306,13 +311,15 @@ func _chilena_gol(con_cargas: bool) -> bool:
 	await _esperar_reloj(_arbitro.espera_reinicio + 0.3)  # después del gol la pelota vuelve a las manos del arquero
 	_arquero.soltar_pelota()
 	_sanar()
-	_anotar("   (chilena %s cargas: lista %s, le pegó %s (%.1f m/s), hacia la espalda %s, llega al arco a %.1f m, fulgor %s, en el suelo %s, goles %s)" % ["con" if con_cargas else "sin", lista, le_pego, velocidad.length(), hacia_la_espalda, altura_en_el_arco, fulgor, en_el_suelo, goles])
+	_anotar("   (chilena %s cargas%s: lista %s, le pegó %s (%.1f m/s), hacia la espalda %s, llega al arco a %.1f m, fulgor %s, en el suelo %s, goles %s)" % ["con" if con_cargas else "sin", " (asistida)" if asistida else "", lista, le_pego, velocidad.length(), hacia_la_espalda, altura_en_el_arco, fulgor, en_el_suelo, goles])
 	if not con_cargas:
 		return not lista and not le_pego and en_el_suelo and goles.is_empty()
+	if asistida:
+		return lista and le_pego and hacia_la_espalda and goles == ["remate chilena"]  # sale algo más suave por no ser perfecta
 	return lista and hacia_la_espalda and fuerte and fulgor and goles == ["remate chilena"]
 
 
-## Levanta la pelota y domina hasta tener 4 cargas (sin que toque el piso); después la deja caer al piso.
+## Levanta la pelota y domina hasta tener todas las cargas (sin que toque el piso); después la deja caer al piso.
 func _cargas() -> bool:
 	var cargas := _pj.get_node("Cargas")
 	cargas.perder()
@@ -320,7 +327,7 @@ func _cargas() -> bool:
 	_preparar(Vector3(0, 0, -0.45))
 	await _esperar(10)
 	var maximo := 0
-	for i in 600:  # domina cada vez que puede (pies o rodilla), hasta juntar las 4
+	for i in 600:  # domina cada vez que puede (pies o rodilla), hasta juntar todas
 		await get_tree().physics_frame
 		maximo = maxi(maximo, cargas.cargas)
 		if cargas.tiene_4_cargas:
@@ -353,7 +360,7 @@ func _remate_cargas() -> bool:
 		await _esperar(1)
 		var fulgor: bool = _pelota.get_node("Fulgor")._hasta_ms > 0
 		resultado.append([Vector2(_pelota.linear_velocity.x, _pelota.linear_velocity.z).length(), fulgor])
-	_anotar("   (remate sin cargas: %.1f m/s, fulgor %s · con 4 cargas: %.1f m/s, fulgor %s)" % [resultado[0][0], resultado[0][1], resultado[1][0], resultado[1][1]])
+	_anotar("   (remate sin cargas: %.1f m/s, fulgor %s · con cargas: %.1f m/s, fulgor %s)" % [resultado[0][0], resultado[0][1], resultado[1][0], resultado[1][1]])
 	return not resultado[0][1] and resultado[1][1] and resultado[1][0] > resultado[0][0] * 1.15
 
 
