@@ -1,6 +1,6 @@
 # puntos_25.gd — Los PUNTOS del 25: escucha los goles del árbitro y suma según el tipo de gol.
-# Cabeza 10, taco 5, normal 5 (pie, volea o rodilla: es el mismo gol), chilena 15. Del 20 al 25: normal 1 y gol de lujo 5
-# (cabeza, taco o chilena: un gol de lujo en 20 gana el juego); antes de 20 un gol suma todo, aunque pase de 25 (gana). Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
+# Cabeza 10, taco 5, normal 5 (pie, volea o rodilla: es el mismo gol), chilena 15. Del 20 al 25: todo gol vale 1, sea
+# como sea (pedido de Pudú 2026-12-08); antes de 20 un gol suma todo, aunque pase de 25 (gana). Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
 # No dibuja nada: lo muestra marcador_25.gd.
 extends Node
 
@@ -25,7 +25,7 @@ signal llegaron_a_la_meta
 ## Desde aquí: gol normal = "puntos_tramo_final" y gol de lujo = "puntos_lujo_tramo_final" (sin pasar de la meta). Antes de aquí, un gol suma todo lo suyo, aunque llegue a la meta o más.
 @export var inicio_tramo_final: int = 20
 @export var puntos_tramo_final: int = 1
-@export var puntos_lujo_tramo_final: int = 5
+@export var puntos_lujo_tramo_final: int = 1
 ## Segundos que se ve "¡25!" antes de volver a 0.
 @export var espera_reinicio: float = 4.0
 

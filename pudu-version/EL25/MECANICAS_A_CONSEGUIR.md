@@ -169,7 +169,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 ## 8. Arquero ✅
 - **Cualquier jugador puede ir al arco** (`jugador.gd` → `al_arco`); el arquero separado se borró.
 - Se mueve libre, puede tocarla las veces que quiera, **mantener Atajar** (mando: **LT** o LB) la toma con las manos (zona de manos). Si no aprieta, la rechaza con el cuerpo.
-- **La pelota empieza en las manos del arquero** (al empezar, después de un gol y después de una salida; los demás no se mueven). **El arquero nunca hace falta por tirarla afuera.**
+- **La pelota empieza en las manos del arquero** (al empezar, después de un gol y después de una salida; los demás no se mueven). **El arquero nunca hace falta por tirarla afuera, y si la tira fuera del arco (saque o quemar) no se reinicia: el juego sigue con el rebote** (pedido de Pudú 2026-12-08).
 - Con la pelota en las manos: Pase = **saque**; Remate = **quemar** (solo de 20 a 24).
 - **Estirada ✅**: **salto + izquierda o derecha** = se tira hacia ese lado con las manos listas (la toma sola en el aire) y queda un momento en el suelo. Salto hacia adelante o atrás = salto normal. Se ajusta en `jugador` → grupo **Estirada**. La IA del arquero también se tira si un tiro le pasa lejos (`IA` → **Distancia Estirada**).
 - **IA del arquero** ✅: `ia/control_ia.gd` con perfiles (`torpe`, `normal`, `bueno`: reacción, error, cuánto sale, cuánto espera para el saque), al azar si no se elige uno.
@@ -191,7 +191,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 - **Antes de los 20 suma todo ✅ (decisión de Pudú 2026-12-07)**: aunque llegue a 25 o más (por ejemplo, de 15 una chilena = 30: gana).
 
 ### 9.2 Del 20 al 25
-- De **20 a 25**: gol normal (pie, volea, rodilla) **vale 1**; gol de lujo (cabeza, taco, chilena) **vale 5**: un gol de lujo desde el 20 **gana el juego** (nunca se pasa de 25).
+- De **20 a 25**: **todo gol vale 1**, sea como sea (pie, volea, rodilla, cabeza, taco o chilena) (pedido de Pudú 2026-12-08; antes el gol de lujo valía 5). Nunca se pasa de 25.
 - **Quemar**: el arquero tira la pelota **fuerte con las manos** buscando pegarle a otro jugador. **Si le pega antes de picar, ese va al arco.** Si pica o sale, no pasa nada.
   - Solo con el marcador en **20–24**, y **siempre que tenga la pelota en las manos**.
   - Si la atrapa **directo de un tiro**, el que tiró va al arco y el nuevo arquero empieza **con la pelota en las manos**.

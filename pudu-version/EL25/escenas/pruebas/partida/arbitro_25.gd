@@ -4,7 +4,8 @@
 # quemar (del 20 al 24) y reinicios. No dibuja nada: AVISA con señales y los demás escuchan
 # (puntos_25.gd los goles; marcador_25.gd las faltas; panel_partida.gd todo, para depurar).
 # Falta con "reiniciar_en_falta": todos a su lugar de inicio, el culpable va al arco con la pelota en las manos.
-# Después de un gol o una salida, la pelota vuelve a las manos del arquero. El arquero nunca hace falta por tirarla afuera.
+# Después de un gol o una salida, la pelota vuelve a las manos del arquero. Si el ARQUERO la tira fuera del arco
+# (saque o quemar), no hay falta ni reinicio: el juego sigue con el rebote.
 extends Node
 
 ## Un jugador tocó la pelota ("remate pies", "pecho", "saque manos"...).
@@ -131,14 +132,14 @@ func _al_gol() -> void:
 	_anotar("¡GOL!", true)
 
 
-## Fuera: falta del último que la tocó. Si fue un quemar que no le pegó a nadie, no pasa nada.
+## Fuera: falta del último que la tocó. Si la tiró el arquero (saque o quemar fallido), no pasa nada: sigue el juego.
 func _al_salir_fuera() -> void:
 	if _reiniciando:
 		return
-	if _quemando_por != null:
+	if _quemando_por != null or (ultimo_toque != null and ultimo_toque.al_arco):
 		_quemando_por = null
-		_anotar("Quemar fallido: no pasa nada", true)
-	elif ultimo_toque != null and not ultimo_toque.al_arco:  # el arquero no hace falta aunque la tire afuera
+		_anotar("Fuera del arquero: sigue el juego")  # sin reinicio
+	elif ultimo_toque != null:
 		_falta(ultimo_toque, "tiró fuera")
 	else:
 		_anotar("FUERA (lado o arriba del arco)", true)
