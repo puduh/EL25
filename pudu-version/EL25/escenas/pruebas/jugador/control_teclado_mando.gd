@@ -1,5 +1,5 @@
 # control_teclado_mando.gd — El ÚNICO script que lee botones (teclado y mando) y hace vibrar el mando. La IA es otro "Control".
-# LARGO (~240 líneas): se acepta porque botones, mirar (1a persona) y vibración son el mismo mando. En la versión base: la vibración en su propio nodo de feedback y el mirar en el rig de la cámara.
+# LARGO (~280 líneas): se acepta porque botones, mirar (1a persona) y vibración son el mismo mando. En la versión base: la vibración en su propio nodo de feedback y el mirar en el rig de la cámara.
 # Mover → dirección según la cámara activa; mantener Correr (Shift izq. / Shift der. / X) = correr; saltar. Dominar, pase y remate golpean al SOLTAR;
 # mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_, p4_):
 # p1 WASD, Espacio, K dominar, L pase, J remate, I atajar · p2 flechas, Num0, Num1/2/3, Num5 atajar
@@ -9,6 +9,8 @@
 # instantes y sale solo apenas la pelota entra a la zona (jugador.golpe_listo()). Así no se frena el juego.
 # GLOBO: mantener Pase y, sin soltarlo, apretar Dominar = pase alto. CHILENA: mantener Remate y, sin soltarlo, apretar Saltar
 # (jugador.chilena() → Golpes/Chilena); después, soltar Remate no hace nada.
+# TACO FÁCIL: mientras cargas Pase o Remate con la pelota DETRÁS de ti (cerca), no giras (como mantener Atajar): pasas la
+# pelota, queda a tu espalda y sale de taco (el remate de taco tiene ayuda al arco; el pase, hacia el compañero).
 # PRIMERA Y TERCERA PERSONA: si la cámara activa cuelga de este jugador (1A o Camara3aPersona de P1), el STICK DERECHO o el MOUSE la giran
 # para mirar (izquierda/derecha y arriba/abajo). Con esa cámara el mouse queda atrapado en la ventana: Esc lo suelta, clic lo vuelve a atrapar.
 extends Node
@@ -29,6 +31,10 @@ signal carga_cambio(golpe: String, fraccion: float)
 @export var tiempo_carga_max: float = 0.5
 ## Pase y remate: segundos manteniendo L o J para llegar a la fuerza máxima.
 @export var tiempo_carga_tiro: float = 0.8
+
+@export_group("Taco fácil")
+## Cargando Pase o Remate, si la pelota está detrás y a menos de esta distancia (m), el jugador no gira. 0 = apagado.
+@export var distancia_taco_facil: float = 2.5
 
 @export_group("Buffer (apretar antes de tiempo)")
 ## Segundos que un golpe apretado antes de tiempo espera a la pelota. 0 = sin buffer.
@@ -105,7 +111,7 @@ func _physics_process(delta: float) -> void:
 	var atajar_apretado := InputMap.has_action(prefijo + "atajar") and Input.is_action_pressed(prefijo + "atajar")
 	if atajar_apretado:
 		jugador.atajar()
-	jugador.fijar_mirada = atajar_apretado and not jugador.al_arco
+	jugador.fijar_mirada = (atajar_apretado and not jugador.al_arco) or _taco_facil()
 	for accion in GOLPES:
 		if not InputMap.has_action(prefijo + accion):
 			continue  # esa tecla no está en el Mapa de entrada para este prefijo
@@ -146,6 +152,18 @@ func _soltar_guardados() -> void:
 		elif jugador.golpe_listo(golpe):
 			_guardados.erase(golpe)
 			jugador.intentar_golpe(golpe, guardado[0], guardado[2] if guardado.size() > 2 else "")
+
+
+## TACO FÁCIL: cargando Pase o Remate con la pelota detrás y cerca → no girar (fijar mirada).
+func _taco_facil() -> bool:
+	if distancia_taco_facil <= 0.0 or jugador.al_arco or not (_inicio_carga_ms.has("pasar") or _inicio_carga_ms.has("rematar")):
+		return false
+	var pelota: Node3D = jugador.pelota()
+	if pelota == null:
+		return false
+	var a_pelota: Vector3 = pelota.global_position - jugador.global_position
+	a_pelota.y = 0.0
+	return a_pelota.length() < distancia_taco_facil and a_pelota.dot(jugador.mirando) < 0.0
 
 
 ## Carga de un golpe que se está manteniendo: 0 hasta "toque_corto", 1 al llegar al máximo.

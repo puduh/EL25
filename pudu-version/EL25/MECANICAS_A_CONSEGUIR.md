@@ -98,7 +98,7 @@
 
 ### 5.4 Pase ✅
 - **Fuerza regulable**: mantener el botón.
-- **Asistencia de pase ✅ (decisión 2026-12-06, cambia la anterior "sin asistencia")**: no es automática. Si apuntas a menos de 35° de un compañero **de cancha** (nunca al arquero), el pase se corrige un 85 % hacia él (antes 25° y 70 %; más fuerza también: **Rapidez Pase** 10,5 m/s, de cabeza 8; 2026-12-07); el error del punto dulce y de la carga se suma igual. `Golpes/Pase` → **Angulo Asistencia** y **Fuerza Asistencia** (0 = sin ayuda). El remate no tiene asistencia.
+- **Asistencia de pase ✅ (decisión 2026-12-06, cambia la anterior "sin asistencia")**: no es automática. Si apuntas a menos de 35° de un compañero **de cancha** (nunca al arquero), el pase se corrige un 85 % hacia él (antes 25° y 70 %; más fuerza también: **Rapidez Pase** 10,5 m/s, de cabeza 8; 2026-12-07); el error del punto dulce y de la carga se suma igual. `Golpes/Pase` → **Angulo Asistencia** y **Fuerza Asistencia** (0 = sin ayuda). **Asistencia de remate al arco ✅ (pedido de Pudú 2026-12-08, cambia el "sin asistencia en el remate")**: solo jugadores con teclado o mando (la IA apunta sola al palo libre). De frente es leve: si el arco está a menos de 25°, se corrige un 35 % hacia el centro del arco. De taco es fuerte: hasta 75° y un 90 %. `Golpes/Remate` → grupo **Asistencia al arco**. La mira (flecha) ya la muestra. **Taco fácil ✅ (decisión de Pudú 2026-12-08)**: mientras cargas Pase o Remate con la pelota detrás y cerca (`Control` → **Distancia Taco Facil**, 2,5 m), el jugador no gira; así la pelota queda a tu espalda y sale de taco.
 - Si el cuerpo mira para otro lado, el pase sale peor. **Excepción:** con la pelota detrás sale **taco**.
 - **Globo** ✅: ver §2. `Golpes/Pase` → grupo **Globo** (**Altura Globo** 3,3 m, distancias 3 y 9 m).
 
@@ -292,7 +292,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 
 **En el tintero** (prioridad baja): trucos en el aire estilo FIFA Street (vuelta al mundo como variante de Dominar, sin tocar las reglas del 25) · el que la tiró fuera va a "buscarla" antes de reiniciar · techo invisible (¿hace falta?) · choque accidental entre jugadores (sin botón de empujar) · comba (Magnus) · resistencia del aire realista · plugins Phantom Camera y Debug Draw 3D.
 
-**Ya decidido que NO va:** timing (ventanas de tiempo), conducción, empujones, asistencia en el remate, pase automático, botón Levantar.
+**Ya decidido que NO va:** timing (ventanas de tiempo), conducción, empujones, pase automático, botón Levantar.
 
 ---
 

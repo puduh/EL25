@@ -16,6 +16,7 @@
 [ext_resource type="Script" uid="uid://cuif582pybqrg" path="res://escenas/pruebas/jugador/cargas.gd" id="15_cargas"]
 [ext_resource type="Script" uid="uid://b8vrll0etg02d" path="res://escenas/pruebas/feedback/indicador_cargas.gd" id="16_indicador"]
 [ext_resource type="Script" path="res://escenas/pruebas/feedback/indicador_lesion.gd" id="17_lesion"]
+[ext_resource type="Script" path="res://escenas/pruebas/feedback/mira_tiro.gd" id="18_mira"]
 
 [sub_resource type="CylinderShape3D" id="CylinderShape3D_cuerpo"]
 height = 1.7
@@ -126,6 +127,12 @@ shape = SubResource("SphereShape3D_cara")
 script = ExtResource("11_anillo")
 jugador = NodePath("..")
 control = NodePath("../Control")
+
+[node name="MiraTiro" type="MeshInstance3D" parent="." node_paths=PackedStringArray("jugador", "control", "golpes")]
+script = ExtResource("18_mira")
+jugador = NodePath("..")
+control = NodePath("../Control")
+golpes = NodePath("../Golpes")
 
 [node name="IndicadorLesion" type="Node3D" parent="." node_paths=PackedStringArray("jugador", "modelo")]
 script = ExtResource("17_lesion")

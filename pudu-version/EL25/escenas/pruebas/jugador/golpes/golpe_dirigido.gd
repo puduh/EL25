@@ -20,8 +20,8 @@ extends GolpeBase
 @export var tolerancia_altura: float = 0.35
 
 @export_group("Carga (mantener y soltar)")
-## Toque corto (sin carga): sale con esta parte de la rapidez (0,45 = 45 %). Carga máxima = 100 %.
-@export_range(0.0, 1.0) var fuerza_sin_carga: float = 0.45
+## Toque corto (sin carga): sale con esta parte de la rapidez (0,65 = 65 %). Carga máxima = 100 %.
+@export_range(0.0, 1.0) var fuerza_sin_carga: float = 0.65
 ## Con carga máxima, desvío extra al azar hacia un lado (grados): más fuerza = más error.
 @export var error_carga: float = 12.0
 
@@ -43,7 +43,7 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	calidad_ultimo_toque = calidad_del_toque(jugador, pelota, jugador.global_position + hacia * ideal.x,
 			ideal.y, tolerancia_distancia, tolerancia_altura)
 	ultima_zona = zona
-	hacia = _asistir(jugador, hacia)  # la ayuda a apuntar va DESPUÉS de medir el punto dulce
+	hacia = direccion_de_tiro(jugador)  # la ayuda a apuntar va DESPUÉS de medir el punto dulce
 	var falla := 1.0 - calidad_ultimo_toque
 	var desvio := desvio_maximo * falla + error_carga * carga
 	hacia = hacia.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * desvio))
@@ -51,6 +51,13 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	var rapidez := salida.x * lerpf(fuerza_sin_carga, 1.0, carga) * lerpf(1.0, fuerza_minima, falla) * _fuerza_extra(jugador)
 	pelota.golpear(velocidad_con_angulo(hacia, rapidez, salida.y), jugador, "%s %s" % [name.to_lower(), zona])
 	return true
+
+
+## Hacia dónde saldría el golpe ahora, antes del error al azar (punto dulce y carga): hacia donde miras,
+## o a tu espalda si la pelota está en el taco, con la ayuda a apuntar del pase. La usa también la mira (MiraTiro).
+func direccion_de_tiro(jugador: CharacterBody3D) -> Vector3:
+	var hacia: Vector3 = -jugador.mirando if jugador.zona_de_la_pelota() == "taco" else jugador.mirando
+	return _asistir(jugador, hacia)
 
 
 func se_puede(jugador: CharacterBody3D) -> bool:
