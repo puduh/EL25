@@ -10,7 +10,7 @@ pase_3.wav  <-  Mixkit n.º 2082 Sports ball hit
 remate_1.wav  <-  Mixkit n.º 2099 Soccer ball kick
 remate_2.wav  <-  Mixkit n.º 2093 Basketball ball, hard hit
 remate_3.wav  <-  Mixkit n.º 2163 Martial arts kick
-dominada_1.wav  <-  Mixkit n.º 2073 Game ball tap
+dominada_1.wav  <-  recorte de pase_2.wav (Mixkit n.º 2112 Hitting soccer ball): solo el golpe, más corto y más suave (antes era el n.º 2073, un "pop")
 bote_1.wav  <-  Mixkit n.º 2083 Hitting the ball on the ground
 bote_2.wav  <-  Mixkit n.º 2070 Light impact on the ground
 bote_3.wav  <-  Mixkit n.º 2077 Ball bouncing in the ground
@@ -24,5 +24,7 @@ gol_festejo.wav  <-  Mixkit n.º 2068 Achievement completed
 falta.wav  <-  Mixkit n.º 950 Game show wrong answer buzz
 fuera.wav  <-  Mixkit n.º 2025 Losing marimba
 fin.wav  <-  Mixkit n.º 2059 Game level completed
-menu_mover.wav  <-  Mixkit n.º 2573 Interface option select
 menu_elegir.wav  <-  Mixkit n.º 1109 Select click
+
+CLIC DEL MENÚ — de "SFX Kit" de Wyzowl (https://github.com/wyzowl/sfx-kit), licencia CC0 (dominio público, sin crédito obligatorio):
+menu_mover.wav  <-  interface/click-tap-medium.flac (pasado a 44,1 kHz estéreo 16 bits)
