@@ -6,7 +6,7 @@
 #   GOLES PRIMERO: domina poco y remata al palo que el arquero deja libre; solo pasa si está lejos del arco y un
 #   compañero está bastante más cerca. PASES AL HUMANO: a veces (probabilidad_pase_humano) la levanta y se la pasa
 #   al jugador sin IA, esté donde esté (también el saque del arquero). Cerca del arco a veces busca un GOL DE LUJO: CABEZAZO (una dominada cargada
-#   la sube a la frente) o CHILENA (4 dominadas = las 4 cargas, una más cargada para subirla recta, y mantener Remate + Saltar
+#   la sube a la frente) o CHILENA (3 dominadas = las cargas, una más cargada para subirla recta, y mantener Remate + Saltar
 #   de espaldas al arco). Si pierde las cargas o la pelota baja de la frente, remata normal.
 #   Si no le toca, espera en su lugar. Nunca la toca si fue el último y la pelota picó (doble toque).
 #   MUROS: si su lugar ideal queda detrás de una pared (pelota pegada al muro), la pasa en diagonal contra la pared
@@ -52,7 +52,7 @@ const PERFILES := [
 @export_group("Goles (lo primero)")
 ## A menos de esta distancia del arco (m) a veces busca un gol de lujo (cabezazo o chilena).
 @export var distancia_lujo: float = 8.0
-## Probabilidad (0–1) de buscar una chilena: domina 4 veces (las cargas), la sube recta y se tira de espaldas al arco.
+## Probabilidad (0–1) de buscar una chilena: domina 3 veces (las cargas), la sube recta y se tira de espaldas al arco.
 @export_range(0.0, 1.0) var probabilidad_chilena: float = 0.3
 ## Probabilidad (0–1) de buscar un cabezazo: la sube con una dominada cargada y remata de cabeza.
 @export_range(0.0, 1.0) var probabilidad_cabezazo: float = 0.3
@@ -185,7 +185,8 @@ func _nuevo_plan() -> void:
 			var suerte := randf()
 			if suerte < probabilidad_chilena and not jugador.esta_lesionado():
 				_lujo = "chilena"
-				_dominadas_meta = 5  # 4 para las cargas y la 5.ª, cargada, la sube recta para tirarse
+				var cargas := jugador.get_node_or_null("Cargas")
+				_dominadas_meta = (cargas.maximo if cargas != null else 3) + 1  # las cargas y una más, cargada, la sube recta para tirarse
 			elif suerte < probabilidad_chilena + probabilidad_cabezazo:
 				_lujo = "cabeza"
 				_dominadas_meta = 1  # una dominada cargada la sube a la altura de la frente
@@ -416,7 +417,7 @@ func _intentar(hacia: Vector3, distancia_ideal: float, recibiendo: bool = false)
 		jugador.intentar_golpe(_plan, _carga())
 
 
-## Chilena (con las 4 cargas y la pelota subida recta): de espaldas al arco, la empieza (mantener Remate + Saltar,
+## Chilena (con las cargas y la pelota subida recta): de espaldas al arco, la empieza (mantener Remate + Saltar,
 ## igual que un humano: jugador.chilena()) cuando calcula que la pelota estará a la altura de la patada justo cuando
 ## patee. Si la pelota ya bajó demasiado, igual se tira (y se cae).
 func _intentar_chilena() -> void:

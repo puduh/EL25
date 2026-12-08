@@ -5,8 +5,10 @@
 # SECUENCIA (la marca la animación de Mixamo "chilena", que se pide con la señal "empezo"):
 #   empezar() → se agacha → despega (la animación sube el cuerpo) → PATADA (ventana: la pelota que entre al
 #   alcance en esos instantes sale) → cae de espaldas al piso → rueda y se para. Mientras, no camina ni golpea.
-# CARGAS: solo le pega con 4 dominadas seguidas (nodo Cargas, jugador/cargas.gd); sin ellas, se cae. Al empezar se gastan.
-# PUNTO DULCE: la pelota donde llega el pie en la patada (sobre la cabeza, un poco delante). La zona es generosa.
+# CARGAS: solo le pega con 3 dominadas seguidas (nodo Cargas, jugador/cargas.gd, "maximo"); sin ellas, se cae. Al empezar se gastan.
+# PUNTO DULCE: la pelota donde llega el pie en la patada (sobre la cabeza, un poco delante).
+# ZONA Y VENTANA ASISTIDAS (2026-12-08): la zona de patada (alcance, alturas) y la ventana de tiempo (patada_desde/hasta)
+# son más grandes que el pie real, para que sea fácil conectarla. Para hacerla más difícil, achicar esos valores.
 # ASISTENCIA (generosa): sale baja y fuerte hacia la espalda; si el arco está más o menos detrás, apunta DENTRO del arco.
 # Mientras dura, la pelota NO choca con el cuerpo físico del jugador (si no, rebotaba en su cabeza y salía hacia arriba).
 # Si NO le pegó (sin cargas o sin pelota) puede LESIONARSE: camina lento, no corre y no puede hacer chilenas
@@ -21,13 +23,13 @@ extends GolpeBase
 ## Distancia ideal delante del jugador (m).
 @export var distancia_ideal: float = 0.1
 ## Error de distancia y de altura con que el golpe vale 0 (m). Más grande = más fácil.
-@export var tolerancia_distancia: float = 0.6
-@export var tolerancia_altura: float = 0.6
+@export var tolerancia_distancia: float = 0.8
+@export var tolerancia_altura: float = 0.8
 ## Alcance: la pelota tiene que estar a menos de esta distancia horizontal del punto ideal (m)...
-@export var alcance: float = 0.9
+@export var alcance: float = 1.3
 ## ...y entre estas alturas (m desde los pies). Fuera de esto, la patada no la toca.
-@export var altura_minima: float = 1.2
-@export var altura_maxima: float = 2.6
+@export var altura_minima: float = 0.9
+@export var altura_maxima: float = 3.0
 
 @export_group("Salida")
 ## Rapidez de la pelota con calidad perfecta (m/s).
@@ -59,8 +61,9 @@ extends GolpeBase
 ## cuerpo hasta el piso (si se sube, el modelo cae "en el aire" porque la animación llega al piso antes).
 @export var salto_chilena: float = 0.0
 ## Ventana de la patada (segundos de la animación): la pelota que esté al alcance en ese rato, sale.
-@export var patada_desde: float = 0.78
-@export var patada_hasta: float = 1.0
+## Asistida: el pie real pasa entre 0,78 y 1,0; se abrió a 0,66–1,2 para que el timing perdone más.
+@export var patada_desde: float = 0.66
+@export var patada_hasta: float = 1.2
 ## Segundo de la animación en que ya está de pie y puede moverse otra vez.
 @export var momento_de_pie: float = 2.55
 ## Si falló (no le pegó), queda estos segundos más en el suelo.
@@ -95,7 +98,7 @@ func empezar(jugador: CharacterBody3D) -> bool:
 	_pateo = false
 	_despego = false
 	_desde_ms = Time.get_ticks_msec()
-	# CARGAS (jugador/Cargas): sin las 4 dominadas seguidas, la chilena no le pega y se cae. Al empezarla, se gastan.
+	# CARGAS (jugador/Cargas): sin las 3 dominadas seguidas, la chilena no le pega y se cae. Al empezarla, se gastan.
 	var cargas := jugador.get_node_or_null("Cargas")
 	_con_cargas = cargas == null or cargas.tiene_4_cargas
 	if cargas != null:
@@ -112,7 +115,7 @@ func intentar(jugador: CharacterBody3D) -> bool:
 		return false
 	var pelota: RigidBody3D = jugador.pelota()
 	if not _con_cargas:
-		motivo_fallo = " (sin las 4 cargas: se cae)"
+		motivo_fallo = " (sin las cargas: se cae)"
 		return false
 	if not _al_alcance(jugador, pelota):
 		motivo_fallo = " (no había pelota)"

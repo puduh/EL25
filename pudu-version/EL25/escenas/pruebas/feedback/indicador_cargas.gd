@@ -1,6 +1,6 @@
 # indicador_cargas.gd — Lo que se VE y se OYE de las cargas de la chilena (es parte del juego, no ayuda visual):
-#   · 4 luces sobre la cabeza del jugador: se prenden una por dominada seguida;
-#   · con las 4 (chilena lista): las luces se ponen doradas y laten, aparece un aro dorado en los pies y suena un "ding".
+#   · una luz por carga sobre la cabeza del jugador (tantas como Cargas.maximo, hoy 3): se prenden una por dominada seguida;
+#   · con todas (chilena lista): las luces se ponen doradas y laten, aparece un aro dorado en los pies y suena un "ding".
 # Escucha la señal cargas_cambiaron del nodo Cargas (jugador/cargas.gd). Va en jugador.tscn como hijo del jugador.
 # El sonido se arma solo (dos notas) si no se le pone uno en "sonido_lista".
 extends Node3D
@@ -24,7 +24,7 @@ extends Node3D
 @export var latidos: float = 3.0
 ## Radio del aro dorado en los pies (m).
 @export var radio_aro: float = 0.45
-## Sonido al juntar las 4 cargas (vacío = un "ding" de dos notas armado aquí).
+## Sonido al juntar todas las cargas (vacío = un "ding" de dos notas armado aquí).
 @export var sonido_lista: AudioStream
 ## Volumen (dB).
 @export var volumen: float = -6.0
@@ -38,7 +38,8 @@ var _lista: bool = false
 
 
 func _ready() -> void:
-	for i in 4:
+	var cuantas_luces: int = cargas.maximo if cargas != null else 3
+	for i in cuantas_luces:
 		var material := _material(color_apagada)
 		var esfera := SphereMesh.new()
 		esfera.radius = tamano * 0.5
@@ -47,7 +48,7 @@ func _ready() -> void:
 		luz.mesh = esfera
 		luz.material_override = material
 		luz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		luz.position = Vector3((i - 1.5) * separacion, altura, 0.0)
+		luz.position = Vector3((i - (cuantas_luces - 1) * 0.5) * separacion, altura, 0.0)
 		add_child(luz)
 		_luces.append(luz)
 		_materiales.append(material)

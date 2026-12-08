@@ -1,5 +1,5 @@
-# cargas.gd — CARGAS de la chilena: cada dominada seguida del jugador suma una carga, hasta 4 ("maximo").
-# Con 4 cargas, "tiene_4_cargas" se enciende y la chilena (golpes/golpe_chilena.gd) puede pegarle a la pelota;
+# cargas.gd — CARGAS de la chilena: cada dominada seguida del jugador suma una carga, hasta 3 ("maximo").
+# Con todas (3), "tiene_4_cargas" se enciende (el nombre viene de cuando eran 4; ahora manda "maximo") y la chilena (golpes/golpe_chilena.gd) puede pegarle a la pelota;
 # sin ellas, la chilena falla y el jugador se cae.
 # Las cargas se PIERDEN si la pelota toca el piso, si se reinicia, si la toca otro jugador o si él da otro golpe
 # (pase, remate). La chilena las gasta (gastar()). Va en jugador.tscn como nodo "Cargas".
@@ -12,7 +12,7 @@ signal cargas_cambiaron(cargas: int, lista: bool)
 ## El jugador que domina (normalmente el nodo padre).
 @export var jugador: CharacterBody3D
 ## Dominadas seguidas que hacen falta para la chilena.
-@export var maximo: int = 4
+@export var maximo: int = 3
 
 ## Cargas actuales (0 a "maximo").
 var cargas: int = 0
