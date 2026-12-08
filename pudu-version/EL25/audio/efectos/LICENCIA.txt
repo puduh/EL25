@@ -19,12 +19,10 @@ cuerpo_2.wav  <-  Mixkit n.º 2151 Soft quick punch
 reja_1.wav  <-  Mixkit n.º 2177 Metal grill quick hit
 reja_2.wav  <-  Mixkit n.º 3138 Metal bar movement hits
 atajada.wav  <-  Mixkit n.º 2090 Hand receiving a basketball
-gol.wav  <-  Mixkit n.º 2084 Basketball ball hitting the net
+gol.wav  <-  Mixkit n.º 2980 Factory metal hard hit (clanc metálico, como el arco del taca-taca)
 gol_festejo.wav  <-  Mixkit n.º 2068 Achievement completed
 falta.wav  <-  Mixkit n.º 950 Game show wrong answer buzz
 fuera.wav  <-  Mixkit n.º 2025 Losing marimba
 fin.wav  <-  Mixkit n.º 2059 Game level completed
-menu_elegir.wav  <-  Mixkit n.º 1109 Select click
-
-CLIC DEL MENÚ — de "SFX Kit" de Wyzowl (https://github.com/wyzowl/sfx-kit), licencia CC0 (dominio público, sin crédito obligatorio):
-menu_mover.wav  <-  interface/click-tap-medium.flac (pasado a 44,1 kHz estéreo 16 bits)
+menu_elegir.wav  <-  Mixkit n.º 2520 High tech bleep confirmation
+menu_mover.wav  <-  Mixkit n.º 2568 Cool interface click tone

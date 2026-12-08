@@ -74,14 +74,16 @@ func _ready() -> void:
 	_menu_elegir.bus = &"Efectos"
 	add_child(_menu_elegir)
 	get_tree().node_added.connect(_sonidos_de_menu)
+	# La primera pantalla (menú de inicio) entra antes que esto: sus botones se conectan aquí.
+	_sonidos_de_todo.call_deferred(get_tree().root)
 
 
 ## Cada botón, lista o barra que aparece en pantalla suena al cambiar la selección (con mando, teclado o al pasar
 ## el mouse encima), al apretarlo, al elegir otra opción de una lista y al mover una barra.
 func _sonidos_de_menu(nodo: Node) -> void:
-	if not (nodo is BaseButton or nodo is Slider):
+	if not (nodo is BaseButton or nodo is Slider) or nodo.focus_entered.is_connected(_al_tomar_seleccion):
 		return
-	nodo.focus_entered.connect(_menu_mover.play)
+	nodo.focus_entered.connect(_al_tomar_seleccion)
 	nodo.mouse_entered.connect(_al_pasar_mouse.bind(nodo))
 	if nodo is OptionButton:
 		nodo.item_selected.connect(func(_i): _menu_elegir.play())
@@ -113,10 +115,17 @@ func _musica_de_la_escena() -> void:
 	_musica.play(INICIO_MUSICA_MENU if ruta == MUSICA_MENU else 0.0)
 
 
-## Pasar el mouse sobre un botón suena como moverse con el mando (si ya tenía el foco, no suena dos veces).
+## Moverse con teclado, mando o mouse a otro botón: suena el de moverse (menu_mover).
+func _al_tomar_seleccion() -> void:
+	_menu_mover.play()
+
+
+## Pasar el mouse sobre un botón lo selecciona (suena al tomar la selección); si ya estaba seleccionado, suena aquí.
 func _al_pasar_mouse(nodo: Control) -> void:
-	if not nodo.has_focus():
+	if nodo.has_focus() or nodo.focus_mode == Control.FOCUS_NONE:
 		_menu_mover.play()
+	else:
+		nodo.grab_focus()
 
 
 ## Menús con mando: A = elegir (ui_accept) y B = volver (ui_cancel), con cualquier mando.
@@ -265,3 +274,10 @@ func cargar() -> void:
 					for evento in archivo.get_value("controles", accion, []):
 						InputMap.action_add_event(accion, evento)
 	_aplicar.call_deferred()
+
+
+## Conecta los sonidos de los botones que ya estaban en pantalla (y de todo lo que cuelga de ellos).
+func _sonidos_de_todo(nodo: Node) -> void:
+	_sonidos_de_menu(nodo)
+	for hijo in nodo.get_children():
+		_sonidos_de_todo(hijo)

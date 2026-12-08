@@ -35,7 +35,7 @@ extends Node
 
 @export_group("Partida")
 @export var atajada: AudioStream = preload("res://audio/efectos/atajada.wav")
-## Gol: la pelota entrando a la red y, encima, un sonido de logro.
+## Gol: un clanc metálico (como el arco del taca-taca) y, encima, un sonido de logro.
 @export var gol: AudioStream = preload("res://audio/efectos/gol.wav")
 @export var gol_festejo: AudioStream = preload("res://audio/efectos/gol_festejo.wav")
 @export var falta: AudioStream = preload("res://audio/efectos/falta.wav")
