@@ -113,7 +113,7 @@ func _ready() -> void:
 		_desfases.append(parte.position)
 		parte.top_level = true
 		parte.global_position = global_position + parte.position
-	_manos.atajada.connect(func(pelota): atajada.emit(pelota))
+	_manos.atajada.connect(func(balon): atajada.emit(balon))
 	poner_al_arco(al_arco)
 
 
@@ -148,9 +148,9 @@ func tiene_pelota_en_manos() -> bool:
 
 
 ## Al arco: empieza con la pelota en las manos (al reiniciar el nivel).
-func dar_pelota(pelota: RigidBody3D) -> void:
+func dar_pelota(balon: RigidBody3D) -> void:
 	if al_arco:
-		_manos.sostener(pelota)
+		_manos.sostener(balon)
 
 
 ## Suelta la pelota de las manos sin lanzarla (al reiniciar).
@@ -358,8 +358,8 @@ func altura_sobre_pies(cosa: Node3D) -> float:
 
 ## Con qué parte la tocó cuando choca SIN botón con Pies o CuerpoFisico (lo pregunta la pelota):
 ## "taco", "pies", "pecho" o "cuerpo".
-func tipo_de_toque(parte: Node, pelota: Node3D) -> String:
-	var zona: String = _zonas.zona_de(pelota)
+func tipo_de_toque(parte: Node, balon: Node3D) -> String:
+	var zona: String = _zonas.zona_de(balon)
 	if parte.name == "Pies":
 		return "taco" if zona == "taco" else "pies"
 	return "pecho" if zona == "pecho" else "cuerpo"
