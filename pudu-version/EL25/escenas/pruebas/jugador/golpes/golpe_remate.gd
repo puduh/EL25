@@ -47,7 +47,7 @@ func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 	al_arco.y = 0.0
 	if al_arco.length() < 0.5:
 		return hacia
-	var de_taco: bool = jugador.zona_de_la_pelota() == "taco"
+	var de_taco: bool = _zona_para(jugador) == "taco"
 	var maximo := angulo_asistencia_taco if de_taco else angulo_asistencia_frente
 	var fuerza := fuerza_asistencia_taco if de_taco else fuerza_asistencia_frente
 	var angulo := hacia.signed_angle_to(al_arco.normalized(), Vector3.UP)
@@ -62,7 +62,7 @@ func _fuerza_extra(jugador: CharacterBody3D) -> float:
 
 
 func _acepta(zona: String) -> bool:
-	return super(zona) or zona == "volea"
+	return super(zona) or (zona == "volea" and variante != "taco")
 
 
 func _salida(zona: String) -> Vector2:

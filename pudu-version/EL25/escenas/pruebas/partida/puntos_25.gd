@@ -15,7 +15,7 @@ signal llegaron_a_la_meta
 @export_group("Puntos por gol")
 @export var puntos_chilena: int = 15
 @export var puntos_cabeza: int = 10
-@export var puntos_taco: int = 5
+@export var puntos_taco: int = 10
 ## Gol normal: con el pie, de volea o de rodilla (desde 2026-12-07 son el mismo gol).
 @export var puntos_normal: int = 5
 

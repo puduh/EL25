@@ -1,5 +1,7 @@
 # golpe_dirigido.gd — Lo común del pase y el remate (no va solo en un nodo).
 # Zonas: PIES y RODILLA → hacia donde miras · TACO → hacia tu espalda · FRENTE → de cabeza.
+# TACO AL SOLTAR (variante "taco" + direccion_pedida): el Control lo pide al soltar tirando hacia atrás; sale hacia donde
+# tiras, con la pelota cerca detrás o al lado (alcance_taco), aunque el jugador ya se esté dando vuelta.
 # PUNTO DULCE: justo en el punto ideal de la zona = 100 %. Si fallas, sale desviada (y un poco más débil).
 # CARGA: mantener L / J = más fuerza y más error (desvío al azar).
 class_name GolpeDirigido
@@ -32,13 +34,24 @@ extends GolpeBase
 @export var desvio_maximo: float = 40.0
 
 
+@export_group("Taco al soltar (stick hacia atrás)")
+## Al soltar tirando hacia atrás, la pelota cuenta para el taco hasta esta distancia del centro del jugador (m),
+## detrás o al lado (más generoso que la zona del taco, 1,2 m).
+@export var alcance_taco: float = 1.4
+## Hasta esta altura del centro de la pelota desde los pies (m).
+@export var altura_max_taco: float = 0.6
+## La pelota tiene que estar a menos de estos grados de hacia donde tiras (180 = cualquier lado; 135 = detrás, al lado
+## y un poco adelante: al tirar atrás el jugador vuelve sobre la pelota y puede quedar a su lado o algo pasada).
+@export_range(0.0, 180.0) var angulo_lado_taco: float = 135.0
+
+
 func intentar(jugador: CharacterBody3D) -> bool:
-	var zona: String = jugador.zona_de_la_pelota()
+	var zona: String = _zona_para(jugador)
 	if not _acepta(zona):
 		motivo_fallo = " (%s: ahí no se golpea)" % zona if zona != "" else ""
 		return false
-	var pelota: RigidBody3D = jugador.pelota_en_zona()
-	var hacia: Vector3 = -jugador.mirando if zona == "taco" else jugador.mirando
+	var pelota: RigidBody3D = jugador.pelota()
+	var hacia: Vector3 = _hacia_base(jugador, zona)
 	var ideal := _punto_ideal(zona)  # x = distancia, y = altura
 	calidad_ultimo_toque = calidad_del_toque(jugador, pelota, jugador.global_position + hacia * ideal.x,
 			ideal.y, tolerancia_distancia, tolerancia_altura)
@@ -54,14 +67,41 @@ func intentar(jugador: CharacterBody3D) -> bool:
 
 
 ## Hacia dónde saldría el golpe ahora, antes del error al azar (punto dulce y carga): hacia donde miras,
-## o a tu espalda si la pelota está en el taco, con la ayuda a apuntar del pase. La usa también la mira (MiraTiro).
+## a tu espalda si la pelota está en el taco, o hacia donde tiraste el stick (taco al soltar), con la ayuda
+## a apuntar. La usa también la mira (MiraTiro).
 func direccion_de_tiro(jugador: CharacterBody3D) -> Vector3:
-	var hacia: Vector3 = -jugador.mirando if jugador.zona_de_la_pelota() == "taco" else jugador.mirando
-	return _asistir(jugador, hacia)
+	return _asistir(jugador, _hacia_base(jugador, _zona_para(jugador)))
 
 
 func se_puede(jugador: CharacterBody3D) -> bool:
-	return _acepta(jugador.zona_de_la_pelota())
+	return _acepta(_zona_para(jugador))
+
+
+## Zona con que se golpearía. Taco al soltar (variante "taco" con dirección pedida): "taco" si la pelota está al
+## alcance del taco (alcance_taco, altura_max_taco, angulo_lado_taco), aunque el jugador ya se esté dando vuelta.
+func _zona_para(jugador: CharacterBody3D) -> String:
+	if not _taco_pedido():
+		return jugador.zona_de_la_pelota()
+	var pelota: RigidBody3D = jugador.pelota()
+	if pelota == null:
+		return ""
+	var a_pelota: Vector3 = pelota.global_position - jugador.global_position
+	a_pelota.y = 0.0
+	var del_lado: bool = a_pelota.length() < 0.05 or rad_to_deg(a_pelota.angle_to(_hacia_base(jugador, ""))) <= angulo_lado_taco
+	var cerca: bool = a_pelota.length() <= alcance_taco and jugador.altura_sobre_pies(pelota) <= altura_max_taco
+	return "taco" if cerca and del_lado else ""
+
+
+## Dirección del golpe antes de la ayuda: la del stick (taco al soltar), la espalda (pelota en el taco) o donde miras.
+func _hacia_base(jugador: CharacterBody3D, zona: String) -> Vector3:
+	if _taco_pedido():
+		return Vector3(direccion_pedida.x, 0.0, direccion_pedida.z).normalized()
+	return -jugador.mirando if zona == "taco" else jugador.mirando
+
+
+## El Control pidió taco con una dirección (soltar Pase o Remate tirando hacia atrás).
+func _taco_pedido() -> bool:
+	return variante == "taco" and Vector2(direccion_pedida.x, direccion_pedida.z).length() > 0.1
 
 
 ## Multiplica la rapidez de salida. Aquí 1 (nada); el Remate lo reemplaza (más fuerza con las 4 cargas).
@@ -69,8 +109,11 @@ func _fuerza_extra(_jugador: CharacterBody3D) -> float:
 	return 1.0
 
 
-## Zonas desde donde se puede dar este golpe.
+## Zonas desde donde se puede dar este golpe. Variante "taco" (soltado tirando hacia atrás): solo "taco"
+## (ver _zona_para); si la pelota todavía no llega, el buffer espera.
 func _acepta(zona: String) -> bool:
+	if variante == "taco":
+		return zona == "taco"
 	return zona in ["pies", "taco", "rodilla", "frente"]
 
 

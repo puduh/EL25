@@ -1,10 +1,11 @@
 # jugador.gd — Cuerpo del jugador: camina, corre (mantener Correr), salta, gira de a poco (rapidez_giro) y lleva Pies y CuerpoFisico (empujan la pelota).
-# LARGO (~395 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos y estirada) y las preguntas de zonas.
+# LARGO (~410 líneas): se acepta en la prueba porque reúne lo que el jugador expone a los demás (moverse, golpes, manos, zonas). En la versión base: separar el rol al arco (manos y estirada) y las preguntas de zonas.
 # Los botones los lee Control; los golpes viven en Golpes (uno por script) y se piden con intentar_golpe().
 # Las zonas de toque las calcula Cuerpo/Zonas. Persona de 1,70 m: el centro está a 0,85 m de los pies.
 # AL ARCO (al_arco): se mueve y golpea igual, pero además usa las manos (ZonaAtajada): atajar() la toma y,
 # con la pelota en las manos, pase = saque y remate = quemar (si puede_quemar). El árbitro no le cobra doble toque.
-# FIJAR MIRADA (fijar_mirada): camina sin girar, para acomodarse o dar la espalda a la pelota (taco).
+# FIJAR MIRADA (fijar_mirada): camina sin girar, para acomodarse (mantener Atajar fuera del arco). El taco se pide al soltar (ver Control).
+# GIRO CONTINUO: mira hacia cualquier ángulo (no 4 u 8 direcciones). Con teclado el Control lo hace girar más suave (rapidez_giro_este_ciclo).
 # ESTAMINA: correr la gasta (segundos_correr) y se recarga sin correr; vacía, camina hasta recargar un poco.
 # ESTIRADA: al arco, saltar con una dirección hacia el lado = tirarse hacia ese lado con las manos listas.
 # CHILENA: desde el piso, mantener Remate + apretar Saltar (chilena() → Golpes/Chilena). Después queda tirado (tirar_al_suelo) y, si falló, quizás lesionado (lesionar: lento y sin correr).
@@ -69,13 +70,16 @@ signal atajada(pelota: Node3D)
 var mirando: Vector3 = Vector3.FORWARD
 ## Hacia dónde quiere caminar (largo 0 a 1). La escribe el nodo Control en cada ciclo.
 var direccion_deseada: Vector3 = Vector3.ZERO
-## Encendido = camina sin girar (sigue mirando hacia donde miraba): para acomodarse y dar la espalda (taco).
+## Encendido = camina sin girar (sigue mirando hacia donde miraba): para acomodarse.
 ## La escribe el Control (mantener Atajar fuera del arco) o la IA.
 var fijar_mirada: bool = false
 ## Encendido = corre (velocidad_correr en vez de velocidad). La escribe el Control (mantener Correr) o la IA.
 var corriendo: bool = false
 ## Estamina para correr (0 a 1). Se gasta corriendo y se recarga sin correr. La muestra el anillo de los pies.
 var estamina: float = 1.0
+## Si es mayor que 0, en ESTE ciclo gira a esta rapidez (grados por segundo) en vez de rapidez_giro.
+## La escribe el Control con teclado o cruz (giro más suave para apuntar fino); después de girar vuelve a −1.
+var rapidez_giro_este_ciclo: float = -1.0
 ## Al arco, el remate con la pelota en las manos quema. Lo decide el árbitro (del 20 al 24).
 var puede_quemar: bool = false
 
@@ -238,8 +242,10 @@ func _estirada(delta: float) -> void:
 func _girar(delta: float) -> void:
 	var actual := atan2(-mirando.x, -mirando.z)
 	var meta := atan2(-_mirar_objetivo.x, -_mirar_objetivo.z)
-	if rapidez_giro > 0.0:
-		actual = rotate_toward(actual, meta, deg_to_rad(rapidez_giro) * delta)
+	var rapidez: float = rapidez_giro_este_ciclo if rapidez_giro_este_ciclo > 0.0 else rapidez_giro
+	rapidez_giro_este_ciclo = -1.0
+	if rapidez > 0.0:
+		actual = rotate_toward(actual, meta, deg_to_rad(rapidez) * delta)
 	else:
 		actual = meta
 	mirando = Vector3(-sin(actual), 0.0, -cos(actual))
@@ -270,9 +276,10 @@ func chilena() -> bool:
 
 
 ## Intenta un golpe por su nombre de nodo dentro de Golpes ("Dominar", "Pase", "Remate").
-## "variante": "" normal, "globo" = pase alto (mantener pase + apretar dominar).
+## "variante": "" normal, "globo" = pase alto (mantener pase + apretar dominar), "taco" = soltado apuntando hacia atrás.
+## "direccion": hacia dónde pidió el Control el golpe (taco: hacia donde tiraste el stick). ZERO = la de siempre.
 ## Si sale, avisa golpeo y devuelve true; si la pelota no está al alcance, avisa sin_alcance y devuelve false.
-func intentar_golpe(nombre: String, carga: float = 0.0, variante: String = "") -> bool:
+func intentar_golpe(nombre: String, carga: float = 0.0, variante: String = "", direccion: Vector3 = Vector3.ZERO) -> bool:
 	if esta_en_el_suelo() and nombre != "Chilena":
 		return false  # haciendo la chilena o tirado tras ella: no golpea (la patada de la chilena sí)
 	if _manos.pelota_en_manos != null:
@@ -290,18 +297,29 @@ func intentar_golpe(nombre: String, carga: float = 0.0, variante: String = "") -
 	golpe.motivo_fallo = ""
 	golpe.carga = carga
 	golpe.variante = variante
-	if golpe.intentar(self):
+	golpe.direccion_pedida = direccion
+	var salio: bool = golpe.intentar(self)
+	golpe.direccion_pedida = Vector3.ZERO  # vale solo para este intento (la mira no debe seguir usándola)
+	if salio:
 		golpeo.emit(nombre.to_lower(), golpe.calidad_ultimo_toque)
 		return true
-	else:
-		sin_alcance.emit(nombre.to_lower() + golpe.motivo_fallo)
+	sin_alcance.emit(nombre.to_lower() + golpe.motivo_fallo)
 	return false
 
 
-## ¿Saldría ese golpe ahora? Lo usa el buffer del Control (un apretón temprano espera a la pelota).
-func golpe_listo(nombre: String) -> bool:
+## ¿Saldría ese golpe (con esa variante) ahora? Lo usa el buffer del Control (un apretón temprano espera a la pelota).
+func golpe_listo(nombre: String, variante: String = "", direccion: Vector3 = Vector3.ZERO) -> bool:
 	var golpe := _golpes.get_node_or_null(nombre)
-	return golpe != null and _manos.pelota_en_manos == null and golpe.se_puede(self)
+	if golpe == null or _manos.pelota_en_manos != null:
+		return false
+	var antes: String = golpe.variante
+	var antes_direccion: Vector3 = golpe.direccion_pedida
+	golpe.variante = variante
+	golpe.direccion_pedida = direccion
+	var listo: bool = golpe.se_puede(self)
+	golpe.variante = antes  # solo pregunta: no cambia la variante del último golpe (la muestra el panel)
+	golpe.direccion_pedida = antes_direccion
+	return listo
 
 
 ## Gira el cuerpo (no la raíz, para no girar la cámara pegada al jugador) hacia una dirección horizontal.
