@@ -30,3 +30,6 @@ desktop.ini
 
 # IMPORTANTE: NO ignorar *.import ni *.uid
 # Godot los necesita para que las escenas abran bien en otro computador.
+
+# Ejecutables exportados (pesan cientos de MB)
+*.exe
