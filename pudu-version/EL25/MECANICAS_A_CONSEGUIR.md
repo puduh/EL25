@@ -224,7 +224,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 
 ## 11. Cámara (escena aparte, solo para mostrar y analizar) ✅
 - **Escena separada** con su propio jugador y script, para **no mezclar** botones ni jugabilidad con la partida.
-- **Tercera persona** ✅ (`Camara3aPersona`, cuelga de P1): detrás y arriba del jugador, mirando un poco hacia abajo; se ven el entorno, la pelota y hacia dónde va el remate. El stick derecho o el mouse la giran. Pendiente: `SpringArm3D` para que no atraviese muros.
+- **Tercera persona** ✅ (`Camara3aPersona`, cuelga de P1): detrás y arriba del jugador, mirando un poco hacia abajo; se ven el entorno, la pelota y hacia dónde va el remate. El stick derecho o el mouse la giran.
 - **Primera persona**: **se puede mirar los pies**.
 - **Primera persona** (cámara 1A de P1) ✅: se mira con el **stick derecho** del mando o con el **mouse** (el mouse queda atrapado en la ventana; Esc lo suelta, clic lo atrapa). Mirando hacia abajo **se ven los pies**. Valores: nodo `Control` del jugador → grupo **Mirar en primera persona**.
 - En esta escena el movimiento es **relativo a la cámara** (W = hacia donde mira la cámara).
@@ -258,10 +258,10 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 | 10 | Feedback: sonido, destello, vibración; cargas (luces, aro y "ding"), fulgor, lesión (cruz y cojera); animaciones de Mixamo (dominada con el pie, chilena). | ✅ | Se siente el toque perfecto. Pruebas automáticas: aro dorado con 4 cargas, fulgor solo con cargas, cruz roja al lesionarse. |
 | 11 | Arquero: moverse, atajar / rechazar, saque y quemar; control humano. | ✅ | Prueba automática: saque y quemar. |
 | 12 | IA del arquero con perfiles. | ✅ (primera versión) | Prueba automática: ataja un tiro recto y saca. |
-| 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | ✅ (minijuego de dominadas al inicio, escena aparte, en la partida custom; falta que los CPU dominen de verdad) | Pruebas automáticas: puntos, doble toque, quemar. |
-| 14 | IA de jugadores. | 🟡 hecho: levantar, dominar, recibir, pase, remate, evitar el doble toque, jugar la pelota pegada a un muro, goles primero (remate al palo libre), cabezazo y chilena con cargas · falta: globo, que se equivoque más "a propósito" y más goles contra el arquero IA | Prueba automática: levanta y pasa. Con P2 y P3 en IA el juego sigue solo. |
-| 15 | Castigo (machacar botones). | 🟡 hecho: escena aparte `minijuego_patadas`, cada uno patea una vez en 2 fases (timing 3 veces + machacar 3 s); perfecta, media, débil o al aire; etiqueta "WEON PENCA" al perdedor en la partida siguiente · falta: caída de verdad (hoy se tumba de cara al piso con un giro simple) y sonido del quejido | Al llegar a 25: botón "¡A las patadas!". |
-| 16 | Cámaras (1ª y 3ª persona y las del análisis de cámara). | 🟡 hecho: 7 cámaras en Testing3d (F2 o Select), mirar con stick o mouse · falta: ¿escena aparte? (⏳ §14) y que la 3ª persona no atraviese muros | Prueba automática: cambiar de cámara y mirar en 1ª persona. |
+| 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | ✅ (minijuego de dominadas al inicio, escena aparte, en la partida custom) | Pruebas automáticas: puntos, doble toque, quemar. |
+| 14 | IA de jugadores. | ✅ levantar, dominar, recibir, pase, remate, evitar el doble toque, jugar la pelota pegada a un muro, goles primero (remate al palo libre), cabezazo y chilena con cargas (Pudú, 2026-12-09: queda así) | Prueba automática: levanta y pasa. Con P2 y P3 en IA el juego sigue solo. |
+| 15 | Castigo (machacar botones). | 🟡 hecho: escena aparte `minijuego_patadas`, cada uno patea una vez en 2 fases (timing 3 veces + machacar 3 s); perfecta, media, débil o al aire; etiqueta "WEON PENCA" al perdedor en la partida siguiente; patadón animado (impulso atrás y golpe) y caída de verdad (se arquea, vuela, cae de guata, se arrastra y patalea), con sonido de golpe, quejido y caída · falta: quejido de verdad (hoy es el grito de esfuerzo más grave) | Al llegar a 25: botón "¡A las patadas!". |
+| 16 | Cámaras (1ª y 3ª persona y las del análisis de cámara). | 🟡 hecho: 7 cámaras en Testing3d (F2 o Select), mirar con stick o mouse · falta: ¿escena aparte? (⏳ §14) | Prueba automática: cambiar de cámara y mirar en 1ª persona. |
 | 17 | Varios jugadores en la misma PC (`p1_` a `p4_`). | 🟡 hecho: hasta 4 en la misma PC (P4 solo con mando) · falta: red (al final, con el juego listo) | Dos o tres personas juegan a la vez. |
 | 18 | Menús y opciones (§18). | 🟡 hecho: pantalla inicial, partida rápida (cuántos + unirse con mando), pausa, opciones (sonido, video, controles) guardadas, cómo jugar, créditos, pantalla final · partida custom: armar personaje (camiseta o equipo sin repetir, cuerpo, peinado, barba, pelo, piel, guata) → minijuego de dominadas → partida → minijuego de patadas · falta: elegir cancha y cámara en la custom | F5 abre el menú. Probado en la nube con capturas de cada pantalla; pruebas automáticas siguen en verde. |
 
@@ -291,6 +291,10 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 **Versión final** (después del testeo, siguiendo la arquitectura del equipo): **dividir los scripts largos** (`jugador.gd`, `control_ia.gd`, `pruebas_auto.gd`, cada uno dice cómo en su cabecera; por ahora no se dividen) · reordenar en escenas propias con números en archivos de datos · zona de desvío del arquero a los costados · superficies tierra y calle (tierra: rebota poco, frena más, bote algo irregular).
 
 **En el tintero** (prioridad baja): trucos en el aire estilo FIFA Street (vuelta al mundo como variante de Dominar, sin tocar las reglas del 25) · el que la tiró fuera va a "buscarla" antes de reiniciar · techo invisible (¿hace falta?) · choque accidental entre jugadores (sin botón de empujar) · comba (Magnus) · resistencia del aire realista · plugins Phantom Camera y Debug Draw 3D.
+
+**Ideas de Daniel** (2026-12-09, solo ideas: se deciden en reunión, no se programan aún):
+- **Arcos de calle modificables:** el arco puede ser dos mochilas, un poste + una botella, etc. Los tipos de arco se van desbloqueando como ítems al ganar partidas.
+- **La pelota se cae a la casa de un vecino:** a veces la devuelven; de vez en cuando vuelve **desinflada** porque la mordió el perro (pelota más lenta y con menos bote).
 
 **Ya decidido que NO va:** timing (ventanas de tiempo), conducción, empujones, pase automático, botón Levantar.
 
