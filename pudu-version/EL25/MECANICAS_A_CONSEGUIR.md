@@ -199,7 +199,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
   - **El lanzamiento del arquero (quemar o saque) reinicia la cadena de toques.**
 
 ### 9.3 Quién va al arco
-- **Al inicio**: ⏳ **minijuego de dominar** (el que hace menos toques va al arco), por hacer (§14).
+- **Al inicio** (partida custom): **minijuego de dominadas** ✅ primera versión (2026-12-08): por turnos, el que hace **menos toques** antes de que la pelota toque el piso va al arco; si empatan en el número menor, repiten solo esos (un empate más arriba no importa: se empieza directo). Los CPU dominan de verdad, con sus animaciones: se acomodan bajo la pelota y la dejan caer al llegar a un número al azar de toques (o antes, si se les arranca). **Solo en este minijuego** la pelota es más difícil (se desvía un poco al azar después de cada dominada, y más si el toque fue malo; hay que moverse), y no hay pase, remate, chilena ni cargas. En la partida rápida empieza al arco el de la escena.
 - **Durante el juego va al arco quien**: tira **fuera**, hace **doble toque** (tocar → piso → tocar, también con los pies) o tira **directo al arquero**.
 - **Fuera** = la pelota pega en el muro del arco, fuera del área de gol. Si sale de la cancha por otro lado, no es fuera: **solo se reinicia**.
 - **La única pena de una falta es ir al arco.** El nivel se reinicia; el marcador no.
@@ -258,12 +258,12 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 | 10 | Feedback: sonido, destello, vibración; cargas (luces, aro y "ding"), fulgor, lesión (cruz y cojera); animaciones de Mixamo (dominada con el pie, chilena). | ✅ | Se siente el toque perfecto. Pruebas automáticas: aro dorado con 4 cargas, fulgor solo con cargas, cruz roja al lesionarse. |
 | 11 | Arquero: moverse, atajar / rechazar, saque y quemar; control humano. | ✅ | Prueba automática: saque y quemar. |
 | 12 | IA del arquero con perfiles. | ✅ (primera versión) | Prueba automática: ataja un tiro recto y saca. |
-| 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | 🟡 falta: minijuego de inicio (al final, con menús y opciones) | Pruebas automáticas: puntos, doble toque, quemar. |
+| 13 | Árbitro del 25: puntos, del 20 al 25, quién va al arco, final. | ✅ (minijuego de dominadas al inicio, escena aparte, en la partida custom; falta que los CPU dominen de verdad) | Pruebas automáticas: puntos, doble toque, quemar. |
 | 14 | IA de jugadores. | 🟡 hecho: levantar, dominar, recibir, pase, remate, evitar el doble toque, jugar la pelota pegada a un muro, goles primero (remate al palo libre), cabezazo y chilena con cargas · falta: globo, que se equivoque más "a propósito" y más goles contra el arquero IA | Prueba automática: levanta y pasa. Con P2 y P3 en IA el juego sigue solo. |
-| 15 | Castigo (machacar botones). | ⬜ | Al llegar a 25. |
+| 15 | Castigo (machacar botones). | 🟡 hecho: escena aparte `minijuego_patadas`, cada uno patea una vez en 2 fases (timing 3 veces + machacar 3 s); perfecta, media, débil o al aire; etiqueta "WEON PENCA" al perdedor en la partida siguiente · falta: caída de verdad (hoy se tumba de cara al piso con un giro simple) y sonido del quejido | Al llegar a 25: botón "¡A las patadas!". |
 | 16 | Cámaras (1ª y 3ª persona y las del análisis de cámara). | 🟡 hecho: 7 cámaras en Testing3d (F2 o Select), mirar con stick o mouse · falta: ¿escena aparte? (⏳ §14) y que la 3ª persona no atraviese muros | Prueba automática: cambiar de cámara y mirar en 1ª persona. |
 | 17 | Varios jugadores en la misma PC (`p1_` a `p4_`). | 🟡 hecho: hasta 4 en la misma PC (P4 solo con mando) · falta: red (al final, con el juego listo) | Dos o tres personas juegan a la vez. |
-| 18 | Menús y opciones (§18). | 🟡 hecho: pantalla inicial, partida rápida (cuántos + unirse con mando), pausa, opciones (sonido, video, controles) guardadas, cómo jugar, créditos, pantalla final · falta: partida custom (cuando haya arte), minijuego de patadas (fase 15) | F5 abre el menú. Probado en la nube con capturas de cada pantalla; pruebas automáticas siguen en verde. |
+| 18 | Menús y opciones (§18). | 🟡 hecho: pantalla inicial, partida rápida (cuántos + unirse con mando), pausa, opciones (sonido, video, controles) guardadas, cómo jugar, créditos, pantalla final · partida custom: armar personaje (camiseta o equipo sin repetir, cuerpo, peinado, barba, pelo, piel, guata) → minijuego de dominadas → partida → minijuego de patadas · falta: elegir cancha y cámara en la custom | F5 abre el menú. Probado en la nube con capturas de cada pantalla; pruebas automáticas siguen en verde. |
 
 ---
 
@@ -277,7 +277,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 5. **Reglas del `CLAUDE.md` de la raíz**: después de trabajar en paralelo y comparar los juegos (en `main`, lo edita Pudú).
 6. **Fase 17 en red**: se prueba al final, con el juego listo.
 7. **Cámaras (fase 16)**: ya están todas en Testing3d; ¿hace falta igual una escena aparte solo de cámaras?
-8. **Minijuego de dominar al inicio**: más adelante (decisión 2026-12-07). Los menús ya están (§18).
+8. **Minijuego de patadas (fase 15)**: ¿se queda así o se agrega algo (animación de carrera, cámara, puntaje)?
 
 ---
 
@@ -302,15 +302,17 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 Pantalla inicial (fondo fijo: chilena + pelota con fulgor; hoy es una captura del juego, después la hace Daniel)
 ├─ Partida rápida → ¿Cuántos jugadores? → Unirse (cada uno aprieta A o una de sus teclas) → PARTIDA
 │                    (personajes al azar, cancha al azar (hoy hay una sola), cámara Lateral TV; el resto lo juega la IA)
-├─ Partida custom → (apagado hasta que haya arte: hombre/mujer, color de polera, cancha, cámara)
+├─ Partida custom → ¿Cuántos? → Unirse → Armar personajes (camiseta o equipo sin repetir, cuerpo, peinado, barba, pelo, piel, guata)
+│                    → MINIJUEGO DE DOMINADAS (el que hace menos va al arco) → PARTIDA (después: cancha y cámara)
 ├─ Opciones → Sonido (general, música, efectos) · Video (tamaño de ventana, pantalla completa, calidad) · Controles (P1 a P4)
 ├─ Cómo jugar · Créditos · Salir
 PARTIDA ── Esc o Start ──> Pausa: Continuar · Reiniciar · Opciones · Volver al menú
-   └─ llega a 25 → Pantalla final: "[jugador al arco], te ganaste [jugadores − 1] patadas en la raja" → (minijuego de patadas, fase 15)
+   └─ llega a 25 → Pantalla final: "[jugador al arco], te ganaste [jugadores − 1] patadas en la raja" → ¡A las patadas! → MINIJUEGO DE PATADAS (timing 3 veces + machacar 3 s, una patada cada uno) → Otra partida (el perdedor con "WEON PENCA") o menú
 ```
+- **Minijuegos = escenas aparte** (decisión de Pudú 2026-12-08), en `escenas/pruebas/minijuegos/`. Se prueban solos con F6 (juega PLAYER 1 con teclado). `GameManager` les pasa quién juega, los colores y quién perdió.
 - **Las opciones se guardan** en `user://opciones.cfg` (en Windows: `%APPDATA%\Godot\app_userdata\25 streetsoccer - Pudu\`).
 - **Unirse:** con mando, A o Start toma el primer puesto libre y ese mando queda para ese jugador. Con teclado, una tecla del jugador toma su puesto (P1, P2 o P3).
-- **Más adelante (decisión de Pudú):** nivel de la IA, minijuego de dominadas al inicio, más canchas, arte de personajes. **No van por ahora:** vibración y sensibilidad de cámara en Opciones.
+- **Más adelante (decisión de Pudú):** nivel de la IA, más canchas, arte de personajes. **No van por ahora:** vibración y sensibilidad de cámara en Opciones.
 - Desde el menú, la partida empieza con las **ayudas visuales apagadas** (Retroceso las prende).
 
 ---
