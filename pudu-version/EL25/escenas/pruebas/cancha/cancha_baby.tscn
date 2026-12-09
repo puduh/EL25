@@ -201,11 +201,13 @@ mesh = SubResource("BoxMesh_muro_arco")
 
 [node name="RejaArco" type="MeshInstance3D" parent="Muros" unique_id=2108680333]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.75, -7.1)
+visible = false
 cast_shadow = 0
 mesh = SubResource("QuadMesh_reja_arco")
 
 [node name="RejaIzquierda" type="MeshInstance3D" parent="Muros" unique_id=1466200101]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -8, 3.25, 7)
+visible = false
 cast_shadow = 0
 mesh = SubResource("QuadMesh_reja_lado")
 
@@ -217,6 +219,7 @@ mesh = SubResource("QuadMesh_reja_lado")
 
 [node name="RejaLejos" type="MeshInstance3D" parent="Muros" unique_id=818779576]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.25, 21)
+visible = false
 cast_shadow = 0
 mesh = SubResource("QuadMesh_reja_lejos")
 
@@ -224,86 +227,107 @@ mesh = SubResource("QuadMesh_reja_lejos")
 
 [node name="Poste1" type="MeshInstance3D" parent="Muros/Postes" unique_id=1293868296]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, -7)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste2" type="MeshInstance3D" parent="Muros/Postes" unique_id=872760286]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, -7)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste3" type="MeshInstance3D" parent="Muros/Postes" unique_id=297634973]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, -3)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste4" type="MeshInstance3D" parent="Muros/Postes" unique_id=777682024]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, -3)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste5" type="MeshInstance3D" parent="Muros/Postes" unique_id=442962832]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 1)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste6" type="MeshInstance3D" parent="Muros/Postes" unique_id=1914191417]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 1)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste7" type="MeshInstance3D" parent="Muros/Postes" unique_id=600526818]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 5)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste8" type="MeshInstance3D" parent="Muros/Postes" unique_id=1300907347]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 5)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste9" type="MeshInstance3D" parent="Muros/Postes" unique_id=41191319]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 9)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste10" type="MeshInstance3D" parent="Muros/Postes" unique_id=3499097]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 9)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste11" type="MeshInstance3D" parent="Muros/Postes" unique_id=80411574]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 13)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste12" type="MeshInstance3D" parent="Muros/Postes" unique_id=1537321592]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 13)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste13" type="MeshInstance3D" parent="Muros/Postes" unique_id=1849417412]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 17)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste14" type="MeshInstance3D" parent="Muros/Postes" unique_id=862438431]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 17)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste15" type="MeshInstance3D" parent="Muros/Postes" unique_id=1647432605]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 3.4, 21)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste16" type="MeshInstance3D" parent="Muros/Postes" unique_id=1105279906]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.4, 21)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste17" type="MeshInstance3D" parent="Muros/Postes" unique_id=1228847999]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 3.4, -7.05)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste18" type="MeshInstance3D" parent="Muros/Postes" unique_id=111396355]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 3.4, 21)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste20" type="MeshInstance3D" parent="Muros/Postes" unique_id=390198390]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 21)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste21" type="MeshInstance3D" parent="Muros/Postes" unique_id=81171516]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 3.4, -7.05)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Poste22" type="MeshInstance3D" parent="Muros/Postes" unique_id=483020985]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 3.4, 21)
+visible = false
 mesh = SubResource("CylinderMesh_poste")
 
 [node name="Barrio" type="Node3D" parent="." unique_id=274282764]
