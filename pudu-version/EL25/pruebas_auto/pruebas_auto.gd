@@ -86,13 +86,17 @@ func _correr() -> void:
 	_revisar("Estamina: después de ~1,3 s corriendo vuelve a caminar", await _estamina())
 	_revisar("Asistencia de pase: se corrige hacia un compañero, no hacia el arquero", await _asistencia())
 	_revisar("Asistencia de remate al arco: de frente un poco, de taco casi justo al arco", await _asistencia_remate())
-	_revisar("Taco fácil: cargando con la pelota detrás no gira; con la pelota delante sí", await _taco_facil())
+	_revisar("Taco al soltar: cargando se mueve y gira libre (también hacia atrás); soltar tirando hacia atrás = taco", await _taco_al_soltar())
+	_revisar("Taco corriendo con stick: pasa la pelota, tira atrás 0,2 s antes de soltar (ya girando) y sale taco", await _taco_corriendo(true))
+	_revisar("Taco corriendo con teclado (S): igual sale taco", await _taco_corriendo(false))
+	_revisar("Giro fino con teclado: un toque corto gira un poco y se queda ahí (no solo 8 direcciones)", await _giro_fino())
 	_revisar("Mando: X del mando 1 = pase de P1; del mando 2 = pase de P2; gatillo RT = correr", await _mando())
 	_revisar("Cámaras: F2 y Select del mando pasan a la siguiente cámara", await _camaras())
 	_revisar("Ayudas: Retroceso apaga y prende el panel de texto y las zonas de colores", await _ayudas())
 	_revisar("Primera persona: el stick derecho del mando 1 gira la cámara 1A (y W sigue a la cámara)", await _primera_persona())
 	_revisar("Arquero: si la tira afuera no hace falta ni reinicia: el juego sigue", await _arquero_fuera())
 	_revisar("Mando: gatillo LT = atajar", _lt_atajar())
+	_revisar("Partida custom: las camisetas no se repiten, cada uno sale como lo armó y el que perdió las dominadas empieza al arco", await _partida_custom())
 	_anotar("\nRESULTADO: %s" % ("TODO BIEN ✔" if _fallas == 0 else "%d FALLARON ✘" % _fallas))
 	if DisplayServer.get_name() == "headless":
 		get_tree().quit(_fallas)
@@ -609,24 +613,94 @@ func _asistencia_remate() -> bool:
 	return zona_frente == "pies" and zona_taco == "taco" and de_frente < sin_ayuda - 4.0 and de_frente > 5.0 and de_taco < 4.0
 
 
-## Mantiene Pase con la pelota 1 m detrás (no gira: fijar mirada) y después 1 m delante (sí gira).
-func _taco_facil() -> bool:
-	_preparar(Vector3(0, 0, 1.0))
-	await _esperar(5)
-	Input.action_press("p1_pasar")
-	await _esperar(3)
-	var detras: bool = _pj.fijar_mirada
-	Input.action_release("p1_pasar")
-	await _esperar(3)
-	_preparar(Vector3(0, 0, -1.0))
-	await _esperar(5)
-	Input.action_press("p1_pasar")
-	await _esperar(3)
-	var delante: bool = _pj.fijar_mirada
-	Input.action_release("p1_pasar")
+## Cargando Pase gira libre al LADO (D) y también hacia ATRÁS (S: se da vuelta, no camina de espaldas). Con la pelota
+## detrás, cargando y SOLTANDO en el mismo instante en que tira hacia atrás (S), sale taco hacia atrás.
+func _taco_al_soltar() -> bool:
+	var control: Node = _pj.get_node("Control")
+	control.mover_segun_camara = false  # S = +Z (atrás), D = +X (lado), sin depender de la cámara
 	await _esperar_reloj(0.5)
-	_anotar("   (taco fácil: pelota detrás fija %s, delante fija %s)" % [detras, delante])
-	return detras and not delante
+	_preparar(Vector3(0, 0, -6.0))  # pelota lejos: no estorba
+	await _esperar(5)
+	Input.action_press("p1_pasar")
+	Input.action_press("p1_derecha")
+	await _esperar(40)  # física a 120 ciclos por segundo: 1/3 s
+	var gira_libre: bool = not _pj.fijar_mirada and _pj.mirando.dot(Vector3.RIGHT) > 0.9
+	var se_mueve: bool = _pj.velocity.length() > 1.0
+	Input.action_release("p1_derecha")
+	Input.action_release("p1_pasar")
+	await _esperar_reloj(0.6)  # que se olvide el buffer de ese pase
+	_preparar(Vector3(0, 0, -6.0))
+	await _esperar(5)
+	Input.action_press("p1_pasar")
+	Input.action_press("p1_atras")
+	await _esperar(80)  # 2/3 s: media vuelta a 360°/s
+	var se_da_vuelta: bool = not _pj.fijar_mirada and _pj.mirando.dot(Vector3.BACK) > 0.9
+	Input.action_release("p1_atras")
+	Input.action_release("p1_pasar")
+	await _esperar_reloj(0.6)
+	_preparar(Vector3(0, 0, 0.8))  # pelota en el taco
+	await _esperar(5)
+	Input.action_press("p1_pasar")
+	await _esperar(10)
+	Input.action_press("p1_atras")  # tira hacia atrás y suelta en el mismo instante
+	Input.action_release("p1_pasar")
+	await _esperar(4)
+	Input.action_release("p1_atras")
+	var golpe: String = _pelota.ultimo_golpe
+	var hacia_atras: bool = _pelota.linear_velocity.z > 1.0
+	control.mover_segun_camara = true
+	await _esperar_reloj(0.5)
+	_anotar("   (taco: cargando gira libre %s, se mueve %s y se da vuelta hacia atrás %s; al soltar tirando atrás: golpe '%s', sale hacia atrás %s)" % [gira_libre, se_mueve, se_da_vuelta, golpe, hacia_atras])
+	return gira_libre and se_mueve and se_da_vuelta and golpe == "pase taco" and hacia_atras
+
+
+## EL CASO DE PUDÚ: corre cargando Pase hacia una pelota que está adelante (un poco al lado), la pasa, tira hacia
+## ATRÁS ~0,2 s ANTES de soltar (el jugador ya se está dando vuelta) y suelta: tiene que salir taco hacia atrás.
+## "analogico" = stick (giro a 720°/s); si no, teclado (W y S, giro a 360°/s).
+func _taco_corriendo(analogico: bool) -> bool:
+	var control: Node = _pj.get_node("Control")
+	control.mover_segun_camara = false  # W = −Z (adelante), S = +Z (atrás)
+	var fuerza := 0.9 if analogico else 1.0  # 0,9 = stick casi a fondo (no es una de las 8 direcciones del teclado)
+	await _esperar_reloj(0.6)
+	_preparar(Vector3(0.45, 0, -1.5))  # adelante y un poco al lado: la pasa sin pisarla
+	await _esperar(5)
+	Input.action_press("p1_pasar")
+	Input.action_press("p1_adelante", fuerza)
+	var pasada := false
+	for i in 120:  # hasta que la pelota quede ~0,4 m detrás
+		await get_tree().physics_frame
+		if _pelota.global_position.z - _pj.global_position.z > 0.4:
+			pasada = true
+			break
+	Input.action_release("p1_adelante")
+	Input.action_press("p1_atras", fuerza)
+	await _esperar(24)  # 0,2 s tirando atrás ANTES de soltar
+	var giro_antes := rad_to_deg(_pj.mirando.angle_to(Vector3.FORWARD))
+	Input.action_release("p1_pasar")
+	await _esperar(4)
+	Input.action_release("p1_atras")
+	var golpe: String = _pelota.ultimo_golpe
+	var hacia_atras: bool = _pelota.linear_velocity.z > 1.0
+	control.mover_segun_camara = true
+	await _esperar_reloj(0.5)
+	_anotar("   (taco corriendo con %s: la pasó %s, ya había girado %.0f° al soltar; golpe '%s', sale hacia atrás %s)" % ["stick" if analogico else "teclado", pasada, giro_antes, golpe, hacia_atras])
+	return pasada and golpe.ends_with("taco") and hacia_atras
+
+
+## Teclado: un toque corto de D gira un poco (no los 90°) y al soltar se queda en ese ángulo (apuntar fino).
+func _giro_fino() -> bool:
+	var control: Node = _pj.get_node("Control")
+	control.mover_segun_camara = false
+	_preparar(Vector3(0, 0, -6.0))
+	await _esperar(5)
+	Input.action_press("p1_derecha")
+	await _esperar(12)  # 0,1 s
+	Input.action_release("p1_derecha")
+	await _esperar(20)
+	var angulo := rad_to_deg(_pj.mirando.angle_to(Vector3.FORWARD))
+	control.mover_segun_camara = true
+	_anotar("   (giro fino: un toque de 0,1 s giró %.0f° y se quedó ahí)" % angulo)
+	return angulo > 10.0 and angulo < 60.0
 
 
 ## Pone a "quien" 6 m en "direccion" desde P1, da un pase sin carga en el punto dulce mirando a −Z y
@@ -786,6 +860,41 @@ func _mando() -> bool:
 
 
 ## Jugador quieto mirando a −Z en un lugar libre y la pelota en "lugar" (respecto a él), en el piso.
+## Partida custom: la pantalla de personajes no deja repetir camiseta; la partida armada viste a cada uno y pone al arco al elegido.
+func _partida_custom() -> bool:
+	var pantalla: Control = load(GameManager.PERSONAJES_CUSTOM).instantiate()
+	add_child(pantalla)
+	pantalla._cambiar("Jugador", 1)  # se arma el puesto 2
+	for i in 15:
+		pantalla._cambiar("Camiseta", 1)  # recorre colores y equipos: nunca cae en una tomada
+	var distintos := true
+	for a in GameManager.PUESTOS:
+		for b in GameManager.PUESTOS:
+			distintos = distintos and (a == b or pantalla.camiseta_de(a) != pantalla.camiseta_de(b))
+	pantalla.free()
+	GameManager.partida_lista = true
+	GameManager.modo_custom = true
+	GameManager.humanos = [{"prefijo": "p1_", "mando": -1}]
+	GameManager.apariencias = [{"color_polera": Color.RED}, {"camiseta": "propia", "color_polera": Color.YELLOW, "mujer": false},
+			{"color_polera": Color.GREEN}, {"color_polera": Color.BLUE}]
+	GameManager.empieza_al_arco = 1  # puesto 2 = pj2 (en la custom no se sortean)
+	var nivel := ESCENA.instantiate()
+	nivel.get_node("PantallaFinal").activa = false
+	var lugar_arco: Vector3 = nivel.get_node("pj3").position
+	add_child(nivel)
+	var pj2: Node3D = nivel.get_node("pj2")
+	var modelo: Node = pj2.get_node("Cuerpo/Modelo")
+	var bien: bool = distintos and pj2.al_arco and not nivel.get_node("pj3").al_arco and pj2.position.is_equal_approx(lugar_arco) \
+			and modelo.color_polera == Color.YELLOW and not modelo.mujer and pj2.get_meta("puesto") == 1 \
+			and GameManager.participantes.size() == 4 and GameManager.participantes[1].apariencia.color_polera == Color.YELLOW
+	if not bien:
+		_anotar("   (custom: distintos %s, pj2 al arco %s en su lugar %s, color %s)" % [distintos, pj2.al_arco, pj2.position, modelo.color_polera])
+	nivel.free()
+	GameManager.limpiar_partida()
+	GameManager.humanos = []
+	return bien
+
+
 func _preparar(lugar: Vector3, velocidad := Vector3.ZERO) -> void:
 	_pelota.reiniciar()
 	_pj.colocar(Vector3(5, _pj.global_position.y, 5))
