@@ -5,7 +5,8 @@
 #     ese puesto (P1, P2 o P3), si está libre.
 # Cuando se unieron todos, empieza la partida: personajes y cancha al azar, cámara Lateral TV; los puestos que
 # sobran los juega la IA. Esc o B vuelve atrás.
-# En PARTIDA CUSTOM (GameManager.modo_custom), en vez de empezar la partida pasa a armar los personajes.
+# En PARTIDA CUSTOM (GameManager.modo_custom), en vez de empezar la partida pasa a armar los personajes,
+# y en el paso 1 aparece el botón Cancha (cada clic pasa a la siguiente: Al azar, Cancha baby, Pasaje…).
 # Depende de: GameManager (autoload) → empezar_partida().
 extends Control
 
@@ -23,9 +24,23 @@ func _ready() -> void:
 		boton.pressed.connect(_elegir_cantidad.bind(numero))
 	%Volver.pressed.connect(GameManager.ir_al_menu)
 	%Cantidad1.grab_focus()
+	%Cancha.visible = GameManager.modo_custom
+	%Cancha.pressed.connect(_siguiente_cancha)
 	if GameManager.modo_custom:
 		$Panel/Columna/Titulo.text = "Partida custom"
+	_mostrar_cancha()
 	_mostrar_puestos()
+
+
+## Botón Cancha (solo custom): pasa a la siguiente cancha; después de la última vuelve a "Al azar" (vacío).
+func _siguiente_cancha() -> void:
+	var opciones: Array = [""] + GameManager.canchas_disponibles()
+	GameManager.cancha = opciones[(opciones.find(GameManager.cancha) + 1) % opciones.size()]
+	_mostrar_cancha()
+
+
+func _mostrar_cancha() -> void:
+	%Cancha.text = "Cancha: " + (GameManager.cancha if GameManager.cancha != "" else "Al azar")
 
 
 func _elegir_cantidad(numero: int) -> void:

@@ -9,7 +9,7 @@
 #     elegir_jugadores → personajes_custom → minijuego_dominadas → tutorial → partida → pantalla final → minijuego_patadas.
 #   · OPCIONES: sonido (general, música, efectos), video (tamaño de ventana, pantalla completa, calidad) y controles
 #     cambiados por cada jugador. Se guardan en user://opciones.cfg y se cargan solas al abrir el juego.
-#   · MÚSICA de fondo: la del menú o la de la partida, según la pantalla (musika25/), y los sonidos de los botones de los menús.
+#   · MÚSICA de fondo: la del menú o la de la partida, según la pantalla (musika25/; una cancha puede traer la suya), y los sonidos de los botones de los menús.
 # Depende de: los buses de sonido "Musica" y "Efectos" (default_bus_layout.tres) y las acciones p1_ a p4_ del Mapa de entrada.
 # Señales: opciones_cambiaron (cuando se aplica una opción).
 extends Node
@@ -24,6 +24,13 @@ const PERSONAJES_CUSTOM := "res://ui/personajes_custom/personajes_custom.tscn"
 const MINIJUEGO_DOMINADAS := "res://escenas/pruebas/minijuegos/dominadas/minijuego_dominadas.tscn"
 const MINIJUEGO_PATADAS := "res://escenas/pruebas/minijuegos/patadas/minijuego_patadas.tscn"
 const TUTORIAL := "res://ui/tutorial/tutorial.tscn"
+## Canchas para elegir: nombre que se ve en el menú → escena (todas con el mismo marco que cancha_baby).
+## Las que todavía no existen en la carpeta se saltan solas.
+const CANCHAS := {
+	"Cancha baby": "res://escenas/pruebas/cancha/cancha_baby.tscn",
+	"Pasaje": "res://escenas/pruebas/cancha/cancha_pasaje.tscn",
+	"Potrero": "res://escenas/pruebas/cancha/cancha_potrero.tscn",
+}
 ## Cuántos personajes hay en la partida (Testing3d tiene 4: los que no son humanos los juega la IA).
 const PUESTOS := 4
 ## Cómo se ve cada puesto en el minijuego de dominadas: igual que pj, pj2, pj3 y pj4 de Testing3d
@@ -61,6 +68,8 @@ var partida_lista: bool = false
 var humanos: Array = []
 ## Nombre del nodo de la cámara con que empieza (su Camera3D se prende). "" = la que tenga Current.
 var camara_inicial: String = "CamaraLateralTV"
+## Cancha de la partida (un nombre de CANCHAS). Vacío = al azar en cada partida (la partida rápida siempre).
+var cancha: String = ""
 ## true = a cada humano le toca un personaje al azar.
 var personajes_al_azar: bool = true
 ## true = se armó con Partida custom (después de unirse vienen los personajes y el minijuego de dominadas).
@@ -139,6 +148,8 @@ func _musica_de_la_escena() -> void:
 	if ruta == "":
 		_musica.stop()
 		return
+	if ruta == MUSICA_PARTIDA:
+		ruta = _musica_de_la_cancha(ruta)
 	if _musica.playing and _musica.stream != null and _musica.stream.resource_path == ruta:
 		return
 	var cancion := load(ruta) as AudioStreamMP3
@@ -147,6 +158,14 @@ func _musica_de_la_escena() -> void:
 	cancion.loop = true
 	_musica.stream = cancion
 	_musica.play(INICIO_MUSICA_MENU if ruta == MUSICA_MENU else 0.0)
+
+
+## Si la cancha de la partida (grupo "cancha") trae su propia canción (variable "musica"), suena esa.
+func _musica_de_la_cancha(por_defecto: String) -> String:
+	var cancha := get_tree().get_first_node_in_group("cancha")
+	if cancha != null and cancha.get("musica") is AudioStream:
+		return cancha.musica.resource_path
+	return por_defecto
 
 
 ## Moverse con teclado, mando o mouse a otro botón: suena el de moverse (menu_mover).
@@ -197,6 +216,7 @@ func ir_al_menu() -> void:
 func limpiar_partida() -> void:
 	partida_lista = false
 	modo_custom = false
+	cancha = ""
 	apariencias = []
 	nombres_cpu = []
 	participantes = []
@@ -243,6 +263,15 @@ func empezar_con_arquero(puesto_al_arco: int) -> void:
 func ir_a_patadas(puesto_perdedor: int) -> void:
 	perdedor = puesto_perdedor
 	_cambiar_escena(MINIJUEGO_PATADAS)
+
+
+## Nombres de las canchas de CANCHAS cuya escena existe (en el orden de la lista).
+func canchas_disponibles() -> Array:
+	var lista := []
+	for nombre in CANCHAS:
+		if ResourceLoader.exists(CANCHAS[nombre]):
+			lista.append(nombre)
+	return lista
 
 
 ## Cómo se ve un puesto: lo que se anotó en la partida, o el personaje armado en la custom, o el de la lista.

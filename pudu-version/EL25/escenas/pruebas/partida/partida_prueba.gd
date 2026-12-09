@@ -12,6 +12,7 @@
 # PARTIDA CUSTOM: los personajes no se sortean (puesto 1 = pj, 2 = pj2…), cada uno como lo armaron, y
 # empieza al arco el que perdió el minijuego de dominadas (cambia de lugar con el que estaba al arco).
 # El que perdió la partida anterior (GameManager.perdedor) juega con la etiqueta "WEON PENCA" sobre la cabeza.
+# CANCHA: si la partida viene del menú, cambia el nodo "Cancha" por la de GameManager.cancha (vacía = una al azar).
 # Siempre anota en GameManager.participantes quién jugó y cómo se ve (para el minijuego de patadas).
 extends Node3D
 
@@ -41,6 +42,7 @@ func _enter_tree() -> void:
 		if hijo.has_node("Control") and hijo.has_node("IA"):
 			cuerpos.append(hijo)
 	if GameManager.partida_lista:
+		_poner_cancha()
 		_armar(cuerpos, con_camaras)
 	# Anota quién es quién (puesto, nombre, apariencia) para el minijuego de patadas del final.
 	GameManager.participantes = []
@@ -73,6 +75,24 @@ func _armar(cuerpos: Array, con_camaras: Node) -> void:
 		_poner_al_arco(cuerpos, cuerpos[GameManager.empieza_al_arco])
 	if GameManager.perdedor >= 0 and GameManager.perdedor < cuerpos.size() and etiqueta_perdedor != "":
 		_etiquetar(cuerpos[GameManager.perdedor])
+
+
+## Cambia la cancha de la escena por la elegida en el menú (mismo nombre y lugar en el árbol).
+func _poner_cancha() -> void:
+	var nombre: String = GameManager.cancha
+	if nombre == "":
+		nombre = GameManager.canchas_disponibles().pick_random()
+	var ruta: String = GameManager.CANCHAS.get(nombre, "")
+	var vieja := get_node_or_null("Cancha")
+	if ruta == "" or vieja == null or vieja.scene_file_path == ruta or not ResourceLoader.exists(ruta):
+		return
+	var nueva: Node = load(ruta).instantiate()
+	var lugar := vieja.get_index()
+	remove_child(vieja)
+	vieja.free()
+	nueva.name = "Cancha"
+	add_child(nueva)
+	move_child(nueva, lugar)
 
 
 ## Le pone al que perdió la partida anterior su etiqueta sobre la cabeza (siempre mirando a la cámara).
