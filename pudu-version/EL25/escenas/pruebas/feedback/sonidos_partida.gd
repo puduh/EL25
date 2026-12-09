@@ -1,8 +1,10 @@
 # sonidos_partida.gd — EFECTOS DE SONIDO de la partida (bus "Efectos": el volumen de efectos del menú de opciones).
 # Solo escucha señales; no cambia nada del juego. Suenan:
 #   · los golpes de cada jugador: pase (y globo), remate, chilena, quemar y saque. Mejor calidad (punto dulce) = más fuerte y un poco más agudo;
+#     en remates, a veces un grito del jugador; y la chilena fallida (señal sin_alcance);
 #   · la pelota: bote en el piso, roce con el cuerpo (pecho, cabeza, rodilla sin golpe) y choque con reja, muro o poste (más fuerte si va rápida);
-#   · la atajada, el gol, la falta, la pelota fuera (sin falta) y el final (se llegó a 25).
+#   · la atajada, el gol, la falta, la pelota fuera (sin falta) y el final (se llegó a 25);
+#   · y de fondo, todo el partido, el ambiente (pájaros en los árboles), encima de la música.
 # La dominada NO está aquí: tiene su propio sonido en feedback_dominadas.gd.
 # Los sonidos están en audio/efectos/ (Mixkit, licencia libre sin crédito obligatorio: ver su LICENCIA.txt). Cada uno se cambia en el Inspector.
 # Depende de: los grupos "pelota", "arco" y "jugadores", y de los nodos Arbitro y Puntos (se arrastran al Inspector). Señales: ninguna.
@@ -18,6 +20,14 @@ extends Node
 ## Volumen (dB) de un golpe sin calidad y de uno en el punto dulce.
 @export var volumen_golpe_malo: float = -8.0
 @export var volumen_golpe_dulce: float = 0.0
+## Grito del jugador en remates, chilenas y quemar (encima del golpe): a veces el de esfuerzo, menos veces el de karateka.
+@export var grito_esfuerzo: AudioStream = preload("res://audio/efectos/grito_esfuerzo.wav")
+@export var grito_karate: AudioStream = preload("res://audio/efectos/grito_karate.wav")
+## Probabilidad (0 a 1) de que un remate lleve grito, y de que ese grito sea el de karateka.
+@export_range(0.0, 1.0) var probabilidad_grito: float = 0.4
+@export_range(0.0, 1.0) var probabilidad_karate: float = 0.1
+## Chilena que no le pegó a la pelota: el jugador bota el aire al caer.
+@export var chilena_fallida: AudioStream = preload("res://audio/efectos/chilena_fallida.wav")
 
 @export_group("Pelota")
 @export var bote: Array[AudioStream] = [preload("res://audio/efectos/bote_1.wav"), preload("res://audio/efectos/bote_2.wav"), preload("res://audio/efectos/bote_3.wav")]
@@ -35,12 +45,20 @@ extends Node
 
 @export_group("Partida")
 @export var atajada: AudioStream = preload("res://audio/efectos/atajada.wav")
-## Gol: un clanc metálico (como el arco del taca-taca) y, encima, un sonido de logro.
+## Gol: un golpe de espada metálica y, encima, una notificación de "desbloqueado".
 @export var gol: AudioStream = preload("res://audio/efectos/gol.wav")
 @export var gol_festejo: AudioStream = preload("res://audio/efectos/gol_festejo.wav")
+## Falta: una tecla de cajero automático, más grave (tono_falta: 1 = normal, menos = más grave).
 @export var falta: AudioStream = preload("res://audio/efectos/falta.wav")
+@export_range(0.3, 1.5) var tono_falta: float = 0.7
 @export var fuera: AudioStream = preload("res://audio/efectos/fuera.wav")
 @export var fin: AudioStream = preload("res://audio/efectos/fin.wav")
+
+@export_group("Ambiente")
+## Suena todo el partido, en bucle, encima de la música (vacío = sin ambiente).
+@export var ambiente: AudioStream = preload("res://audio/efectos/pajaros.wav")
+## Volumen (dB) del ambiente: que se escuche sin tapar la música.
+@export var volumen_ambiente: float = 0.0
 
 var _pelota: RigidBody3D
 var _velocidad_previa: float = 0.0
@@ -50,6 +68,7 @@ var _cuadro_falta: int = -1
 
 func _ready() -> void:
 	# Espera un ciclo: la pelota, el arco y los jugadores entran a sus grupos en su propio _ready.
+	_sonar_ambiente()
 	await get_tree().process_frame
 	_pelota = get_tree().get_first_node_in_group("pelota") as RigidBody3D
 	if _pelota != null:
@@ -59,6 +78,7 @@ func _ready() -> void:
 		arco.fuera.connect(func(_p): _al_salir_fuera.call_deferred())
 	for jugador in get_tree().get_nodes_in_group("jugadores"):
 		jugador.golpeo.connect(_al_golpear)
+		jugador.sin_alcance.connect(_al_no_alcanzar)
 		jugador.atajada.connect(func(_p): _sonar(atajada))
 	if arbitro != null:
 		arbitro.gol.connect(func(_por, _golpe): _sonar(gol); _sonar(gol_festejo))
@@ -84,6 +104,13 @@ func _al_golpear(golpe: String, calidad: float) -> void:
 		return  # dominar: suena en feedback_dominadas.gd
 	var fraccion := 0.6 if calidad < 0.0 else clampf(calidad, 0.0, 1.0)  # saque y quemar: sin calidad
 	_sonar(lista.pick_random(), lerpf(volumen_golpe_malo, volumen_golpe_dulce, fraccion), 1.0 + 0.1 * fraccion)
+	if lista == remate and randf() < probabilidad_grito:
+		_sonar(grito_karate if randf() < probabilidad_karate else grito_esfuerzo)
+
+
+func _al_no_alcanzar(golpe: String) -> void:
+	if golpe.begins_with("chilena"):
+		_sonar(chilena_fallida)
 
 
 func _al_chocar_pelota(cuerpo: Node) -> void:
@@ -102,7 +129,7 @@ func _al_chocar_pelota(cuerpo: Node) -> void:
 
 func _al_cobrar_falta(_jugador: Node, _motivo: String) -> void:
 	_cuadro_falta = Engine.get_physics_frames()
-	_sonar(falta)
+	_sonar(falta, 0.0, tono_falta)
 
 
 ## Fuera sin falta (el árbitro decide en el mismo cuadro: si cobró falta, ya sonó el pito de falta).
@@ -122,4 +149,17 @@ func _sonar(sonido: AudioStream, volumen: float = 0.0, tono: float = 1.0) -> voi
 	reproductor.bus = &"Efectos"
 	add_child(reproductor)
 	reproductor.finished.connect(reproductor.queue_free)
+	reproductor.play()
+
+
+## El ambiente de fondo: un reproductor propio que vuelve a empezar cada vez que termina.
+func _sonar_ambiente() -> void:
+	if ambiente == null:
+		return
+	var reproductor := AudioStreamPlayer.new()
+	reproductor.stream = ambiente
+	reproductor.volume_db = volumen_ambiente
+	reproductor.bus = &"Efectos"
+	add_child(reproductor)
+	reproductor.finished.connect(reproductor.play)
 	reproductor.play()

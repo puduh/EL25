@@ -1,6 +1,7 @@
 # pantalla_final.gd — PANTALLA FINAL "cinemática": al llegar a 25 (señal llegaron_a_la_meta de Puntos) el juego se
 # congela, entran franjas negras arriba y abajo, una cámara se acerca despacio al que quedó AL ARCO y aparece:
 #   "PLAYER 3, TE GANASTE 3 PATADAS EN LA RAJA"  (patadas = cantidad de jugadores − 1).
+# Mientras se anuncia, suena la hinchada gritando (hinchada_final.wav).
 # Después: Revancha (misma partida) o Volver al menú. Más adelante, de aquí se pasa al minijuego de las patadas (fase 15).
 # Depende de: Puntos (puntos_25.gd), grupos "arquero" y "jugadores", GameManager (autoload).
 extends CanvasLayer
@@ -25,6 +26,12 @@ extends CanvasLayer
 @export_group("Franjas y texto")
 ## Alto de cada franja negra (fracción de la pantalla).
 @export_range(0.0, 0.3) var alto_franjas: float = 0.12
+
+@export_group("Sonido")
+## La hinchada gritando mientras se anuncian las patadas (bus "Efectos"; vacío = sin sonido).
+@export var hinchada: AudioStream = preload("res://audio/efectos/hinchada_final.wav")
+## Volumen (dB) de la hinchada.
+@export var volumen_hinchada: float = 0.0
 
 var _camara: Camera3D
 
@@ -68,6 +75,7 @@ func _poner_camara(arquero: Node3D) -> void:
 
 
 func _animar() -> void:
+	_sonar_hinchada()
 	%Fondo.visible = true
 	%Texto.modulate.a = 0.0
 	%Botones.modulate.a = 0.0
@@ -80,3 +88,16 @@ func _animar() -> void:
 	tween.tween_interval(duracion - 1.4)
 	tween.tween_property(%Botones, "modulate:a", 1.0, 0.4)
 	tween.tween_callback(%Revancha.grab_focus)
+
+
+## La hinchada suena una vez, mientras aparece el anuncio (el juego está en pausa: esta pantalla sigue andando).
+func _sonar_hinchada() -> void:
+	if hinchada == null:
+		return
+	var reproductor := AudioStreamPlayer.new()
+	reproductor.stream = hinchada
+	reproductor.volume_db = volumen_hinchada
+	reproductor.bus = &"Efectos"
+	add_child(reproductor)
+	reproductor.finished.connect(reproductor.queue_free)
+	reproductor.play()

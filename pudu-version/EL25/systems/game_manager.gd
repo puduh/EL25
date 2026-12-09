@@ -28,7 +28,7 @@ const MUSICA_PARTIDA := "res://musika25/gameplay.mp3"
 const VOLUMEN_MUSICA := -6.0
 ## SONIDOS DE LOS MENÚS (bus "Efectos"): moverse entre botones y elegir. Suenan en todos los botones y barras, sin tocar cada pantalla.
 const SONIDO_MENU_MOVER := preload("res://audio/efectos/menu_mover.wav")
-const SONIDO_MENU_ELEGIR := preload("res://audio/efectos/menu_elegir.wav")
+const SONIDO_MENU_ELEGIR := preload("res://audio/efectos/menu_elegir.mp3")
 ## Tamaños de ventana que ofrece el menú de video.
 const RESOLUCIONES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 ## Calidad: 0 baja, 1 media, 2 alta. Cada una: [antialiasing, escala 3D, tamaño de sombras].

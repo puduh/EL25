@@ -9,7 +9,7 @@ pase_2.wav  <-  Mixkit n.º 2112 Hitting soccer ball
 pase_3.wav  <-  Mixkit n.º 2082 Sports ball hit
 remate_1.wav  <-  Mixkit n.º 2099 Soccer ball kick
 remate_2.wav  <-  Mixkit n.º 2093 Basketball ball, hard hit
-remate_3.wav  <-  Mixkit n.º 2163 Martial arts kick
+remate_3.wav  <-  Mixkit n.º 2087 Quick hit of a basketball (antes el 2163 Martial arts kick, que tenía un grito)
 dominada_1.wav  <-  recorte de pase_2.wav (Mixkit n.º 2112 Hitting soccer ball): solo el golpe, más corto y más suave (antes era el n.º 2073, un "pop")
 bote_1.wav  <-  Mixkit n.º 2083 Hitting the ball on the ground
 bote_2.wav  <-  Mixkit n.º 2070 Light impact on the ground
@@ -17,12 +17,17 @@ bote_3.wav  <-  Mixkit n.º 2077 Ball bouncing in the ground
 cuerpo_1.wav  <-  Mixkit n.º 2153 Body punch quick hit
 cuerpo_2.wav  <-  Mixkit n.º 2151 Soft quick punch
 reja_1.wav  <-  Mixkit n.º 2177 Metal grill quick hit
-reja_2.wav  <-  Mixkit n.º 3138 Metal bar movement hits
+reja_2.wav  <-  Mixkit n.º 3138 Metal bar movement hits (recortado: solo los primeros 0,45 s, con fundido)
 atajada.wav  <-  Mixkit n.º 2090 Hand receiving a basketball
-gol.wav  <-  Mixkit n.º 2980 Factory metal hard hit (clanc metálico, como el arco del taca-taca)
-gol_festejo.wav  <-  Mixkit n.º 2068 Achievement completed
-falta.wav  <-  Mixkit n.º 950 Game show wrong answer buzz
+gol.wav  <-  Mixkit n.º 2160 Metallic sword strike
+gol_festejo.wav  <-  Mixkit n.º 253 Unlock game notification
+falta.wav  <-  Mixkit n.º 2841 Atm cash machine key press (en el juego suena más grave: tono_falta)
 fuera.wav  <-  Mixkit n.º 2025 Losing marimba
 fin.wav  <-  Mixkit n.º 2059 Game level completed
-menu_elegir.wav  <-  Mixkit n.º 2520 High tech bleep confirmation
+menu_elegir.mp3  <-  Mixkit n.º 1582 Airport radar ping (este solo se baja en .mp3)
 menu_mover.wav  <-  Mixkit n.º 2568 Cool interface click tone
+pajaros.wav  <-  Mixkit n.º 17 Little birds singing in the trees (ambiente del partido, en bucle)
+grito_esfuerzo.wav  <-  Mixkit n.º 2174 Voice from effort to punch (grito en remates)
+grito_karate.wav  <-  Mixkit n.º 2147 Karate fighter hitting (grito en remates, menos seguido)
+chilena_fallida.wav  <-  Mixkit n.º 2054 Boxer punch exhaling
+hinchada_final.wav  <-  Mixkit n.º 2110 Crowd yelling at stadium (pantalla final)
