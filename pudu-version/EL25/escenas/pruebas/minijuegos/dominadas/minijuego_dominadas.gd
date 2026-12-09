@@ -1,0 +1,217 @@
+# minijuego_dominadas.gd — MINIJUEGO DE DOMINADAS (partida custom, antes de jugar): decide QUIÉN EMPIEZA AL ARCO.
+# LARGO (~185 líneas): turnos + pelota difícil van juntos. En la versión base: la "pelota difícil" en su propio nodo.
+# Por turnos, cada jugador pasa al centro con la pelota en el piso: la levanta con Dominar y domina lo más que pueda.
+# El turno termina cuando la pelota toca el piso (o se acaba el tiempo). Cuenta cada toque, incluido el que la levanta.
+# El que hizo MENOS toques va al arco. Si empatan, repiten solo los empatados. Los CPU dominan DE VERDAD (con sus animaciones):
+# se acomodan bajo la pelota y la dominan hasta un número al azar de toques; ahí la dejan caer.
+# SOLO AQUÍ la pelota es más difícil: después de cada dominada se desvía un poco al azar (costados, adelante o atrás),
+# y MÁS mientras peor fue el toque (fuera de la zona buena del cuerpo, lejos del punto dulce): hay que moverse para acomodarse. Pase, remate y chilena no funcionan, y no hay cargas ni sus luces (ni mira de tiro).
+# Abierta directo con F6: juega PLAYER 1 con teclado y los demás son CPU.
+# Depende de: GameManager (autoload: humano_de, nombre_puesto, apariencia_de, vestir, ir_al_tutorial),
+#   la pelota (señales golpeada y toco_piso) y jugador.tscn (se crean aquí, uno por puesto).
+extends Node3D
+
+const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
+
+@export var pelota: RigidBody3D
+## Donde domina el que tiene el turno (los pies del jugador; la pelota parte justo delante).
+@export var lugar_turno: Vector3 = Vector3(0, 0, 1)
+## Los que esperan: en fila, en esta z, separados por "separacion" metros.
+@export var fila_z: float = 4.5
+@export var separacion: float = 2.2
+## Segundos que tiene cada uno para dominar.
+@export var tiempo_por_turno: float = 20.0
+## Pausa (s) entre un turno y otro, para leer el resultado.
+@export var pausa_entre_turnos: float = 1.6
+@export_group("Pelota difícil (solo en este minijuego)")
+## Después de cada dominada, la pelota se desvía hacia un lado al azar con esta rapidez (m/s):
+## "desvio_toque_bueno" con un toque perfecto (calidad 1) y "desvio_toque_malo" con uno pésimo (calidad 0).
+@export var desvio_toque_bueno: float = 0.15
+@export var desvio_toque_malo: float = 1.6
+
+@export_group("CPU")
+## Toques que intenta hacer un CPU (al azar entre estos dos); si la pelota se le arranca, hace menos.
+@export var toques_cpu_minimo: int = 2
+@export var toques_cpu_maximo: int = 12
+## Altura (m sobre los pies) a la que el CPU le pega cuando la pelota viene bajando.
+@export var altura_toque_cpu: float = 0.3
+## A qué distancia (m) delante de él se acomoda la pelota el CPU.
+@export var distancia_cpu: float = 0.45
+
+var _cuerpos: Array = []  # un jugador por puesto
+var _toques: Array[int] = []
+var _turno: int = -1  # puesto que está dominando (−1 = nadie)
+var _contando: bool = false
+var _tiempo: float = 0.0
+var _cpu: CharacterBody3D = null  # CPU que está dominando (lo mueve _physics_process)
+var _meta_cpu: int = 0  # toques que va a hacer antes de dejarla caer
+var _botones_guardados := {}  # acción → sus botones (pase y remate se apagan mientras dura el minijuego)
+
+
+func _ready() -> void:
+	for puesto in GameManager.PUESTOS:
+		var cuerpo: CharacterBody3D = JUGADOR.instantiate()
+		for sobra in ["Cargas", "IndicadorCargas", "MiraTiro", "Golpes/Chilena"]:  # sin cargas, ni sus luces, ni chilena
+			cuerpo.get_node(sobra).free()
+		GameManager.vestir(cuerpo.get_node("Cuerpo/Modelo"), GameManager.apariencia_de(puesto))
+		cuerpo.nombre_jugador = GameManager.nombre_puesto(puesto)
+		cuerpo.golpeo.connect(_al_golpear.bind(cuerpo))
+		cuerpo.get_node("IA").activa = false
+		add_child(cuerpo)
+		cuerpo.colocar(_lugar_en_fila(puesto))
+		cuerpo.mirar_hacia(Vector3.FORWARD, true)
+		_quieto(cuerpo, true)
+		_cuerpos.append(cuerpo)
+		_toques.append(0)
+	pelota.golpeada.connect(_al_tocar)
+	pelota.toco_piso.connect(_al_picar)
+	pelota.reinicio_con_r = false
+	_apagar_ayudas.call_deferred()
+	_apagar_pase_y_remate()
+	_jugar(range(GameManager.PUESTOS))
+
+
+func _process(delta: float) -> void:
+	if not _contando:
+		return
+	_tiempo -= delta
+	%Tiempo.text = "%d s" % ceili(maxf(_tiempo, 0.0))
+	if _tiempo <= 0.0:
+		_terminar_turno()
+
+
+## CPU con el turno: camina para dejar la pelota delante de sus pies y la domina cuando viene bajando,
+## hasta llegar a su meta de toques; después la deja caer (y el turno termina solo al tocar el piso).
+func _physics_process(_delta: float) -> void:
+	if _cpu == null:
+		return
+	var punto: Vector3 = pelota.global_position - _cpu.mirando * distancia_cpu
+	var falta: Vector3 = punto - _cpu.global_position
+	falta.y = 0.0
+	_cpu.direccion_deseada = falta.normalized() if falta.length() > 0.12 else Vector3.ZERO
+	if _toques[_turno] >= _meta_cpu:
+		return
+	var en_el_piso: bool = _toques[_turno] == 0
+	var bajando: bool = pelota.linear_velocity.y < 0.0 and _cpu.altura_sobre_pies(pelota) < altura_toque_cpu
+	if en_el_piso or bajando:
+		_cpu.intentar_golpe("Dominar")
+
+
+## Juega una ronda con esos puestos; si hay empate en el mínimo, repite solo con los empatados.
+func _jugar(puestos: Array) -> void:
+	for puesto in puestos:
+		await _un_turno(puesto)
+	var minimo: int = puestos.map(func(p): return _toques[p]).min()
+	var peores: Array = puestos.filter(func(p): return _toques[p] == minimo)
+	if peores.size() > 1:
+		%Aviso.text = "¡EMPATE con %d! Repiten:\n%s" % [minimo, ", ".join(peores.map(GameManager.nombre_puesto))]
+		await get_tree().create_timer(pausa_entre_turnos * 1.5).timeout
+		_jugar(peores)
+		return
+	%Aviso.text = "%s VA AL ARCO (%d %s)" % [GameManager.nombre_puesto(peores[0]), minimo, "toque" if minimo == 1 else "toques"]
+	await get_tree().create_timer(pausa_entre_turnos * 2.0).timeout
+	GameManager.ir_al_tutorial(peores[0])
+
+
+func _un_turno(puesto: int) -> void:
+	var cuerpo: CharacterBody3D = _cuerpos[puesto]
+	_toques[puesto] = 0
+	cuerpo.colocar(lugar_turno + Vector3.UP * cuerpo.media_altura)
+	cuerpo.mirar_hacia(Vector3.FORWARD, true)
+	pelota.colocar(lugar_turno + Vector3(0, pelota.radio(), -0.5))
+	var humano := GameManager.humano_de(puesto)
+	if humano.is_empty():
+		%Aviso.text = "%s está dominando…" % cuerpo.nombre_jugador
+		_meta_cpu = randi_range(toques_cpu_minimo, toques_cpu_maximo)
+		_cpu = cuerpo
+		cuerpo.fijar_mirada = true  # se acomoda sin darse vuelta
+	else:
+		var control: Node = cuerpo.get_node("Control")
+		control.prefijo = humano.prefijo
+		control.mando = humano.mando if humano.mando >= 0 else 90
+		%Aviso.text = "%s: ¡levántala con Dominar!" % cuerpo.nombre_jugador
+		_quieto(cuerpo, false)
+	_turno = puesto
+	_tiempo = tiempo_por_turno
+	_contando = true
+	%Tiempo.visible = true
+	while _turno == puesto:
+		await get_tree().process_frame
+	_quieto(cuerpo, true)
+	_cpu = null
+	cuerpo.direccion_deseada = Vector3.ZERO
+	cuerpo.fijar_mirada = false
+	_mostrar_tabla()
+	%Aviso.text = "%s: %d" % [cuerpo.nombre_jugador, _toques[puesto]]
+	await get_tree().create_timer(pausa_entre_turnos).timeout
+	cuerpo.colocar(_lugar_en_fila(puesto))
+	cuerpo.mirar_hacia(Vector3.FORWARD, true)
+
+
+func _al_tocar(por: Node, _golpe: String) -> void:
+	if _turno >= 0 and por == _cuerpos[_turno]:
+		_toques[_turno] += 1
+		%Aviso.text = str(_toques[_turno])
+
+
+## Dominada del que tiene el turno: la pelota se desvía según qué tan bueno fue el toque (calidad 0 a 1).
+func _al_golpear(golpe: String, calidad: float, cuerpo: Node) -> void:
+	if _turno >= 0 and cuerpo == _cuerpos[_turno] and golpe == "dominar":
+		_desviar(lerpf(desvio_toque_malo, desvio_toque_bueno, clampf(calidad, 0.0, 1.0)))
+
+
+## La pelota recién golpeada se va hacia un lado al azar (después de que el golpe ya la lanzó).
+func _desviar(rapidez: float) -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	var lado := Vector3.FORWARD.rotated(Vector3.UP, randf() * TAU)
+	pelota.colocar(pelota.global_position, pelota.linear_velocity + lado * rapidez * randf_range(0.7, 1.0))
+
+
+## Pase y remate no funcionan en este minijuego: se les sacan los botones y se devuelven al salir.
+func _apagar_pase_y_remate() -> void:
+	for numero in range(1, 5):
+		for accion in ["p%d_pasar" % numero, "p%d_rematar" % numero]:
+			if InputMap.has_action(accion):
+				_botones_guardados[accion] = InputMap.action_get_events(accion)
+				InputMap.action_erase_events(accion)
+
+
+func _exit_tree() -> void:
+	for accion in _botones_guardados:
+		for evento in _botones_guardados[accion]:
+			InputMap.action_add_event(accion, evento)
+
+
+func _al_picar() -> void:
+	if _turno >= 0 and _toques[_turno] > 0:
+		_terminar_turno()
+
+
+func _terminar_turno() -> void:
+	_contando = false
+	_turno = -1
+	%Tiempo.visible = false
+
+
+## Quieto = no lee botones (espera su turno o ya jugó).
+func _quieto(cuerpo: Node, si: bool) -> void:
+	cuerpo.get_node("Control").process_mode = Node.PROCESS_MODE_DISABLED if si else Node.PROCESS_MODE_INHERIT
+
+
+func _lugar_en_fila(puesto: int) -> Vector3:
+	var x := (puesto - (GameManager.PUESTOS - 1) / 2.0) * separacion
+	return Vector3(x, _cuerpos[0].media_altura if not _cuerpos.is_empty() else 0.85, fila_z)
+
+
+func _mostrar_tabla() -> void:
+	var lineas: Array = []
+	for puesto in _cuerpos.size():
+		lineas.append("%s: %d" % [_cuerpos[puesto].nombre_jugador, _toques[puesto]])
+	%Tabla.text = "\n".join(lineas)
+
+
+## Las zonas de colores y textos de depuración (grupo "ayudas_visuales") no se ven en el minijuego.
+func _apagar_ayudas() -> void:
+	for ayuda in get_tree().get_nodes_in_group("ayudas_visuales"):
+		ayuda.visible = false

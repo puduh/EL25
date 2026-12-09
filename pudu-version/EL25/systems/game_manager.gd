@@ -1,9 +1,12 @@
 # game_manager.gd — ÚNICO autoload del juego (Proyecto → Configuración → Globales: "GameManager").
-# LARGO (~250 líneas): partida + opciones + guardar + música van juntos porque es el único autoload permitido. En la versión base: las opciones en un Resource de data/ y los controles en su propio script.
+# LARGO (~330 líneas): partida (y partida custom) + opciones + guardar + música van juntos porque es el único autoload permitido. En la versión base: las opciones en un Resource de data/ y los controles en su propio script.
 # Guarda lo que tiene que pasar de una pantalla a otra y las OPCIONES del jugador:
 #   · La PARTIDA que se armó en el menú: quiénes juegan (humanos y con qué mando), cámara del comienzo, personajes al azar.
 #     La escena de juego (Testing3d, partida_prueba.gd) lo lee al empezar. Si abres Testing3d directo (F6), no hay
 #     partida armada y la escena queda tal como está en el editor.
+#   · PARTIDA CUSTOM y MINIJUEGOS: personajes armados (camiseta, cuerpo, pelo…), quién empieza al arco (minijuego de dominadas) y,
+#     al final, quiénes jugaron y quién perdió (para el minijuego de patadas). Orden de pantallas:
+#     elegir_jugadores → personajes_custom → minijuego_dominadas → tutorial → partida → pantalla final → minijuego_patadas.
 #   · OPCIONES: sonido (general, música, efectos), video (tamaño de ventana, pantalla completa, calidad) y controles
 #     cambiados por cada jugador. Se guardan en user://opciones.cfg y se cargan solas al abrir el juego.
 #   · MÚSICA de fondo: la del menú o la de la partida, según la pantalla (musika25/), y los sonidos de los botones de los menús.
@@ -16,6 +19,23 @@ signal opciones_cambiaron
 const ARCHIVO := "user://opciones.cfg"
 const MENU := "res://ui/menu_inicio/menu_inicio.tscn"
 const PARTIDA := "res://Testing3d.tscn"
+const ELEGIR_JUGADORES := "res://ui/elegir_jugadores/elegir_jugadores.tscn"
+const PERSONAJES_CUSTOM := "res://ui/personajes_custom/personajes_custom.tscn"
+const MINIJUEGO_DOMINADAS := "res://escenas/pruebas/minijuegos/dominadas/minijuego_dominadas.tscn"
+const MINIJUEGO_PATADAS := "res://escenas/pruebas/minijuegos/patadas/minijuego_patadas.tscn"
+const TUTORIAL := "res://ui/tutorial/tutorial.tscn"
+## Cuántos personajes hay en la partida (Testing3d tiene 4: los que no son humanos los juega la IA).
+const PUESTOS := 4
+## Cómo se ve cada puesto en el minijuego de dominadas: igual que pj, pj2, pj3 y pj4 de Testing3d
+## (en la partida custom los personajes no se sortean: el puesto 1 es pj, el 2 es pj2…).
+const APARIENCIA_POR_PUESTO := [
+	{"mujer": false, "pelo": "pelado", "color_polera": Color(0.1, 0.3, 0.9)},
+	{"mujer": true, "pelo": "moño", "color_polera": Color(1, 0.5, 0.05)},
+	{"mujer": false, "pelo": "pelado", "barba": true, "con_polera": false},
+	{"mujer": true, "pelo": "corto", "color_polera": Color(0.1, 0.6, 0.25)}]
+## Lo que se copia del nodo Modelo de un personaje para vestir a otro igual (si el Modelo no lo tiene, se salta).
+const PROPIEDADES_APARIENCIA := ["mujer", "pelo", "barba", "color_pelo", "color_piel", "guata", "camiseta", "con_polera", "color_polera",
+		"color_medias", "color_short", "color_borde", "color_zapatillas"]
 ## Acciones de cada jugador (sin el prefijo p1_…p4_).
 const ACCIONES := ["adelante", "atras", "izquierda", "derecha", "correr", "saltar", "dominar", "pasar", "rematar", "atajar"]
 const BUSES := ["Master", "Musica", "Efectos"]
@@ -43,6 +63,20 @@ var humanos: Array = []
 var camara_inicial: String = "CamaraLateralTV"
 ## true = a cada humano le toca un personaje al azar.
 var personajes_al_azar: bool = true
+## true = se armó con Partida custom (después de unirse vienen los personajes y el minijuego de dominadas).
+var modo_custom: bool = false
+## Personaje armado de cada puesto (0 a 3; los humanos primero, en el orden en que se unieron): un diccionario para
+## vestir() (camiseta, mujer, pelo…). Vacío = los de la escena.
+var apariencias: Array = []
+## Nombre de cada puesto cuando lo juega la máquina (sorteado según su cuerpo; "" = "CPU n").
+var nombres_cpu: Array = []
+## Puesto que empieza al arco (lo decide el minijuego de dominadas). −1 = el que está al arco en la escena.
+var empieza_al_arco: int = -1
+## Lo llena la partida al empezar: un diccionario por personaje, en orden de puesto:
+## {"nombre": "PLAYER 1", "prefijo": "p1_", "mando": n, "cpu": false, "apariencia": {mujer, pelo, color_polera…}}.
+var participantes: Array = []
+## Puesto que perdió (quedó al arco al llegar a 25). Lo usa el minijuego de patadas.
+var perdedor: int = -1
 
 # ---------------------------------------------------------------- Opciones (se guardan)
 var volumen := {"Master": 1.0, "Musica": 0.8, "Efectos": 1.0}  # 0 a 1
@@ -98,7 +132,7 @@ func _sonidos_de_menu(nodo: Node) -> void:
 func _musica_de_la_escena() -> void:
 	var escena := get_tree().current_scene
 	var ruta := ""
-	if escena != null and escena.scene_file_path == PARTIDA:
+	if escena != null and (escena.scene_file_path in [PARTIDA, TUTORIAL] or escena.scene_file_path.begins_with("res://escenas/pruebas/minijuegos/")):
 		ruta = MUSICA_PARTIDA
 	elif escena != null and escena.scene_file_path.begins_with("res://ui/"):
 		ruta = MUSICA_MENU
@@ -143,12 +177,115 @@ func _mando_en_menus() -> void:
 func empezar_partida(lista_humanos: Array) -> void:
 	humanos = lista_humanos
 	partida_lista = true
+	if personajes_al_azar and not modo_custom:
+		_sortear_personajes()
 	_asignar_mandos()
 	_cambiar_escena(PARTIDA)
 
 
+## Personajes al azar para los 4 puestos (SorteoPersonajes: hombre o mujer, peinado, colores) y sus nombres.
+func _sortear_personajes() -> void:
+	apariencias = SorteoPersonajes.personajes(PUESTOS)
+	nombres_cpu = SorteoPersonajes.nombres(apariencias)
+
+
 func ir_al_menu() -> void:
 	_cambiar_escena(MENU)
+
+
+## Al volver al menú de inicio: se olvida la partida armada (la próxima parte de cero).
+func limpiar_partida() -> void:
+	partida_lista = false
+	modo_custom = false
+	apariencias = []
+	nombres_cpu = []
+	participantes = []
+	empieza_al_arco = -1
+	perdedor = -1
+
+
+## PARTIDA CUSTOM: primero se unen los jugadores (misma pantalla que la partida rápida), después los personajes.
+func empezar_custom() -> void:
+	limpiar_partida()
+	modo_custom = true
+	_sortear_personajes()  # cada puesto parte con un personaje al azar; en personajes_custom se puede cambiar
+	_cambiar_escena(ELEGIR_JUGADORES)
+
+
+## Se unieron todos en la partida custom: guarda quiénes y pasa a armar los personajes.
+func armar_personajes(lista_humanos: Array) -> void:
+	humanos = lista_humanos
+	_asignar_mandos()
+	_cambiar_escena(PERSONAJES_CUSTOM)
+
+
+## Personajes armados (uno por puesto, camisetas sin repetir): pasa al minijuego de dominadas.
+func ir_a_dominadas(lista_apariencias: Array) -> void:
+	apariencias = lista_apariencias
+	nombres_cpu = SorteoPersonajes.nombres(apariencias)  # de nuevo: pudo cambiar de hombre a mujer o al revés
+	_cambiar_escena(MINIJUEGO_DOMINADAS)
+
+
+## Terminó el minijuego de dominadas: guarda quién va al arco y muestra el tutorial (el tutorial después arranca la partida).
+func ir_al_tutorial(puesto_al_arco: int) -> void:
+	empieza_al_arco = puesto_al_arco
+	_cambiar_escena(TUTORIAL)
+
+
+## Arranca la partida con ese puesto al arco (al terminar el minijuego de dominadas, o "Otra partida" después de las patadas).
+func empezar_con_arquero(puesto_al_arco: int) -> void:
+	empieza_al_arco = puesto_al_arco
+	partida_lista = true
+	_cambiar_escena(PARTIDA)
+
+
+## Al llegar a 25, desde la pantalla final: el que quedó al arco recibe las patadas.
+func ir_a_patadas(puesto_perdedor: int) -> void:
+	perdedor = puesto_perdedor
+	_cambiar_escena(MINIJUEGO_PATADAS)
+
+
+## Cómo se ve un puesto: lo que se anotó en la partida, o el personaje armado en la custom, o el de la lista.
+func apariencia_de(puesto: int) -> Dictionary:
+	if puesto < participantes.size():
+		return participantes[puesto].apariencia
+	if puesto < apariencias.size():
+		return apariencias[puesto]
+	return APARIENCIA_POR_PUESTO[puesto % APARIENCIA_POR_PUESTO.size()]
+
+
+## Viste un nodo Modelo (modelo_persona.gd) con una apariencia. Hay que llamarlo ANTES de que entre a la escena.
+func vestir(modelo: Node, apariencia: Dictionary) -> void:
+	for propiedad in apariencia:
+		if propiedad in modelo:
+			modelo.set(propiedad, apariencia[propiedad])
+
+
+## Lee la apariencia de un nodo Modelo (para vestir igual a otro personaje).
+func leer_apariencia(modelo: Node) -> Dictionary:
+	var apariencia := {}
+	for propiedad in PROPIEDADES_APARIENCIA:
+		if propiedad in modelo:
+			apariencia[propiedad] = modelo.get(propiedad)
+	return apariencia
+
+
+## Quién maneja un puesto: {"prefijo", "mando"} o vacío si lo juega la IA.
+## Si nadie se unió (minijuego abierto directo con F6), el puesto 1 es PLAYER 1 con teclado.
+func humano_de(puesto: int) -> Dictionary:
+	if humanos.is_empty():
+		return {"prefijo": "p1_", "mando": -1} if puesto == 0 else {}
+	return humanos[puesto] if puesto < humanos.size() else {}
+
+
+## Nombre de un puesto: los humanos "PLAYER n" (según sus teclas); los demás, su nombre sorteado (o "CPU n" si no hay).
+func nombre_puesto(puesto: int) -> String:
+	var humano := humano_de(puesto)
+	if not humano.is_empty():
+		return "PLAYER %s" % humano.prefijo.substr(1, 1)
+	if puesto < nombres_cpu.size() and nombres_cpu[puesto] != "":
+		return nombres_cpu[puesto]
+	return "CPU %d" % (puesto - maxi(humanos.size(), 1) + 1)
 
 
 func reiniciar_partida() -> void:

@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/pruebas/minijuegos/dominadas/minijuego_dominadas.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://crf14tb2ts0hx" path="res://escenas/pruebas/cancha/cancha_baby.tscn" id="2_cancha"]
+[ext_resource type="PackedScene" uid="uid://dov6ar6e21xrr" path="res://escenas/pruebas/pelota/pelota.tscn" id="3_pelota"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="4_tema"]
+
+[sub_resource type="ProceduralSkyMaterial" id="cielo_material"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="cielo"]
+sky_material = SubResource("cielo_material")
+
+[sub_resource type="Environment" id="ambiente"]
+background_mode = 2
+sky = SubResource("cielo")
+
+[node name="MinijuegoDominadas" type="Node3D" node_paths=PackedStringArray("pelota")]
+script = ExtResource("1_script")
+pelota = NodePath("pelota")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+light_color = Color(0.9954249, 0.7859128, 0.57360566, 1)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("ambiente")
+
+[node name="Cancha" parent="." instance=ExtResource("2_cancha")]
+
+[node name="pelota" parent="." instance=ExtResource("3_pelota")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0.5)
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(-1, 0, 0, 0, 0.9396926, 0.34202015, 0, 0.34202015, -0.9396926, 0, 3.2, -5.5)
+current = true
+fov = 55.0
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Pantalla" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("4_tema")
+
+[node name="Titulo" type="Label" parent="Hud/Pantalla"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 20.0
+offset_bottom = 80.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 30
+theme_override_constants/outline_size = 10
+text = "DOMINADAS: el que hace menos, al arco"
+horizontal_alignment = 1
+
+[node name="Aviso" type="Label" parent="Hud/Pantalla"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 80.0
+offset_bottom = 200.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 42
+theme_override_constants/outline_size = 12
+horizontal_alignment = 1
+
+[node name="Tiempo" type="Label" parent="Hud/Pantalla"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -200.0
+offset_top = 200.0
+offset_right = -30.0
+offset_bottom = 260.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 40
+theme_override_constants/outline_size = 10
+horizontal_alignment = 2
+
+[node name="Tabla" type="Label" parent="Hud/Pantalla"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -220.0
+offset_right = 400.0
+offset_bottom = -30.0
+grow_vertical = 0
+theme_override_font_sizes/font_size = 30
+theme_override_constants/outline_size = 8
+vertical_alignment = 2

@@ -1,10 +1,11 @@
-# elegir_jugadores.gd — PARTIDA RÁPIDA, antes de jugar: 1) ¿cuántos jugadores? (1 a 4) y 2) UNIRSE: cada persona
+# elegir_jugadores.gd — PARTIDA RÁPIDA (y PARTIDA CUSTOM), antes de jugar: 1) ¿cuántos jugadores? (1 a 4) y 2) UNIRSE: cada persona
 # aprieta un botón para tomar su puesto.
 #   · Con MANDO: A o Start → toma el primer puesto libre y ese mando pasa a ser el suyo.
 #   · Con TECLADO: cualquier tecla de un jugador (P1: WASD, Espacio, K…; P2: flechas, Num…; P3: TFGH, V…) toma
 #     ese puesto (P1, P2 o P3), si está libre.
 # Cuando se unieron todos, empieza la partida: personajes y cancha al azar, cámara Lateral TV; los puestos que
 # sobran los juega la IA. Esc o B vuelve atrás.
+# En PARTIDA CUSTOM (GameManager.modo_custom), en vez de empezar la partida pasa a armar los personajes.
 # Depende de: GameManager (autoload) → empezar_partida().
 extends Control
 
@@ -22,6 +23,8 @@ func _ready() -> void:
 		boton.pressed.connect(_elegir_cantidad.bind(numero))
 	%Volver.pressed.connect(GameManager.ir_al_menu)
 	%Cantidad1.grab_focus()
+	if GameManager.modo_custom:
+		$Panel/Columna/Titulo.text = "Partida custom"
 	_mostrar_puestos()
 
 
@@ -69,9 +72,12 @@ func _unir(prefijo: String, mando: int) -> void:
 	_mostrar_puestos()
 	if _humanos.size() >= _cantidad:
 		_escuchando = false
-		%Aviso.text = "¡Listos!"
+		%Aviso.text = "¡A jugar!"
 		await get_tree().create_timer(espera_inicio).timeout
-		GameManager.empezar_partida(_humanos)
+		if GameManager.modo_custom:
+			GameManager.armar_personajes(_humanos)
+		else:
+			GameManager.empezar_partida(_humanos)
 
 
 func _mostrar_puestos() -> void:
@@ -80,12 +86,12 @@ func _mostrar_puestos() -> void:
 		var texto := "JUGADOR %d: " % numero
 		var humano = _humano(prefijo)
 		if humano != null:
-			texto += "¡listo! (" + ("teclado" if humano.mando < 0 else "mando %d" % (humano.mando + 1)) + ")"
+			texto += "Listo"
 		else:
 			texto += "libre"
 		get_node("%%Puesto%d" % numero).text = texto
 	if _cantidad > 0:
-		%Aviso.text = "Faltan %d. Aprieten A en su mando o una de sus teclas (P1: K · P2: Num1 · P3: V)." % (_cantidad - _humanos.size())
+		%Aviso.text = "Faltan %d. Aprieten A o Dominar para entrar." % (_cantidad - _humanos.size())
 
 
 func _humano(prefijo: String):

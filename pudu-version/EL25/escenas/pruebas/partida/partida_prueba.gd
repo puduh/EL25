@@ -9,12 +9,20 @@
 # Y si la partida viene ARMADA DESDE EL MENÚ (GameManager.partida_lista), al entrar: cada humano toma un personaje
 # (al azar), con su prefijo de teclas y su mando; los demás personajes los juega la IA; empieza la cámara elegida
 # y las ayudas visuales apagadas. Abierta directo con F6, la escena queda tal como está en el editor.
+# PARTIDA CUSTOM: los personajes no se sortean (puesto 1 = pj, 2 = pj2…), cada uno como lo armaron, y
+# empieza al arco el que perdió el minijuego de dominadas (cambia de lugar con el que estaba al arco).
+# El que perdió la partida anterior (GameManager.perdedor) juega con la etiqueta "WEON PENCA" sobre la cabeza.
+# Siempre anota en GameManager.participantes quién jugó y cómo se ve (para el minijuego de patadas).
 extends Node3D
 
 ## Casilla única para ver u ocultar todas las ayudas visuales al empezar.
 @export var mostrar_ayudas: bool = true
 ## Tecla para prenderlas y apagarlas mientras se juega.
 @export var tecla_ayudas: Key = KEY_BACKSPACE
+
+## Etiqueta que lleva sobre la cabeza el que perdió la partida anterior, y su altura (m sobre el centro del cuerpo).
+@export var etiqueta_perdedor: String = "WEON PENCA"
+@export var altura_etiqueta: float = 1.25
 
 @export_group("Cámaras")
 ## Tecla para pasar a la siguiente cámara.
@@ -25,9 +33,6 @@ extends Node3D
 
 ## Antes de que los jugadores arranquen (su _ready), así la IA y el Control parten ya configurados.
 func _enter_tree() -> void:
-	if not GameManager.partida_lista:
-		return
-	mostrar_ayudas = false
 	var cuerpos: Array = []
 	var con_camaras: Node = null  # el jugador del que cuelgan las cámaras 1A y 3.ª persona (pj)
 	for hijo in get_children():
@@ -35,22 +40,64 @@ func _enter_tree() -> void:
 			con_camaras = hijo
 		if hijo.has_node("Control") and hijo.has_node("IA"):
 			cuerpos.append(hijo)
-	if GameManager.personajes_al_azar:
+	if GameManager.partida_lista:
+		_armar(cuerpos, con_camaras)
+	# Anota quién es quién (puesto, nombre, apariencia) para el minijuego de patadas del final.
+	GameManager.participantes = []
+	for i in cuerpos.size():
+		var cuerpo: Node = cuerpos[i]
+		cuerpo.set_meta("puesto", i)
+		var humano: Dictionary = GameManager.humanos[i] if GameManager.partida_lista and i < GameManager.humanos.size() else {}
+		GameManager.participantes.append({"nombre": cuerpo.nombre_jugador, "cpu": humano.is_empty(),
+				"apariencia": GameManager.leer_apariencia(cuerpo.get_node("Cuerpo/Modelo"))})
+
+
+## Partida armada desde el menú: humanos, IA, personajes armados y quién empieza al arco.
+func _armar(cuerpos: Array, con_camaras: Node) -> void:
+	mostrar_ayudas = false
+	if GameManager.personajes_al_azar and not GameManager.modo_custom:
 		cuerpos.shuffle()
-	var cpu := 0
 	for i in cuerpos.size():
 		var cuerpo: Node = cuerpos[i]
 		var humano: Dictionary = GameManager.humanos[i] if i < GameManager.humanos.size() else {}
 		cuerpo.get_node("IA").activa = humano.is_empty()
-		if humano.is_empty():
-			cpu += 1
-			cuerpo.nombre_jugador = "CPU %d" % cpu
-		else:
-			cuerpo.nombre_jugador = "PLAYER %s" % humano.prefijo.substr(1, 1)
+		cuerpo.nombre_jugador = GameManager.nombre_puesto(i)  # "PLAYER n" o el nombre sorteado
+		if not humano.is_empty():
 			cuerpo.get_node("Control").prefijo = humano.prefijo
 			cuerpo.get_node("Control").mando = humano.mando if humano.mando >= 0 else 90
 			if i == 0 and con_camaras != null and con_camaras != cuerpo:
 				_mover_camaras(con_camaras, cuerpo)
+		if i < GameManager.apariencias.size():  # el personaje sorteado o el armado en la custom
+			GameManager.vestir(cuerpo.get_node("Cuerpo/Modelo"), GameManager.apariencias[i])
+	if GameManager.empieza_al_arco >= 0 and GameManager.empieza_al_arco < cuerpos.size():
+		_poner_al_arco(cuerpos, cuerpos[GameManager.empieza_al_arco])
+	if GameManager.perdedor >= 0 and GameManager.perdedor < cuerpos.size() and etiqueta_perdedor != "":
+		_etiquetar(cuerpos[GameManager.perdedor])
+
+
+## Le pone al que perdió la partida anterior su etiqueta sobre la cabeza (siempre mirando a la cámara).
+func _etiquetar(cuerpo: Node3D) -> void:
+	var etiqueta := Label3D.new()
+	etiqueta.name = "EtiquetaPerdedor"
+	etiqueta.text = etiqueta_perdedor
+	etiqueta.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	etiqueta.no_depth_test = true
+	etiqueta.font_size = 56
+	etiqueta.outline_size = 14
+	etiqueta.pixel_size = 0.009
+	etiqueta.modulate = Color(1, 0.25, 0.2)
+	etiqueta.position = Vector3.UP * altura_etiqueta
+	cuerpo.add_child(etiqueta)
+
+
+## El elegido empieza al arco: cambia de lugar con el que estaba al arco en la escena.
+func _poner_al_arco(cuerpos: Array, elegido: Node3D) -> void:
+	for cuerpo: Node3D in cuerpos:
+		if cuerpo.al_arco and cuerpo != elegido:
+			var lugar := cuerpo.transform
+			cuerpo.transform = elegido.transform
+			elegido.transform = lugar
+		cuerpo.al_arco = cuerpo == elegido
 
 
 ## Las cámaras 1A y 3.ª persona pasan al personaje del primer jugador humano (mismo lugar relativo).

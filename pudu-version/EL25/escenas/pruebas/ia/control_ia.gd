@@ -90,7 +90,6 @@ const PERFILES := [
 var _pelota: RigidBody3D
 var _arco: Node3D
 var _teclado: Node
-var _nombre_base: String = ""
 # Quién la tocó último y si la pelota picó después (para no hacer doble toque).
 var _ultimo_toque: Node = null
 var _pico: bool = false
@@ -116,7 +115,6 @@ func _ready() -> void:
 	process_physics_priority = -1  # como el Control: decide antes de que el jugador se mueva
 	if perfil == null:
 		perfil = PERFILES.pick_random()
-	_nombre_base = jugador.nombre_jugador
 	_teclado = jugador.get_node_or_null("Control")
 	activar(activa)
 	jugador.golpeo.connect(_al_golpear_yo)
@@ -129,7 +127,6 @@ func activar(si: bool) -> void:
 	if _teclado != null:
 		_teclado.set_physics_process(not si)
 	jugador.direccion_deseada = Vector3.ZERO
-	jugador.nombre_jugador = "%s (IA %s)" % [_nombre_base, perfil.nombre] if si else _nombre_base
 
 
 func _conectar() -> void:

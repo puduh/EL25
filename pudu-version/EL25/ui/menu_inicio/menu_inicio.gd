@@ -1,5 +1,5 @@
 # menu_inicio.gd — PANTALLA INICIAL: fondo fijo (chilena con la pelota con fulgor) y los botones a la izquierda.
-# Partida rápida → elegir_jugadores · Partida custom (apagado: falta el arte para elegir personaje) · Opciones,
+# Partida rápida → elegir_jugadores · Partida custom → elegir_jugadores y después colores y minijuego de dominadas · Opciones,
 # Cómo jugar y Créditos se abren ENCIMA de esta pantalla (cada uno avisa con su señal "cerrado") · Salir cierra el juego.
 # Se maneja con mouse, teclado (flechas + Enter) o mando (cruz o stick + A; B = volver).
 # Depende de: GameManager (autoload) solo para el arranque del juego.
@@ -15,8 +15,9 @@ const CREDITOS := preload("res://ui/creditos/creditos.tscn")
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	GameManager.partida_lista = false
+	GameManager.limpiar_partida()
 	_partida_rapida.pressed.connect(func(): get_tree().change_scene_to_file(ELEGIR_JUGADORES))
+	%PartidaCustom.pressed.connect(GameManager.empezar_custom)
 	%Opciones.pressed.connect(_abrir.bind(OPCIONES, %Opciones))
 	%ComoJugar.pressed.connect(_abrir.bind(COMO_JUGAR, %ComoJugar))
 	%Creditos.pressed.connect(_abrir.bind(CREDITOS, %Creditos))

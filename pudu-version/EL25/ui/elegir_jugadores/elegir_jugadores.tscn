@@ -56,7 +56,7 @@ theme_override_constants/separation = 20
 
 [node name="Pregunta" type="Label" parent="Panel/Columna/Paso1"]
 layout_mode = 2
-text = "¿Cuántos jugadores son? (los demás los juega la IA)"
+text = "¿Cuántos juegan?"
 
 [node name="Fila" type="HBoxContainer" parent="Panel/Columna/Paso1"]
 layout_mode = 2

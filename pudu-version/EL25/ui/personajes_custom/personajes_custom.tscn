@@ -1,0 +1,123 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/personajes_custom/personajes_custom.gd" id="1_script"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="2_tema"]
+[ext_resource type="Texture2D" path="res://ui/menu_inicio/fondo.png" id="3_fondo"]
+
+[sub_resource type="BoxShape3D" id="piso_forma"]
+size = Vector3(6, 0.2, 6)
+
+[sub_resource type="Environment" id="ambiente"]
+background_mode = 1
+background_color = Color(0.12, 0.12, 0.15, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.6, 0.65, 1)
+
+[node name="PersonajesCustom" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("2_tema")
+script = ExtResource("1_script")
+
+[node name="Fondo" type="TextureRect" parent="."]
+modulate = Color(0.45, 0.45, 0.5, 1)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_fondo")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 30.0
+offset_top = -270.0
+offset_right = 770.0
+offset_bottom = 270.0
+grow_vertical = 2
+
+[node name="Columna" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Titulo" type="Label" parent="Panel/Columna"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 34
+text = "Partida custom"
+
+[node name="Pregunta" type="Label" parent="Panel/Columna"]
+layout_mode = 2
+text = "Arma tu jugador."
+
+[node name="Filas" type="GridContainer" parent="Panel/Columna"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="Botones" type="HBoxContainer" parent="Panel/Columna"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Volver" type="Button" parent="Panel/Columna/Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Volver"
+
+[node name="Siguiente" type="Button" parent="Panel/Columna/Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "A las dominadas"
+
+[node name="Vista" type="SubViewportContainer" parent="."]
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -370.0
+offset_top = -300.0
+offset_right = -20.0
+offset_bottom = 300.0
+grow_horizontal = 0
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="Vista"]
+own_world_3d = true
+handle_input_locally = false
+size = Vector2i(350, 600)
+render_target_update_mode = 4
+
+[node name="Mundo" type="Node3D" parent="Vista/SubViewport"]
+unique_name_in_owner = true
+
+[node name="Camara" type="Camera3D" parent="Vista/SubViewport/Mundo"]
+transform = Transform3D(1, 0, 0, 0, 0.9848077, 0.17364818, 0, -0.17364818, 0.9848077, 0, 1.45, 3.4)
+current = true
+fov = 40.0
+
+[node name="Luz" type="DirectionalLight3D" parent="Vista/SubViewport/Mundo"]
+transform = Transform3D(0.8660254, -0.25, 0.4330127, 0, 0.8660254, 0.5, -0.5, -0.4330127, 0.75, 0, 3, 0)
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="Vista/SubViewport/Mundo"]
+environment = SubResource("ambiente")
+
+[node name="Piso" type="StaticBody3D" parent="Vista/SubViewport/Mundo" groups=["piso"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.1, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Vista/SubViewport/Mundo/Piso"]
+shape = SubResource("piso_forma")

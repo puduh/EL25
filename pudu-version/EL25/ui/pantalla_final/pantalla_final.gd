@@ -2,7 +2,7 @@
 # congela, entran franjas negras arriba y abajo, una cámara se acerca despacio al que quedó AL ARCO y aparece:
 #   "PLAYER 3, TE GANASTE 3 PATADAS EN LA RAJA"  (patadas = cantidad de jugadores − 1).
 # Mientras se anuncia, suena la hinchada gritando (hinchada_final.wav).
-# Después: Revancha (misma partida) o Volver al menú. Más adelante, de aquí se pasa al minijuego de las patadas (fase 15).
+# Después: ¡A las patadas! (minijuego de patadas, escena aparte), Revancha (misma partida) o Volver al menú.
 # Depende de: Puntos (puntos_25.gd), grupos "arquero" y "jugadores", GameManager (autoload).
 extends CanvasLayer
 
@@ -34,10 +34,12 @@ extends CanvasLayer
 @export var volumen_hinchada: float = 0.0
 
 var _camara: Camera3D
+var _puesto_perdedor: int = -1  # puesto del que quedó al arco (lo anota partida_prueba.gd en cada jugador)
 
 
 func _ready() -> void:
 	%Fondo.visible = false
+	%APatadas.pressed.connect(func(): GameManager.ir_a_patadas(_puesto_perdedor))
 	%Revancha.pressed.connect(GameManager.reiniciar_partida)
 	%VolverMenu.pressed.connect(GameManager.ir_al_menu)
 	if puntos != null:
@@ -51,8 +53,11 @@ func _al_terminar() -> void:
 	var arquero := get_tree().get_first_node_in_group("arquero") as Node3D
 	if arquero == null:
 		return
+	_puesto_perdedor = arquero.get_meta("puesto", -1)
+	GameManager.perdedor = _puesto_perdedor  # en la revancha juega con la etiqueta de perdedor
+	%APatadas.visible = _puesto_perdedor >= 0
 	var patadas: int = get_tree().get_nodes_in_group("jugadores").size() - 1
-	var nombre: String = str(arquero.get("nombre_jugador")).get_slice(" (", 0)  # sin el "(IA normal)"
+	var nombre: String = str(arquero.get("nombre_jugador")).get_slice(" (", 0)
 	%Texto.text = "%s\nTE GANASTE %d %s EN LA RAJA" % [nombre, patadas, "PATADA" if patadas == 1 else "PATADAS"]
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -87,7 +92,7 @@ func _animar() -> void:
 	tween.tween_property(%Texto, "modulate:a", 1.0, 0.8)
 	tween.tween_interval(duracion - 1.4)
 	tween.tween_property(%Botones, "modulate:a", 1.0, 0.4)
-	tween.tween_callback(%Revancha.grab_focus)
+	tween.tween_callback((%APatadas if %APatadas.visible else %Revancha).grab_focus)
 
 
 ## La hinchada suena una vez, mientras aparece el anuncio (el juego está en pausa: esta pantalla sigue andando).
