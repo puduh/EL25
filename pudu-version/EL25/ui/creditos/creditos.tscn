@@ -47,13 +47,11 @@ layout_mode = 2
 size_flags_vertical = 3
 focus_mode = 2
 bbcode_enabled = true
-text = "[b]25 Street Soccer[/b]
-Un juego de fútbol callejero chileno: \"el 25\".
+text = "[b]El 25[/b]
+La pichanga del 25, como en la calle.
 
-[b]Equipo[/b]
-• Pudú: coordinación y diseño de niveles
-• Kurt: jugabilidad
-• Daniel: arte, historia y música
+Juego creado por Pudú y Claude
+Apoyo ideas y moral: Triqueta y Musashi
 
 [b]Recursos usados[/b]
 • Personajes y animaciones base: Quaternius (CC0), quaternius.com

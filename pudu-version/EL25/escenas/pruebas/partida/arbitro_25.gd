@@ -140,7 +140,7 @@ func _al_salir_fuera() -> void:
 		_quemando_por = null
 		_anotar("Fuera del arquero: sigue el juego")  # sin reinicio
 	elif ultimo_toque != null:
-		_falta(ultimo_toque, "tiró fuera")
+		_falta(ultimo_toque, "la tiró afuera")
 	else:
 		_anotar("FUERA (lado o arriba del arco)", true)
 
@@ -151,7 +151,7 @@ func _al_atajar(arquero: Node) -> void:
 	if _reiniciando:
 		return
 	if ultimo_toque != null and ultimo_toque != arquero and not pico_despues_del_toque:
-		_falta(ultimo_toque, "tiró directo al arquero")
+		_falta(ultimo_toque, "se la tiró al arquero")
 	else:
 		_anotar("%s la tomó con las manos" % nombre(arquero))
 

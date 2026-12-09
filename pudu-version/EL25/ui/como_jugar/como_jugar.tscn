@@ -47,39 +47,20 @@ layout_mode = 2
 size_flags_vertical = 3
 focus_mode = 2
 bbcode_enabled = true
-text = "[b]El 25[/b]: todos contra el que está al arco. Entre todos suman goles hasta llegar a 25. Cuando llegan, [b]pierde el que quedó al arco[/b].
+text = "[b]El 25[/b]: uno al arco y el resto le hace goles. Cuando llegan a 25, [b]pierde el que está al arco[/b]. Si fallas jugando, te quedas al arco.
 
 [b]Puntos por gol[/b]
-• Chilena: 15 · Cabeza: 10 · Taco: 5 · Normal (pie, volea, rodilla): 5
-• Desde 20: todo gol vale 1, sea como sea.
+• Chilena: 15 · Cabeza o taco: 10 · Normal: 5
+• Desde los 20, todo gol vale 1. El arquero quema.
 
 [b]Vas al arco si[/b]
-• tiras fuera (la pelota pega en el muro, fuera del arco),
-• haces doble toque (tocas, pica y vuelves a tocar),
-• le tiras directo al arquero y la ataja.
-Si el arquero la tira fuera, no pasa nada: el juego sigue.
+• la tiras afuera,
+• tocas dos veces,
+• se la tiras al arquero y la ataja.
 
-[b]Quemar[/b]: de 20 a 24, el arquero con la pelota en las manos puede tirarla fuerte a otro jugador. Si le pega antes de que pique, ese va al arco.
+[b]Quemar[/b]: de 20 a 24, el arquero le puede tirar la pelota a otro. Si le pega sin que pique, ese va al arco.
 
-[b]Teclas[/b] (los golpes salen al [b]soltar[/b]; mantener = más fuerza)
-[table=8]
-[cell] [/cell][cell][b]Mover[/b][/cell][cell][b]Correr[/b][/cell][cell][b]Saltar[/b][/cell][cell][b]Dominar[/b][/cell][cell][b]Pase[/b][/cell][cell][b]Remate[/b][/cell][cell][b]Atajar[/b][/cell]
-[cell]P1  [/cell][cell]WASD  [/cell][cell]Shift izq.  [/cell][cell]Espacio  [/cell][cell]K  [/cell][cell]L  [/cell][cell]J  [/cell][cell]I[/cell]
-[cell]P2  [/cell][cell]Flechas  [/cell][cell]Shift der.  [/cell][cell]Num0  [/cell][cell]Num1  [/cell][cell]Num2  [/cell][cell]Num3  [/cell][cell]Num5[/cell]
-[cell]P3  [/cell][cell]TFGH  [/cell][cell]X  [/cell][cell]Y  [/cell][cell]V  [/cell][cell]B  [/cell][cell]N  [/cell][cell]C[/cell]
-[cell]Mando  [/cell][cell]Stick o cruz  [/cell][cell]RT o RB  [/cell][cell]Y  [/cell][cell]A  [/cell][cell]X  [/cell][cell]B  [/cell][cell]LT o LB[/cell]
-[/table]
-(Las teclas se pueden cambiar en Opciones → Controles.)
-
-[b]Trucos[/b]
-• [b]Globo[/b]: mantén Pase y, sin soltarlo, aprieta Dominar.
-• [b]Cargas[/b]: 4 dominadas seguidas encienden 4 luces doradas sobre tu cabeza.
-• [b]Chilena[/b]: con las 4 cargas, mantén Remate y aprieta Saltar. Sin cargas te puedes lesionar.
-• [b]Fulgor[/b]: con las 4 cargas, el remate sale brillando y más fuerte.
-• [b]Taco[/b]: mantén Atajar (fuera del arco) para caminar sin girar y darle de espaldas.
-• [b]Al arco[/b]: mantén Atajar para tomarla; Saltar + un lado para tirarte.
-
-[b]En la partida[/b]: Esc o Start = pausa · F2 o Select = cambiar cámara."
+Esc o Start: pausa. F2 o Select: cámara."
 
 [node name="Volver" type="Button" parent="Panel/Columna"]
 unique_name_in_owner = true
