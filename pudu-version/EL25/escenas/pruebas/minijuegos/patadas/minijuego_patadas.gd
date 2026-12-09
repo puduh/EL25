@@ -4,13 +4,13 @@
 #     Con cada apretón el que patea camina un paso hacia atrás (toma vuelo, como para un penal); después corre a patear.
 #   FASE 2, FUERZA: durante "duracion_bombeo" segundos se aprieta muchas veces; la barra de bombeo sube con cada
 #     apretón y baja sola. El que patea brilla más mientras más fuerza junta.
-# RESULTADO: 3 aciertos + fuerza ≥ "fuerza_perfecta" = PERFECTA (sale de cara al piso) · 3 aciertos + fuerza media =
-#   MEDIA (salta un poco y se queja) · 3 aciertos sin fuerza = DÉBIL (no le pasa nada) · sin los 3 aciertos = al aire
+# RESULTADO: 3 aciertos + fuerza ≥ "fuerza_perfecta" = PERFECTA (vuela y cae de guata, se queja y patalea) · 3 aciertos
+#   + fuerza media = MEDIA (salta agarrándose y se queja) · 3 aciertos sin fuerza = DÉBIL (no le pasa nada) · sin los 3 aciertos = al aire
 #   (fuerte o débil, según la fuerza). Los CPU patean solos. Al final: Otra partida o Volver al menú.
 # Abierta directo con F6: pierde el puesto 4 y PLAYER 1 patea con teclado (J).
-# LARGO (~285 líneas): turnos + 2 fases + reacciones. En la versión base: cada fase y las reacciones en su propio nodo.
+# LARGO (~340 líneas): turnos + 2 fases + reacciones. En la versión base: cada fase y las reacciones en su propio nodo.
 # Depende de: GameManager (participantes, perdedor, humano_de, nombre_puesto, apariencia_de, vestir, empezar_con_arquero),
-#   jugador.tscn (se crean aquí; su Control queda apagado y la patada es el gesto del modelo) y Barras (barras_patada.gd).
+#   jugador.tscn (se crean aquí; su Control queda apagado y la patada es el gesto "patadon" de gestos_modelo.gd) y Barras (barras_patada.gd).
 extends Node3D
 
 const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
@@ -55,9 +55,27 @@ const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 @export_range(0.0, 1.0) var acierto_cpu: float = 0.65
 @export_range(0.0, 1.0) var ganas_cpu_minimo: float = 0.4
 
+@export_group("Animación de la patada y la caída")
+## Segundos desde que empieza el patadón hasta que el pie llega (= mitad de "duracion_patadon" en gestos_modelo.gd).
+@export var espera_impacto: float = 0.3
+## PERFECTA: altura (m) y distancia hacia el arco (m) del vuelo, y segundos que dura el vuelo.
+@export var vuelo_alto: float = 0.6
+@export var vuelo_largo: float = 1.6
+@export var vuelo_tiempo: float = 0.45
+## PERFECTA: cuánto se arrastra de guata después de caer (m) y cuántas veces patalea en el piso.
+@export var arrastre: float = 0.35
+@export var pataleos: int = 3
+
 @export_group("Sonidos (bus Efectos; vacío = sin sonido)")
+## Golpe del pie en el trasero (suenan los dos juntos: el pelotazo y el golpe al cuerpo).
 @export var sonido_patada: AudioStream = preload("res://audio/efectos/remate_2.wav")
-@export var sonido_quejido: AudioStream
+@export var sonido_golpe: AudioStream = preload("res://audio/efectos/cuerpo_1.wav")
+## Quejido del que recibe (patada media y perfecta). Provisorio: el grito de esfuerzo más grave.
+@export var sonido_quejido: AudioStream = preload("res://audio/efectos/grito_esfuerzo.wav")
+## Tono del quejido (1 = normal; más bajo = más grave y lastimero).
+@export var tono_quejido: float = 0.7
+## Al caer de guata al piso.
+@export var sonido_caida: AudioStream = preload("res://audio/efectos/bote_2.wav")
 @export var sonido_al_aire: AudioStream = preload("res://audio/efectos/pase_1.wav")
 
 var _perdedor: CharacterBody3D
@@ -177,8 +195,8 @@ func _una_patada(cuerpo: CharacterBody3D) -> void:
 	var destino := detras if certero else detras + Vector3(desvio_al_aire, 0, 0)
 	_caminar_a(cuerpo, destino, rapidez_carrera)
 	await _llegar()
-	cuerpo.golpeo.emit("remate", fuerza)
-	await _esperar(0.15)
+	cuerpo.golpeo.emit("patadon", fuerza)  # el modelo hace el patadón (gestos_modelo.gd): impulso atrás y golpe
+	await _esperar(espera_impacto)
 	luz.queue_free()
 	await _resultado(certero, fuerza)
 
@@ -234,21 +252,65 @@ func _resultado(certero: bool, fuerza: float) -> void:
 		%Aviso.text = "¡PIFIA PEEEEENCAAAAA!" if fuerza >= fuerza_media else "VALISTE PICO"
 		return
 	_sonar(sonido_patada)
+	_sonar(sonido_golpe)
 	if fuerza >= fuerza_perfecta:
 		%Aviso.text = "¡FRACTURA DE ANO!"
-		var cae := create_tween().set_parallel()
-		cae.tween_property(modelo, "position", modelo.position + Vector3(0, -0.55, -1.4), 0.45).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		cae.tween_property(modelo, "rotation:x", -PI / 2.0, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		await cae.finished
+		_sonar(sonido_quejido, tono_quejido)
+		await _caida(modelo)
 	elif fuerza >= fuerza_media:
 		%Aviso.text = "¡TOMA QLO!"
-		_sonar(sonido_quejido)
-		var salto := create_tween()
-		salto.tween_property(modelo, "position", modelo.position + Vector3(0, 0.35, -0.3), 0.15).set_ease(Tween.EASE_OUT)
-		salto.tween_property(modelo, "position", modelo.position, 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-		await salto.finished
+		_sonar(sonido_quejido, tono_quejido * 1.15)
+		await _salto(modelo)
 	else:
 		%Aviso.text = "MARICOOOOON"
+		var tiembla := create_tween()  # apenas se le mueve el trasero
+		tiembla.tween_property(modelo, "rotation:x", 0.08, 0.08)
+		tiembla.tween_property(modelo, "rotation:x", 0.0, 0.2)
+
+
+## PERFECTA: el golpe le tira la cadera adelante (se arquea), sale volando hacia el arco dándose vuelta de guata,
+## cae de cara con un rebote, se arrastra un poco y patalea en el piso.
+func _caida(modelo: Node3D) -> void:
+	var inicio := modelo.position
+	var adelante := Vector3(0, 0, -1)  # hacia el arco
+	var arqueo := create_tween().set_parallel()  # 1) el golpe: cadera adelante, espalda atrás
+	arqueo.tween_property(modelo, "rotation:x", 0.35, 0.08).set_ease(Tween.EASE_OUT)
+	arqueo.tween_property(modelo, "position", inicio + adelante * 0.15 + Vector3(0, 0.05, 0), 0.08)
+	await arqueo.finished
+	var vuelo := create_tween().set_parallel()  # 2) vuela en arco y se va dando vuelta de cara
+	var tocar_piso := inicio + adelante * vuelo_largo + Vector3(0, -0.55, 0)
+	vuelo.tween_method(_arco_de_vuelo.bind(modelo, modelo.position, tocar_piso), 0.0, 1.0, vuelo_tiempo)
+	vuelo.tween_property(modelo, "rotation:x", -PI / 2.0, vuelo_tiempo).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	vuelo.tween_property(modelo, "rotation:z", randf_range(-0.25, 0.25), vuelo_tiempo)
+	await vuelo.finished
+	_sonar(sonido_caida)
+	var piso := create_tween()  # 3) rebote y arrastre de guata
+	piso.tween_property(modelo, "position", tocar_piso + adelante * arrastre * 0.5 + Vector3(0, 0.12, 0), 0.1).set_ease(Tween.EASE_OUT)
+	piso.tween_property(modelo, "position", tocar_piso + adelante * arrastre, 0.25).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	await piso.finished
+	var pataleo := create_tween()  # 4) patalea (se sacude de lado a lado)
+	for i in pataleos:
+		pataleo.tween_property(modelo, "rotation:z", 0.12 * (1 if i % 2 == 0 else -1), 0.12)
+	pataleo.tween_property(modelo, "rotation:z", 0.0, 0.15)
+	await pataleo.finished
+
+
+## Mueve el modelo de "desde" a "hasta" en un arco que sube "vuelo_alto" metros (p va de 0 a 1).
+func _arco_de_vuelo(p: float, modelo: Node3D, desde: Vector3, hasta: Vector3) -> void:
+	modelo.position = desde.lerp(hasta, p) + Vector3(0, vuelo_alto * 4.0 * p * (1.0 - p), 0)
+
+
+## MEDIA: se arquea con el golpe, da un salto agarrándose (tiritón) y cae parado un poco más adelante.
+func _salto(modelo: Node3D) -> void:
+	var inicio := modelo.position
+	var salto := create_tween()
+	salto.set_parallel()
+	salto.tween_property(modelo, "rotation:x", 0.4, 0.1).set_ease(Tween.EASE_OUT)
+	salto.tween_property(modelo, "position", inicio + Vector3(0, 0.4, -0.35), 0.15).set_ease(Tween.EASE_OUT)
+	salto.chain().tween_property(modelo, "rotation:x", -0.15, 0.2)
+	salto.tween_property(modelo, "position", inicio + Vector3(0, 0, -0.5), 0.3).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	salto.chain().tween_property(modelo, "rotation:x", 0.0, 0.25)
+	await salto.finished
 
 
 ## Vuelve a pararse para la patada siguiente.
@@ -257,13 +319,15 @@ func _perdedor_de_pie() -> void:
 	var parar := create_tween().set_parallel()
 	parar.tween_property(modelo, "position", Vector3.ZERO, 0.4)
 	parar.tween_property(modelo, "rotation:x", 0.0, 0.4)
+	parar.tween_property(modelo, "rotation:z", 0.0, 0.4)
 
 
-func _sonar(sonido: AudioStream) -> void:
+func _sonar(sonido: AudioStream, tono: float = 1.0) -> void:
 	if sonido == null:
 		return
 	var reproductor := AudioStreamPlayer.new()
 	reproductor.stream = sonido
+	reproductor.pitch_scale = tono
 	reproductor.bus = &"Efectos"
 	add_child(reproductor)
 	reproductor.finished.connect(reproductor.queue_free)

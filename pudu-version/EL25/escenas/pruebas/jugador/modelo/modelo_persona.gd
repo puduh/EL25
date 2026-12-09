@@ -159,13 +159,13 @@ func _conectar_pelota() -> void:
 
 
 ## Golpe con botón: el gesto depende del golpe y de la zona donde estaba la pelota.
-func _al_golpear(golpe: String, _calidad: float) -> void:
+func _al_golpear(golpe: String, calidad: float) -> void:
 	if golpe == "saque" or golpe == "quemar":
 		_accion("ual2/OverhandThrow", inicio_lanzar, velocidad_lanzar)
 		return
 	var nodo := cuerpo.get_node_or_null("Golpes/" + golpe.capitalize())
 	var zona: String = nodo.ultima_zona if nodo != null else ""
-	var carga: float = nodo.carga if nodo != null else 0.0
+	var carga: float = nodo.carga if nodo != null else maxf(calidad, 0.0)  # sin nodo (ej. "patadon" del minijuego): la calidad es la fuerza
 	if golpe == "chilena":
 		return  # la animación ya va desde que empezó (_al_empezar_chilena)
 	if usar_mixamo and golpe == "dominar" and zona == "pies":
