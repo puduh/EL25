@@ -1,0 +1,53 @@
+[gd_resource type="Resource" script_class="MatchConfig" format=3 uid="uid://b2f16x1b7fjjv"]
+
+[ext_resource type="Resource" path="res://resources/characters/nico.tres" id="c0"]
+[ext_resource type="Resource" path="res://resources/characters/tomi.tres" id="c1"]
+[ext_resource type="Resource" path="res://resources/characters/benja.tres" id="c2"]
+[ext_resource type="Resource" path="res://resources/characters/coke.tres" id="c3"]
+[ext_resource type="Resource" path="res://resources/characters/fena.tres" id="c4"]
+[ext_resource type="Resource" path="res://resources/characters/pato.tres" id="c5"]
+[ext_resource type="Script" uid="uid://beptyu7xoh43j" path="res://scripts/gameplay/match_config.gd" id="cfg"]
+[ext_resource type="Resource" path="res://resources/game_rules/reglas_clasicas.tres" id="rules"]
+[ext_resource type="Script" uid="uid://bxsqieo6mlc5h" path="res://scripts/gameplay/participant_slot.gd" id="slot"]
+
+[sub_resource type="Resource" id="s0"]
+script = ExtResource("slot")
+character = ExtResource("c0")
+control = 0
+ai_skill = 0.6
+ai_boldness = 0.4
+
+[sub_resource type="Resource" id="s1"]
+script = ExtResource("slot")
+character = ExtResource("c1")
+ai_skill = 0.65
+ai_boldness = 0.47
+
+[sub_resource type="Resource" id="s2"]
+script = ExtResource("slot")
+character = ExtResource("c2")
+ai_boldness = 0.54
+
+[sub_resource type="Resource" id="s3"]
+script = ExtResource("slot")
+character = ExtResource("c3")
+ai_skill = 0.75
+ai_boldness = 0.61
+
+[sub_resource type="Resource" id="s4"]
+script = ExtResource("slot")
+character = ExtResource("c4")
+ai_skill = 0.8
+ai_boldness = 0.68
+
+[sub_resource type="Resource" id="s5"]
+script = ExtResource("slot")
+character = ExtResource("c5")
+ai_skill = 0.85
+ai_boldness = 0.75
+
+[resource]
+script = ExtResource("cfg")
+rules = ExtResource("rules")
+participants = Array[ExtResource("slot")]([SubResource("s0"), SubResource("s1"), SubResource("s2"), SubResource("s3"), SubResource("s4"), SubResource("s5")])
+first_keeper = 5

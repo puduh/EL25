@@ -10,15 +10,28 @@ config_version=5
 
 [application]
 
-config/name="25 streetsoccer - Kurt"
-run/main_scene="res://Testing3d.tscn"
-config/features=PackedStringArray("4.7", "GL Compatibility")
-config/icon="res://icon.svg"
+config/name="EL 25"
+config/description="Fútbol callejero 3D: llegar a 25 sin quedarse al arco."
+run/main_scene="res://scenes/menus/main_menu.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+
+[autoload]
+
+InputManager="*res://autoload/input_manager.gd"
+GameManager="*res://autoload/game_manager.gd"
 
 [display]
 
+window/size/viewport_width=1600
+window/size/viewport_height=900
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
+
+[layer_names]
+
+3d_physics/layer_1="mundo"
+3d_physics/layer_2="jugadores"
+3d_physics/layer_3="pelota"
 
 [physics]
 
@@ -26,6 +39,4 @@ window/stretch/aspect="expand"
 
 [rendering]
 
-rendering_device/driver.windows="d3d12"
-renderer/rendering_method="gl_compatibility"
-renderer/rendering_method.mobile="gl_compatibility"
+anti_aliasing/quality/msaa_3d=2

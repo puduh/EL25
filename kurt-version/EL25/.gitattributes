@@ -1,2 +1,40 @@
-# Normalize EOL for all files that Git considers text files.
+# ------------------------------------------------------------------
+# EL 25 — reglas de Git
+# 1) Texto: saltos de línea iguales para todos (Windows, Mac, Linux).
+# 2) Archivos pesados (modelos, texturas, sonidos): van a Git LFS,
+#    que los guarda aparte para que el repositorio no se vuelva lento.
+#    NO borres ni cambies este archivo sin avisar al equipo.
+# ------------------------------------------------------------------
 * text=auto eol=lf
+
+# Modelos 3D
+*.glb   filter=lfs diff=lfs merge=lfs -text
+*.gltf  filter=lfs diff=lfs merge=lfs -text
+*.fbx   filter=lfs diff=lfs merge=lfs -text
+*.obj   filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+
+# Imágenes y texturas
+*.png  filter=lfs diff=lfs merge=lfs -text
+*.jpg  filter=lfs diff=lfs merge=lfs -text
+*.jpeg filter=lfs diff=lfs merge=lfs -text
+*.webp filter=lfs diff=lfs merge=lfs -text
+*.hdr  filter=lfs diff=lfs merge=lfs -text
+*.exr  filter=lfs diff=lfs merge=lfs -text
+*.psd  filter=lfs diff=lfs merge=lfs -text
+*.svg  text
+
+# Sonido y música
+*.wav filter=lfs diff=lfs merge=lfs -text
+*.ogg filter=lfs diff=lfs merge=lfs -text
+*.mp3 filter=lfs diff=lfs merge=lfs -text
+
+# Fuentes, videos y comprimidos
+*.ttf filter=lfs diff=lfs merge=lfs -text
+*.otf filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
+*.zip filter=lfs diff=lfs merge=lfs -text
+
+# Archivos de Godot: son texto, pero mejor que Git no intente "mezclarlos" solo
+*.tscn  text merge=binary
+*.tres  text merge=binary

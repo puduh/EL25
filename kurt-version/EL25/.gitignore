@@ -1,3 +1,31 @@
-# Godot 4+ specific ignores
+# ------------------------------------------------------------------
+# EL 25 — lo que NO se sube a GitHub
+# ------------------------------------------------------------------
+
+# Godot: carpeta interna que cada computador genera solo al abrir el proyecto
 .godot/
-/android/
+*.tmp
+# Exportaciones del juego (los .exe se comparten aparte, no en Git)
+builds/
+export/
+*.exe
+*.pck
+
+# Originales externos y copias de seguridad (pesados o con licencia que no se redistribuye:
+# Mixamo, paquetes de MakeHuman, zips). Cada uno los descarga si los necesita.
+_externos/
+_respaldos/
+
+# Capturas que Claude deja en la carpeta (no son parte del juego)
+Claude outputs/
+
+# Blender y Python
+*.blend1
+*.blend2
+__pycache__/
+*.pyc
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini

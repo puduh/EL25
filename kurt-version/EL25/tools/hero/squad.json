@@ -1,0 +1,64 @@
+{
+  "_info": "Los 6 jugadores de EL 25. Colores en 0-1 (sRGB). patterns: stripes, hoop, print, worn, collar, sash. Cambia un valor y vuelve a correr tools/hero/build_squad.sh",
+  "nico": {
+    "macros": {"gender": 1.0, "age": 0.5, "muscle": 0.85, "weight": 0.5, "proportions": 0.8, "height": 0.58,
+               "race": {"caucasian": 0.45, "african": 0.35, "asian": 0.20}},
+    "skin": "young_caucasian_male2", "skin_tint": [0.84, 0.70, 0.58],
+    "hair": "short02", "hair_tint": [0.42, 0.34, 0.28], "eyebrows": "eyebrow001",
+    "kit": {"shirt": [0.74, 0.08, 0.09], "pattern": "stripes", "accent": [0.92, 0.92, 0.90], "trim": [0.95, 0.95, 0.93],
+            "number": "10", "number_col": [0.96, 0.96, 0.94], "number_out": [0.25, 0.02, 0.03],
+            "shorts": [0.035, 0.035, 0.04], "shorts_stripe": [0.70, 0.06, 0.07],
+            "socks": [0.62, 0.05, 0.06], "socks_band": [0.95, 0.95, 0.93]}
+  },
+  "tomi": {
+    "macros": {"gender": 1.0, "age": 0.45, "muscle": 0.75, "weight": 0.45, "proportions": 0.75, "height": 0.52,
+               "race": {"caucasian": 0.6, "african": 0.15, "asian": 0.25}},
+    "skin": "young_caucasian_male", "skin_tint": [0.86, 0.74, 0.62],
+    "hair": "short04", "hair_tint": [0.30, 0.24, 0.20], "eyebrows": "eyebrow004",
+    "kit": {"shirt": [0.09, 0.15, 0.36], "pattern": "hoop", "accent": [0.98, 0.78, 0.12], "trim": [0.98, 0.78, 0.12],
+            "number": "7", "number_col": [0.98, 0.78, 0.12], "number_out": [0.04, 0.07, 0.18],
+            "shorts": [0.90, 0.90, 0.88], "shorts_stripe": [0.09, 0.15, 0.36],
+            "socks": [0.09, 0.15, 0.36], "socks_band": [0.98, 0.78, 0.12]}
+  },
+  "benja": {
+    "macros": {"gender": 1.0, "age": 0.42, "muscle": 0.8, "weight": 0.42, "proportions": 0.85, "height": 0.62,
+               "race": {"caucasian": 0.1, "african": 0.85, "asian": 0.05}},
+    "skin": "young_african_male", "skin_tint": [1.0, 0.95, 0.9],
+    "hair": "afro01", "hair_tint": [0.35, 0.3, 0.27], "eyebrows": "eyebrow002",
+    "kit": {"shirt": [0.07, 0.07, 0.08], "pattern": "print", "accent": [0.24, 0.82, 0.47], "trim": [0.24, 0.82, 0.47],
+            "number": "23", "number_col": [0.24, 0.82, 0.47], "number_out": [0.02, 0.02, 0.02],
+            "shorts": [0.24, 0.25, 0.27], "shorts_stripe": [0.24, 0.82, 0.47],
+            "socks": [0.07, 0.07, 0.08], "socks_band": [0.24, 0.82, 0.47]}
+  },
+  "coke": {
+    "macros": {"gender": 1.0, "age": 0.55, "muscle": 0.8, "weight": 0.62, "proportions": 0.7, "height": 0.6,
+               "race": {"caucasian": 0.85, "african": 0.05, "asian": 0.10}},
+    "skin": "young_caucasian_male", "skin_tint": [1.0, 0.93, 0.88],
+    "hair": "short01", "hair_tint": [0.85, 0.55, 0.32], "eyebrows": "eyebrow006",
+    "kit": {"shirt": [0.90, 0.89, 0.85], "pattern": "worn", "accent": [0.78, 0.75, 0.68], "trim": [0.16, 0.16, 0.16],
+            "number": "5", "number_col": [0.12, 0.12, 0.12], "number_out": [0.90, 0.89, 0.85],
+            "shorts": [0.16, 0.27, 0.55], "shorts_stripe": [0.90, 0.89, 0.85],
+            "socks": [0.90, 0.89, 0.85], "socks_band": [0.16, 0.27, 0.55]}
+  },
+  "fena": {
+    "macros": {"gender": 0.0, "age": 0.45, "muscle": 0.7, "weight": 0.45, "proportions": 0.8, "height": 0.55,
+               "cupsize": 0.4, "firmness": 0.6,
+               "race": {"caucasian": 0.15, "african": 0.75, "asian": 0.10}},
+    "skin": "young_african_female", "skin_tint": [1.0, 0.95, 0.9],
+    "hair": "ponytail01", "hair_tint": [0.32, 0.28, 0.26], "eyebrows": "eyebrow010",
+    "kit": {"shirt": [0.95, 0.84, 0.16], "pattern": "collar", "accent": [0.08, 0.51, 0.24], "trim": [0.08, 0.51, 0.24],
+            "number": "11", "number_col": [0.08, 0.43, 0.20], "number_out": [0.95, 0.84, 0.16],
+            "shorts": [0.09, 0.35, 0.67], "shorts_stripe": [0.95, 0.84, 0.16],
+            "socks": [0.95, 0.84, 0.16], "socks_band": [0.08, 0.51, 0.24]}
+  },
+  "pato": {
+    "macros": {"gender": 1.0, "age": 0.5, "muscle": 0.7, "weight": 0.5, "proportions": 0.7, "height": 0.48,
+               "race": {"caucasian": 0.35, "african": 0.05, "asian": 0.60}},
+    "skin": "young_asian_male", "skin_tint": [0.98, 0.90, 0.82],
+    "hair": "short03", "hair_tint": [0.32, 0.28, 0.25], "eyebrows": "eyebrow003",
+    "kit": {"shirt": [0.93, 0.44, 0.11], "pattern": "sash", "accent": [0.27, 0.29, 0.32], "trim": [0.27, 0.29, 0.32],
+            "number": "9", "number_col": [1.0, 1.0, 1.0], "number_out": [0.40, 0.17, 0.04],
+            "shorts": [0.08, 0.08, 0.09], "shorts_stripe": [0.93, 0.44, 0.11],
+            "socks": [0.08, 0.08, 0.09], "socks_band": [0.93, 0.44, 0.11]}
+  }
+}

@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="RuleSet" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/rules/rule_set.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+target_score = 25
+normal_goal_points = 5
+late_threshold = 20
+late_goal_points = 1
+header_points = 10
+volley_points = 10
+nutmeg_points = 10
+special_threshold = 15
+bicycle_points = 25
+bicycle_instant_win = true
+shot_out_swaps = true
+catch_without_bounce_swaps = true
+double_touch_enabled = true
+burn_enabled = true
+burn_from_score = 15
+penitence_enabled = true

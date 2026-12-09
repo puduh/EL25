@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scripts/player/character_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/characters/textures/shirt_3.png" id="2"]
+[ext_resource type="Texture2D" path="res://assets/characters/textures/shorts_3.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/characters/textures/face_3.png" id="4"]
+[ext_resource type="PackedScene" path="res://assets/characters/players/coke.glb" id="5"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("5")
+display_name = "Coke"
+shirt = ExtResource("2")
+shorts = ExtResource("3")
+face = ExtResource("4")
+skin_color = Color(0.96, 0.82, 0.71, 1)
+hair_style = 0
+hair_color = Color(0.55, 0.32, 0.12, 1)
+cap_color = Color(0.2,0.2,0.2,1)
+shoe_color = Color(1,1,1,1)
+speed = 0.95
+shot_power = 1.08
+accuracy = 0.7
+keeping = 0.7
