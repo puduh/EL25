@@ -1,7 +1,13 @@
 Personajes y animaciones de Quaternius (quaternius.itch.io): "Universal Base Characters [Standard]"
 y "Universal Animation Library [Standard]" + "Universal Animation Library 2 [Standard]" (animaciones_UAL2.glb).
 Descargados el 2026-12-06. Licencia CC0: uso libre, también comercial.
-Se usan en modelo_persona.gd (cuerpos, pelos Hair_*, barba y animaciones_UAL1.glb).
+Cuerpos "Regular" (Regular_Male_FullBody, Regular_Female_FullBody y sus texturas T_Regular_*): del mismo
+"Universal Base Characters" (edición Source, CC0), agregados el 2026-12-08. En sus .gltf solo se cambió el nombre de
+dos texturas que ya estaban aquí con otro nombre (T_Eye_Normal_png.png y T_Hair_1_Normal_png.png, mismos bytes).
+Peinados con esqueleto (Hair_Balding, Hair_Dreads, Hair_Mohawk, Hair_Ponytail, Hair_SimpleParted, Hair_SlickBack):
+del mismo pack (Source, CC0), agregados el 2026-12-08; en sus .gltf solo se cambió T_Hair_1_Normal.png por T_Hair_1_Normal_png.png.
+Se usan en modelo_persona.gd (cuerpos Regular, pelos Hair_*, barba y animaciones). Los cuerpos Superhero_* quedan
+para mixamo/convertir_mixamo.gd (las animaciones de Mixamo se convierten sobre ese esqueleto, que es el mismo).
 
 -------------------------------------------------------
 License:
@@ -14,4 +20,3 @@ Models by @Quaternius
 Consider supporting me on Patreon!
 
 https://www.patreon.com/quaternius
-

@@ -1,11 +1,11 @@
-# modelo_persona.gd — Modelo 3D de persona (Quaternius, CC0): solo se ve, no choca con nada.
+# modelo_persona.gd — Modelo 3D de persona (Quaternius "Regular", CC0): solo se ve, no choca con nada.
 # LARGO (~250 líneas): se acepta porque es solo visual (apariencia + animaciones). En la versión base: separar la apariencia (pelo, polera) de la elección de animaciones y gestos.
-# Carga el cuerpo (hombre o mujer), le pone pelo o barba, pinta polera y zapatillas (polera.gdshader)
+# Carga el cuerpo (hombre o mujer), le pone pelo o barba, le pone el uniforme (uniforme.gd marca la malla,
+# polera.gdshader pinta camiseta, short, medias y zapatillas)
 # y elige la animación (quieto, trotar, en el aire) según la velocidad de "cuerpo".
 # GESTOS: escucha los golpes de "cuerpo" (señal golpeo) y los toques de la pelota (señal golpeada):
 #   patadas, rodilla, taco, cabezazo y pecho → gestos_modelo.gd (gira huesos, va dentro del Skeleton3D);
-#   saque y quemar → animación OverhandThrow (librería 2); pelota en el cuerpo del arquero → Punch_Jab (rechazo);
-#   pelota en las manos o atajando → brazos adelante.
+#   saque y quemar → animación OverhandThrow (librería 2). (Sin gesto de agarrar ni de rechazar la pelota: los sacó Pudú.)
 # MIXAMO (mixamo/animaciones_mixamo.res, armada con mixamo/convertir_mixamo.gd): la dominada con el pie y la chilena
 #   usan animaciones de Mixamo (con la pierna del lado de la pelota) en vez de los gestos. "usar_mixamo" las apaga.
 #   La chilena entera (se agacha, se voltea, patea, cae, rueda y se para) parte con la señal "empezo" de Golpes/Chilena,
@@ -18,26 +18,54 @@ const ANIMACIONES := preload(RUTA + "animaciones_UAL1.glb")
 const ANIMACIONES_2 := preload(RUTA + "animaciones_UAL2.glb")
 const MIXAMO := preload(RUTA + "mixamo/animaciones_mixamo.res")
 const GESTOS := preload(RUTA + "gestos_modelo.gd")
+const UNIFORME := preload(RUTA + "uniforme.gd")
 const POLERA := preload(RUTA + "polera.gdshader")
-const PELOS := {"pelado": "", "corto": "Hair_Buzzed", "moño": "Hair_Buns"}
-const HUESOS_POLERA := ["spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r"]
-const HUESOS_ZAPATILLAS := ["foot_l", "foot_r", "ball_l", "ball_r"]
+## Camisetas de equipos (solo colores, sin escudos): polera, borde (cuello y puños), short y medias.
+const EQUIPOS := {
+	"U": [Color(0.04, 0.13, 0.5), Color(0.8, 0.08, 0.1), Color(0.04, 0.13, 0.5), Color(0.04, 0.13, 0.5)],
+	"Colo": [Color(0.95, 0.95, 0.95), Color(0.05, 0.05, 0.05), Color(0.05, 0.05, 0.05), Color(0.95, 0.95, 0.95)],
+	"Cobreloa": [Color(1.0, 0.42, 0.02), Color(0.95, 0.95, 0.95), Color(0.95, 0.95, 0.95), Color(1.0, 0.42, 0.02)],
+}
+## Peinados: "corto" y "moño" vienen sueltos (se pegan a la cabeza); los demás vienen con esqueleto (se pegan al del cuerpo).
+const PELOS := {"pelado": "", "corto": "Hair_Buzzed", "moño": "Hair_Buns", "calvo de arriba": "Hair_Balding",
+		"rastas": "Hair_Dreads", "mohicano": "Hair_Mohawk", "cola": "Hair_Ponytail", "partido": "Hair_SimpleParted",
+		"engominado": "Hair_SlickBack"}
 
 ## El personaje que lo lleva: de él se lee la velocidad para elegir la animación.
 @export var cuerpo: CharacterBody3D
 
 @export_group("Apariencia")
 @export var mujer: bool = false
-@export_enum("pelado", "corto", "moño") var pelo: String = "pelado"
+@export_enum("pelado", "corto", "moño", "calvo de arriba", "rastas", "mohicano", "cola", "partido", "engominado") var pelo: String = "pelado"
 @export var barba: bool = false
 ## Color del pelo y la barba (tiñe la textura gris del modelo).
 @export var color_pelo: Color = Color(0.25, 0.15, 0.08)
+## Tinte de la piel: blanco = como viene el modelo; más oscuro = piel más morena.
+@export var color_piel: Color = Color(1, 1, 1)
 ## Apagado = sin polera (torso desnudo).
 @export var con_polera: bool = true
+## Camiseta de un equipo (cambia polera, borde, short y medias; solo colores, sin escudos).
+## "propia" = usa los colores de abajo. "a wata pela" = sin polera y con guata (si "guata" está en 0, la pone en 1).
+@export_enum("propia", "U", "Colo", "Cobreloa", "a wata pela") var camiseta: String = "propia"
+## Guata: 0 = plano, 1 = guatón. Sirve con o sin polera.
+@export_range(0.0, 1.0) var guata: float = 0.0
 @export var color_polera: Color = Color(0.1, 0.3, 0.9)
+## Medias: transparente (alfa 0) = del mismo color de la polera.
+@export var color_medias: Color = Color(0, 0, 0, 0)
+@export var color_short: Color = Color(0.95, 0.95, 0.95)
+## Cuello, puños y franja de las medias.
+@export var color_borde: Color = Color(0.95, 0.95, 0.95)
 @export var color_zapatillas: Color = Color(0.08, 0.08, 0.08)
 ## Alto de la persona (m). El modelo se escala a este alto.
 @export var altura: float = 1.70
+
+@export_group("Uniforme (largos, de 0 a 1)")
+## Largo de la manga: 0 = sin manga, 1 = hasta el codo.
+@export_range(0.0, 1.0) var largo_manga: float = 0.45
+## Largo del short: 0 = cadera, 1 = hasta la rodilla.
+@export_range(0.0, 1.0) var largo_short: float = 0.55
+## Dónde empiezan las medias: 0 = en la rodilla, 1 = en el tobillo.
+@export_range(0.0, 1.0) var inicio_medias: float = 0.25
 
 @export_group("Animación")
 ## Desde esta rapidez (m/s) trota; más lento, se queda quieto.
@@ -52,10 +80,6 @@ const HUESOS_ZAPATILLAS := ["foot_l", "foot_r", "ball_l", "ball_r"]
 @export var velocidad_lanzar: float = 1.6
 ## Segundo de la animación de lanzar desde el que se empieza (se salta la preparación lenta).
 @export var inicio_lanzar: float = 0.22
-## Velocidad del manotazo (rechazo del arquero). 1 = normal.
-@export var velocidad_rechazo: float = 1.3
-## Qué tan rápido suben y bajan los brazos al tomar la pelota (más alto = más rápido).
-@export var rapidez_brazos: float = 6.0
 
 @export_group("Animaciones de Mixamo")
 ## Encendido = dominada con el pie y chilena con las animaciones de Mixamo. Apagado = los gestos de antes (sin animación de chilena).
@@ -66,12 +90,12 @@ const HUESOS_ZAPATILLAS := ["foot_l", "foot_r", "ball_l", "ball_r"]
 
 var _animador: AnimationPlayer
 var _gestos: SkeletonModifier3D
-# Hasta cuándo (ms) se está haciendo una animación entera (lanzar, rechazo): mientras, no se cambia.
+# Hasta cuándo (ms) se está haciendo una animación entera (lanzar, dominada, chilena): mientras, no se cambia.
 var _accion_hasta_ms: int = 0
 
 
 func _ready() -> void:
-	var modelo: Node3D = load(RUTA + ("Superhero_Female_FullBody.gltf" if mujer else "Superhero_Male_FullBody.gltf")).instantiate()
+	var modelo: Node3D = load(RUTA + ("Regular_Female_FullBody.gltf" if mujer else "Regular_Male_FullBody.gltf")).instantiate()
 	modelo.rotation.y = PI  # el modelo mira hacia +Z; el juego usa −Z como adelante
 	add_child(modelo)
 	var esqueleto: Skeleton3D = modelo.find_child("Skeleton3D", true, false)
@@ -82,6 +106,7 @@ func _ready() -> void:
 	if barba:
 		_pegar_a_la_cabeza(modelo, esqueleto, "Hair_Beard")
 	_pintar(malla)
+	_tenir_piel(malla)
 	_animador = AnimationPlayer.new()
 	modelo.add_child(_animador)
 	_animador.add_animation_library("", ANIMACIONES.instantiate().find_child("AnimationPlayer", true, false).get_animation_library(""))
@@ -99,14 +124,11 @@ func _ready() -> void:
 		_conectar_pelota.call_deferred()
 
 
-func _process(delta: float) -> void:
+func _process(_delta: float) -> void:
 	if cuerpo == null:
 		return
-	var con_brazos: bool = cuerpo.has_method("tiene_pelota_en_manos") \
-			and (cuerpo.tiene_pelota_en_manos() or cuerpo.esta_atajando())
-	_gestos.peso_brazos = move_toward(_gestos.peso_brazos, 1.0 if con_brazos else 0.0, rapidez_brazos * delta)
 	if Time.get_ticks_msec() < _accion_hasta_ms:
-		return  # lanzando o rechazando: se deja terminar
+		return  # en una animación entera: se deja terminar
 	var rapidez := Vector2(cuerpo.velocity.x, cuerpo.velocity.z).length()
 	var animacion := "Idle"
 	var velocidad_animacion := 1.0
@@ -164,18 +186,15 @@ func _al_empezar_chilena(desde: float, velocidad: float) -> void:
 		_accion("mixamo/chilena", desde, velocidad)
 
 
-## Toques sin botón (la pelota chocó con el cuerpo): pecho y taco tienen gesto;
-## al arco, en el pecho o el cuerpo = manotazo (rechazo con la mano).
+## Toques sin botón (la pelota chocó con el cuerpo): pecho y taco tienen gesto.
 func _al_tocar_pelota(por: Node, golpe: String) -> void:
 	if por != cuerpo:
 		return
-	if cuerpo.al_arco and (golpe == "pecho" or golpe == "cuerpo"):
-		_accion("Punch_Jab", 0.0, velocidad_rechazo)
-	elif golpe == "pecho" or golpe == "taco":
+	if golpe == "pecho" or golpe == "taco":
 		_gestos.hacer(golpe, _pelota_a_la_derecha())
 
 
-## Una animación entera (lanzar, rechazo), empezando en "desde" segundos.
+## Una animación entera (lanzar, dominada, chilena), empezando en "desde" segundos.
 func _accion(nombre: String, desde: float, velocidad: float) -> void:
 	_animador.speed_scale = 1.0
 	_animador.play(nombre, 0.08, velocidad)
@@ -201,12 +220,27 @@ func _malla_del_cuerpo(modelo: Node) -> MeshInstance3D:
 	return mayor
 
 
+## Tiñe la piel (la textura del cuerpo se multiplica por color_piel).
+func _tenir_piel(malla: MeshInstance3D) -> void:
+	if color_piel == Color(1, 1, 1):
+		return
+	for i in malla.mesh.get_surface_count():
+		var material := malla.get_active_material(i).duplicate() as StandardMaterial3D
+		if material != null:
+			material.albedo_color = color_piel
+			malla.set_surface_override_material(i, material)
+
+
 ## Pelo y barba vienen ubicados a la altura de la cabeza en pose de reposo: se pegan al hueso "Head".
 func _pegar_a_la_cabeza(modelo: Node3D, esqueleto: Skeleton3D, archivo: String) -> void:
 	var enganche := BoneAttachment3D.new()
 	enganche.bone_name = "Head"
 	esqueleto.add_child(enganche)
 	var pieza: Node3D = load(RUTA + archivo + ".gltf").instantiate()
+	if pieza.find_child("Skeleton3D", true, false) != null:
+		enganche.queue_free()
+		_pegar_al_esqueleto(esqueleto, pieza)
+		return
 	var esqueleto_en_modelo := modelo.global_transform.affine_inverse() * esqueleto.global_transform
 	pieza.transform = (esqueleto_en_modelo * esqueleto.get_bone_global_rest(esqueleto.find_bone("Head"))).affine_inverse()
 	enganche.add_child(pieza)
@@ -216,26 +250,35 @@ func _pegar_a_la_cabeza(modelo: Node3D, esqueleto: Skeleton3D, archivo: String) 
 		malla.material_override = material
 
 
-## Polera y zapatillas: una capa encima de la piel que solo pinta las partes que mueven esos huesos.
+## Peinado con esqueleto propio (el mismo del cuerpo): su malla se cambia al esqueleto del cuerpo y se mueve con él.
+func _pegar_al_esqueleto(esqueleto: Skeleton3D, pieza: Node3D) -> void:
+	for malla: MeshInstance3D in pieza.find_children("*", "MeshInstance3D", true, false):
+		if malla.skin == null:
+			continue
+		var transformacion := malla.transform
+		malla.get_parent().remove_child(malla)
+		malla.owner = null
+		esqueleto.add_child(malla)
+		malla.transform = transformacion
+		malla.skeleton = malla.get_path_to(esqueleto)
+		var material := malla.get_active_material(0).duplicate() as StandardMaterial3D
+		material.albedo_color = color_pelo
+		malla.material_override = material
+	pieza.free()
+
+
+## Uniforme: marca la malla (uniforme.gd, que también hace la guata) y le pone encima una capa que pinta cada prenda (polera.gdshader).
 func _pintar(malla: MeshInstance3D) -> void:
+	var a_wata_pela := camiseta == "a wata pela"
+	UNIFORME.marcar(malla, largo_manga, largo_short, inicio_medias, 1.0 if a_wata_pela and guata == 0.0 else guata)
+	var colores: Array = EQUIPOS.get(camiseta, [color_polera, color_borde, color_short,
+			color_polera if color_medias.a == 0.0 else color_medias])
 	var capa := ShaderMaterial.new()
 	capa.shader = POLERA
-	capa.set_shader_parameter("color_polera", color_polera)
+	capa.set_shader_parameter("color_polera", colores[0])
+	capa.set_shader_parameter("color_borde", colores[1])
+	capa.set_shader_parameter("color_short", colores[2])
+	capa.set_shader_parameter("color_medias", colores[3])
 	capa.set_shader_parameter("color_zapatillas", color_zapatillas)
-	capa.set_shader_parameter("con_polera", con_polera)
-	capa.set_shader_parameter("huesos_polera", _indices(malla.skin, HUESOS_POLERA, 8))
-	capa.set_shader_parameter("huesos_zapatillas", _indices(malla.skin, HUESOS_ZAPATILLAS, 4))
+	capa.set_shader_parameter("con_polera", con_polera and not a_wata_pela)
 	malla.material_overlay = capa
-
-
-## Posición de cada hueso en la "skin" de la malla (lo que el shader recibe como BONE_INDICES).
-func _indices(skin: Skin, nombres: Array, largo: int) -> PackedInt32Array:
-	var indices := PackedInt32Array()
-	indices.resize(largo)
-	indices.fill(-1)
-	var n := 0
-	for i in skin.get_bind_count():
-		if String(skin.get_bind_name(i)) in nombres and n < largo:
-			indices[n] = i
-			n += 1
-	return indices
