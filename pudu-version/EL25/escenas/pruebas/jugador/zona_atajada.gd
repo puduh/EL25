@@ -1,5 +1,6 @@
 # zona_atajada.gd — Las MANOS del que está AL ARCO (esfera alrededor del torso). Solo funcionan si "activa".
 # Botón atajar (mantener) con la pelota dentro de la zona → la TOMA y la lleva en las manos.
+# CHILENA (pelota.ultimo_golpe == "remate chilena"): solo la toma si está en la parte central (alcance_chilena).
 # Con la pelota en las manos: lanzar(false) = saque suave; lanzar(true) = QUEMAR (fuerte y recto).
 # Sin el botón, la pelota solo rebota en el cuerpo (rechazo). La enciende jugador.gd (poner_al_arco).
 extends Area3D
@@ -11,6 +12,9 @@ signal atajada(pelota: Node3D)
 @export var activa: bool = false
 ## El jugador dueño de estas manos (de él se lee hacia dónde mira).
 @export var jugador: CharacterBody3D
+## CHILENA: las manos alcanzan solo esta parte de la zona (1 = igual que cualquier tiro; 0,5 = la mitad del radio).
+## Más bajo = más difícil atajar una chilena (vale para arquero IA y humano). Pedido de Pudú 2026-12-09.
+@export_range(0.1, 1.0) var alcance_chilena: float = 0.5
 
 @export_group("En las manos")
 ## Dónde lleva la pelota: metros delante del centro del jugador y sobre el centro.
@@ -36,10 +40,19 @@ func tomar() -> bool:
 		return false
 	for cuerpo in get_overlapping_bodies():
 		if cuerpo.is_in_group("pelota"):
+			if cuerpo.get("ultimo_golpe") == "remate chilena" and not _al_alcance(cuerpo, alcance_chilena):
+				continue  # chilena: se escapa de las manos si no está bien al centro de la zona
 			sostener(cuerpo)
 			atajada.emit(cuerpo)
 			return true
 	return false
+
+
+## La pelota está dentro de esta parte del radio de la zona (1 = toda la zona).
+func _al_alcance(pelota: Node3D, parte: float) -> bool:
+	var forma := ($CollisionShape3D as CollisionShape3D).shape as SphereShape3D
+	var radio: float = forma.radius if forma != null else 0.9
+	return pelota.global_position.distance_to(($CollisionShape3D as Node3D).global_position) <= radio * parte
 
 
 ## Pone la pelota en las manos (al tomarla o al empezar el nivel con ella).

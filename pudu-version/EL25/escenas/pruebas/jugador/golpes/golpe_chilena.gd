@@ -9,7 +9,8 @@
 # PUNTO DULCE: la pelota donde llega el pie en la patada (sobre la cabeza, un poco delante).
 # ZONA Y VENTANA ASISTIDAS (2026-12-08): la zona de patada (alcance, alturas) y la ventana de tiempo (patada_desde/hasta)
 # son más grandes que el pie real, para que sea fácil conectarla. Para hacerla más difícil, achicar esos valores.
-# ASISTENCIA (generosa): sale baja y fuerte hacia la espalda; si el arco está más o menos detrás, apunta DENTRO del arco.
+# ASISTENCIA (generosa): sale fuerte hacia la espalda; si el arco está más o menos detrás, apunta DENTRO del arco, a la
+# ESQUINA ALTA que deja libre el arquero (2026-12-08: antes iba a media altura y cerca del centro, y el arquero IA las atajaba casi todas).
 # Mientras dura, la pelota NO choca con el cuerpo físico del jugador (si no, rebotaba en su cabeza y salía hacia arriba).
 # Si NO le pegó (sin cargas o sin pelota) puede LESIONARSE: camina lento, no corre y no puede hacer chilenas
 # por "segundos_lesion" (jugador.lesionar()).
@@ -47,9 +48,9 @@ extends GolpeBase
 ## Cuánto se corrige hacia el arco (1 = justo al punto de mira) y cuánto se achica el desvío por fallar.
 @export_range(0.0, 1.0) var fuerza_asistencia: float = 0.9
 ## Altura a la que apunta dentro del arco (0 = piso, 1 = travesaño).
-@export_range(0.0, 1.0) var altura_en_el_arco: float = 0.45
-## Hacia qué lado del arco apunta: 0 = al centro; 1 = al palo del lado donde está el jugador.
-@export_range(0.0, 1.0) var hacia_el_palo: float = 0.4
+@export_range(0.0, 1.0) var altura_en_el_arco: float = 0.8
+## Cuánto se abre hacia la ESQUINA que deja libre el arquero: 0 = al centro; 1 = justo al palo.
+@export_range(0.0, 1.0) var hacia_el_palo: float = 0.9
 
 @export_group("Secuencia (segundos de la animación de Mixamo)")
 ## Segundo de la animación desde el que empieza (se agacha para saltar) y su velocidad (1 = normal; menos = más lento).
@@ -204,7 +205,7 @@ func _velocidad_de_salida(jugador: CharacterBody3D, pelota: RigidBody3D, rapidez
 		var ancho: float = arco.get("ancho") if arco.get("ancho") != null else 3.0
 		var alto: float = arco.get("alto") if arco.get("alto") != null else 2.0
 		mira = arco.global_position
-		var lado := clampf(jugador.global_position.x - mira.x, -1.0, 1.0)  # el arco mira hacia +Z: su ancho va en X
+		var lado := _lado_libre(jugador, mira.x)  # el arco mira hacia +Z: su ancho va en X
 		mira.x += lado * ancho * 0.5 * hacia_el_palo
 		mira.y += alto * altura_en_el_arco
 		var al_arco := mira - jugador.global_position
@@ -223,3 +224,17 @@ func _velocidad_de_salida(jugador: CharacterBody3D, pelota: RigidBody3D, rapidez
 	var desvio: float = desvio_maximo * falla * (1.0 - ayuda)
 	hacia = hacia.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * desvio))
 	return (hacia + Vector3.UP * subida).normalized() * rapidez
+
+
+## Lado del arco al que va la chilena (+1 o −1 en X): el que deja libre el arquero (lejos de él).
+## Si el arquero está justo al centro (o no hay), el lado donde está el jugador; si también está al centro, al azar.
+func _lado_libre(jugador: CharacterBody3D, centro_x: float) -> float:
+	var arquero := jugador.get_tree().get_first_node_in_group("arquero") as Node3D
+	if arquero != null and arquero != jugador:
+		var del_arquero := arquero.global_position.x - centro_x
+		if absf(del_arquero) > 0.15:
+			return -signf(del_arquero)
+	var del_jugador := jugador.global_position.x - centro_x
+	if absf(del_jugador) > 0.15:
+		return signf(del_jugador)
+	return 1.0 if randf() < 0.5 else -1.0

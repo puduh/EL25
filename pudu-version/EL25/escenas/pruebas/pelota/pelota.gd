@@ -46,6 +46,9 @@ var _tiempo_desde_toque: float = 0.0
 var _piso_avisado: bool = true
 # Segundos desde el último golpe con botón (golpear()).
 var _tiempo_desde_golpe: float = 10.0
+## Último golpe que la tocó ("remate chilena", "pase", "cuerpo"...). Se borra al tocar el piso o al reiniciar.
+## Lo leen las manos del arquero (zona_atajada.gd): una chilena es más difícil de tomar.
+var ultimo_golpe: String = ""
 
 
 func _ready() -> void:
@@ -65,7 +68,8 @@ func _al_tocar(cuerpo: Node) -> void:
 	elif cuerpo.is_in_group("partes_jugador"):
 		# Pies o cuerpo de un jugador: cuenta como toque suyo (owner = raíz de la escena del jugador).
 		_anotar_toque()
-		golpeada.emit(cuerpo.owner, _tipo_de_toque(cuerpo))
+		ultimo_golpe = _tipo_de_toque(cuerpo)
+		golpeada.emit(cuerpo.owner, ultimo_golpe)
 	else:
 		toco_cuerpo.emit(cuerpo)
 
@@ -86,6 +90,7 @@ func _avisar_piso() -> void:
 	if _tiempo_desde_toque <= gracia_piso_tras_toque:
 		return  # todavía está despegando del golpe: no cuenta
 	_piso_avisado = true
+	ultimo_golpe = ""
 	toco_piso.emit()
 
 
@@ -107,6 +112,7 @@ func radio() -> float:
 func reiniciar() -> void:
 	colocar(_transform_inicial.origin)
 	_piso_avisado = true
+	ultimo_golpe = ""
 	reiniciada.emit()
 
 
@@ -125,6 +131,7 @@ func golpear(nueva_velocidad: Vector3, por: Node = null, golpe: String = "") -> 
 	_pedir_velocidad = true
 	sleeping = false
 	_anotar_toque()
+	ultimo_golpe = golpe
 	golpeada.emit(por, golpe)
 
 
