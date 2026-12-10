@@ -27,6 +27,18 @@ var _prev_speed := 0.0
 var _fast_t := 0.0  # venía corriendo hace poco (para la animación de frenar)
 var _soft_t := 0.0  # "frenar" en curso: es solo visual, no frena al jugador
 
+## Reposo pasivo: "idle" no se ve como el quieto de fútbol, sino como alguna de las versiones de reposo,
+## elegidas al azar por cada personaje y a su propio ritmo. v0.17.3: son las de Mixamo que bajó Kurt
+## (assets/characters/players/<id>_reposo.res, ver tools/hero/reposo_mixamo.gd); si faltan, las de IdlePoses.
+const GESTURE_DELAY_MATCH := 3.0   ## en el partido, segundos quieto antes de los gestos (estirarse, bostezar...)
+## Reposos "tranquilos" (los demás son gestos). "reposo_chicle" = respirar + el globo de chicle.
+const REST_CALM := ["reposo_respira", "reposo_peso"]
+var _rest_names: Array[String] = []
+var _rest_now := ""                  # versión de reposo que se está viendo
+var _rest_left := 0.0                # segundos que le quedan antes de cambiar de versión
+var _still_t := 0.0                  # segundos seguidos quieto
+var _bubble: MeshInstance3D
+
 
 func setup(data: CharacterData) -> void:
 	if data.model:
@@ -52,6 +64,10 @@ func _setup_remastered(data: CharacterData) -> void:
 	StreetLook.dress_character(model)
 	anim = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_set_loops()
+	var sk := model.find_child("Skeleton3D", true, false) as Skeleton3D
+	_rest_names = _install_rest(data, sk)
+	if not _rest_names.is_empty():
+		_make_bubble(sk)
 	play_loop("idle")
 
 
@@ -127,6 +143,7 @@ func _process(delta: float) -> void:
 	if _lock <= 0.0:
 		anim.speed_scale = lerpf(anim.speed_scale, _target_speed, 1.0 - exp(-8.0 * delta))
 	_body_motion(delta)
+	_update_rest(delta)
 
 
 ## Inclina el cuerpo al girar y al acelerar o frenar, y dispara "frenar" si existe esa animación.
@@ -272,6 +289,10 @@ func play_loop(n: String, speed := 1.0) -> void:
 	_current = n
 	_pending = ""
 	_soft_t = 0.0
+	if n == "idle" and not _rest_names.is_empty():
+		_start_rest(blend, true)
+		return
+	_rest_now = ""
 	anim.play(n, blend)
 
 
@@ -288,3 +309,92 @@ func play_action(n: String, start_frame := 0, lock := -1.0) -> void:
 	anim.seek(start_frame / 30.0, true)
 	var length := anim.get_animation(n).length - start_frame / 30.0
 	_lock = length if lock < 0.0 else lock
+
+
+# ---------------------------------------------------------------- reposo pasivo
+## Elige una versión de reposo al azar. Al principio (o en el partido, recién detenido) solo respira; los gestos
+## (brazos cruzados, chicle, estirarse...) vienen después. first = recién se quedó quieto.
+func _start_rest(blend: float, first: bool) -> void:
+	var in_match := get_parent() is CharacterBody3D
+	if first:
+		_still_t = 0.0
+	var calm := _rest_names.filter(func(x: String) -> bool: return x in REST_CALM)
+	if calm.is_empty():
+		calm = [_rest_names[0]]
+	var name: String = calm[randi() % calm.size()]
+	var can_gesture := not in_match or _still_t >= GESTURE_DELAY_MATCH
+	if can_gesture and randf() < (0.75 if _rest_now in REST_CALM else 0.35):
+		var options := _rest_names.filter(func(x: String) -> bool: return not x in REST_CALM and x != _rest_now)
+		if not options.is_empty():
+			name = options[randi() % options.size()]
+	var a := anim.get_animation(name)
+	_rest_now = name
+	_target_speed = randf_range(0.88, 1.12)          # cada uno a su ritmo
+	anim.play(name, maxf(blend, 0.55))
+	if first and name in REST_CALM:
+		anim.seek(randf() * a.length, false)          # no todos respiran al mismo tiempo
+	# cuánto dura antes de cambiar: lo tranquilo puede repetirse, los gestos una sola vez
+	var laps := randi_range(1, 2) if name in REST_CALM and a.length < 12.0 else 1
+	_rest_left = a.length * laps / _target_speed - 0.3
+
+
+func _update_rest(delta: float) -> void:
+	if _rest_now == "" or _current != "idle" or anim.current_animation != _rest_now:
+		if _bubble:
+			_bubble.visible = false
+		if _current != "idle":
+			_still_t = 0.0
+		return
+	_still_t += delta
+	_rest_left -= delta
+	if _rest_left <= 0.0 and _lock <= 0.0:
+		_start_rest(0.6, false)
+	if _bubble:
+		var s := IdlePoses.bubble_size(fmod(anim.current_animation_position, 7.0)) if _rest_now == "reposo_chicle" else 0.0
+		_bubble.visible = s > 0.02
+		_bubble.scale = Vector3.ONE * maxf(s, 0.01) * IdlePoses.BUBBLE_MAX
+
+
+## El globo de chicle: una esfera rosada pegada a la boca (sigue a la cabeza).
+func _make_bubble(sk: Skeleton3D) -> void:
+	var att := BoneAttachment3D.new()
+	att.bone_name = "mixamorig_Head"
+	sk.add_child(att)
+	_bubble = MeshInstance3D.new()
+	var sm := SphereMesh.new()
+	sm.radius = 1.0
+	sm.height = 2.0
+	sm.radial_segments = 16
+	sm.rings = 8
+	_bubble.mesh = sm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(1.0, 0.45, 0.7, 0.85)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.25
+	m.rim_enabled = true
+	m.rim = 0.4
+	_bubble.material_override = m
+	_bubble.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_bubble.visible = false
+	att.add_child(_bubble)
+	_bubble.position = IdlePoses.mouth_in_head(sk)
+
+
+## Agrega los reposos al personaje: los de Mixamo (<modelo>_reposo.res) o, si no están, los de IdlePoses.
+func _install_rest(data: CharacterData, sk: Skeleton3D) -> Array[String]:
+	var path := data.model.resource_path.get_basename() + "_reposo.res"
+	if not ResourceLoader.exists(path):
+		return IdlePoses.install(anim, sk)
+	var src := load(path) as AnimationLibrary
+	var lib := anim.get_animation_library(&"")
+	var out: Array[String] = []
+	for n in src.get_animation_list():
+		if not anim.has_animation(n):
+			lib.add_animation(n, src.get_animation(n))
+		out.append(String(n))
+	# chicle: respirar con el globo (PlayerVisual lo infla según IdlePoses.bubble_size)
+	if anim.has_animation("reposo_respira") and not anim.has_animation("reposo_chicle"):
+		lib.add_animation(&"reposo_chicle", anim.get_animation("reposo_respira"))
+	if anim.has_animation("reposo_chicle"):
+		out.append("reposo_chicle")
+	return out

@@ -3,7 +3,7 @@ extends Node3D
 ## y la cámara dando vueltas despacio. Páginas: inicio · arma tu partido · opciones · cómo se juega.
 ## Las partidas de prueba (--autoplay, --bench, --shot...) se saltan el menú y entran directo al partido.
 
-const VERSION := "v0.17.1 · Fase 5"
+const VERSION := "v0.17.3 · Fase 5"
 const CHAR_DIR := "res://resources/characters/%s.tres"
 const DIFF_NAMES := ["Fácil", "Normal", "Difícil"]
 ## Dónde esperan los 6 en el fondo (cerca del arco, que está en x = 9,6) y hacia dónde miran.
@@ -117,8 +117,6 @@ func _spawn_ready_models() -> void:
 		var v := _make_visual(d)
 		v.position = CROWD[i]
 		v.rotation.y = -PI * 0.5 + (i - 2.5) * 0.25  # mirando hacia la cancha, cada uno un poco distinto
-		if i == 5:
-			v.play_loop("keeper_idle")  # el último espera al arco
 		_crowd[id] = v
 		if id == GameManager.player_character:
 			_fill_stats()

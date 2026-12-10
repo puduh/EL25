@@ -478,3 +478,31 @@ El lado de la cámara (+Z) ahora es un CERRO DE VERDAD, espejo del cerro del fon
 - Postes con cables por la 1ª y 2ª calle, y 4 faroles más (con su luz en Media/Alta).
 - No tapa la cámara del partido: las casas empiezan detrás (z ≥ 34) y más abajo de donde va la cámara.
 - ~113.000 triángulos en total (antes ~97.000).
+
+## v0.17.2 — Reposo pasivo de los personajes (pedido de Kurt)
+Antes, quietos, todos hacían el mismo "quieto de fútbol" (rebotando con piernas y brazos), todos a la vez.
+Ahora se quedan como gente esperando en la cancha (nuevo `scripts/player/idle_poses.gd` + `player_visual.gd`):
+- 7 versiones de reposo: respirando y cambiando el peso de pie mirando alrededor, brazos cruzados, manos en la
+  cintura, inflando un chicle (con globo rosado que crece y revienta), mirando por encima del hombro, estirándose
+  con los brazos arriba y rascándose la nuca.
+- Cada personaje elige al azar, a su propio ritmo (velocidad ±12 %) y partiendo en un momento distinto: nunca
+  van sincronizados. Primero respira un rato; los gestos vienen después.
+- En el partido: recién detenido solo respira; los gestos aparecen si se queda quieto más de 3 s
+  (`GESTURE_DELAY_MATCH`). Apenas se mueve, vuelve a trotar/correr como siempre. El arquero en el arco sigue con
+  su postura de arquero (para que se lea que está atajando).
+- En el menú, el jugador del fondo que antes esperaba "de arquero" ahora también está en reposo.
+- No hay animaciones nuevas en los modelos: se arman al cargar (una vez por personaje, ~70 ms) diciendo dónde
+  van manos, pies y cabeza, sobre el esqueleto Mixamo. No cambia nada del juego, solo cómo se ve.
+- Prueba visual: `tools/vfx_test/reposo_prueba.tscn` (los 7 reposos lado a lado; `--cerca` para verlos de cerca).
+
+## v0.17.3 — Reposos de Mixamo (los que bajó Kurt)
+Los reposos hechos por código tenían brazos que se metían en el cuerpo. Ahora son animaciones reales de Mixamo:
+- 10 reposos (en `_externos/mixamo/reposo/`, no se suben a Git): respira, aburrido, bostezo, cintura, contento,
+  3 estiramientos distintos, mirar y cambiar el peso de pie; más "chicle" (respirar + el globo rosado).
+- `tools/hero/reposo_mixamo.gd` los pasa al esqueleto de cada jugador (mismo método que `mixamo_hero.py`: pose T
+  de Mixamo -> pose A nuestra, cadera proporcional al tamaño, dedos relajados, ciclos sin salto) y guarda
+  `assets/characters/players/<id>_reposo.res` (~360 KB cada uno). No hubo que regenerar los modelos.
+  Para agregar más: dejar el .fbx en `_externos/mixamo/reposo/`, abrir Godot (importa el .fbx) y correr
+  `godot --headless --path . -s tools/hero/reposo_mixamo.gd`. El nombre del archivo es el nombre del reposo.
+- `player_visual.gd` los carga y los elige al azar como antes: tranquilos (respira, peso) y gestos (los demás)
+  después de un rato; cada personaje a su ritmo y desfasado. Si falta el .res, usa los reposos por código.
