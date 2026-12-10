@@ -1,0 +1,280 @@
+# menu_kurt.gd — (rama mixto) PANTALLA INICIAL como la de Kurt (kurt-version scripts/ui/main_menu.gd):
+#   · AL ABRIR EL JUEGO: la pantalla de carga de Kurt (ui/pantalla_carga/) tapa la cancha mientras se prepara y se desvanece.
+#   · FONDO EN VIVO: un partido de verdad (Testing3d.tscn, los 4 con IA) en una cancha de Kurt, sin marcador ni menús,
+#     y la cámara del menú dando vueltas despacio, alta.
+#   · JUGAR: la cámara VIAJA hasta tu jugador (parado al lado de la cancha) y aparece "ARMA TU PARTIDO".
+#   · CANCHA (en ese panel): al cambiarla, el fondo cambia EN VIVO a esa cancha (el partido sigue en la nueva).
+#   · Los botones llevan al flujo de Pudú: Partida rápida → elegir_jugadores · Partida custom → GameManager.empezar_custom ·
+#     Opciones, Cómo jugar y Créditos se abren ENCIMA (las pantallas de Pudú; avisan con su señal "cerrado") · Salir.
+# LARGO (~230 líneas): menú + fondo en vivo juntos para el prototipo. En la versión base: el fondo en su propia escena.
+# Se maneja con mouse, teclado (flechas + Enter, Esc = volver) o mando (cruz o stick + A, B = volver).
+# Depende de: GameManager (autoload: CANCHAS, cancha, empezar_custom, PANTALLA_CARGA), Testing3d.tscn, kurt/ (StreetUI,
+#   ChoiceRow, StreetLook, personajes, logo). No emite señales.
+extends Node3D
+
+const ELEGIR_JUGADORES := "res://ui/elegir_jugadores/elegir_jugadores.tscn"
+const OPCIONES := preload("res://ui/opciones/opciones.tscn")
+const COMO_JUGAR := preload("res://ui/como_jugar/como_jugar.tscn")
+const CREDITOS := preload("res://ui/creditos/creditos.tscn")
+const PARTIDO := "res://Testing3d.tscn"
+const COURT := preload("res://kurt/scripts/gameplay/court.gd")
+const STREET_LOOK := preload("res://kurt/scripts/visual/street_look.gd")
+const UI := preload("res://kurt/scripts/ui/street_ui.gd")
+const FILA := preload("res://kurt/scripts/ui/choice_row.gd")
+const PERSONAJES := "res://kurt/assets/characters/players/%s.glb"
+## Lo del partido que en el menú sobra (marcador, panel de ayudas, pausa, pantalla final).
+const SOBRA := ["Marcador", "PanelDebug", "Pausa", "PantallaFinal"]
+const VERSION := "EL 25 · mixto (jugabilidad de Pudú, gráficas de Kurt)"
+const AL_AZAR := "Al azar"
+## Ancho (px) del panel "ARMA TU PARTIDO": angosto, como el de Kurt, para que tu jugador se vea entero a la derecha.
+const ANCHO_PANEL := 380.0
+const MODELO_KURT := preload("res://escenas/pruebas/jugador/modelo/modelo_kurt.gd")
+
+@export_group("Fondo")
+## Cancha del fondo al abrir (un nombre de GameManager.CANCHAS). Si ya elegiste una, se usa esa.
+@export var cancha_inicial: String = "Valparaíso (Kurt)"
+## "Tu jugador": personaje de Kurt que espera al lado de la cancha, y dónde (m, coordenadas de la partida).
+@export var tu_jugador: String = "nico"
+@export var lugar_jugador: Vector3 = Vector3(1.6, 0.25, 5.5)
+## Desde dónde lo mira la cámara al apretar JUGAR y hacia dónde apunta (los dos relativos a él): lo deja a la derecha,
+## entero, con la cancha y el arco detrás (así se ve en vivo la cancha que eliges).
+@export var camara_cerca: Vector3 = Vector3(-1.4, 1.35, 4.6)
+@export var mira_cerca: Vector3 = Vector3(-2.0, 1.0, 0.0)
+## Centro de la vuelta de la cámara (donde juegan) y su tamaño (radio a lo ancho, a lo largo y alto).
+@export var centro_vuelta: Vector3 = Vector3(0.0, 0.8, -2.0)
+@export var vuelta: Vector3 = Vector3(12.0, 6.0, 11.0)
+## Rapidez de la vuelta de la cámara (radianes por segundo) y de su viaje hasta tu jugador.
+@export var vuelta_camara: float = 0.05
+@export var viaje_camara: float = 1.4
+## Con "Cancha: Al azar", cada cuántos segundos el fondo pasa a la siguiente cancha.
+@export var rotar_cada: float = 4.0
+
+## true después de la primera vez que se abre el menú (la cortina de carga solo tapa al abrir el juego).
+static var _ya_abierto := false
+
+var _camara: Camera3D
+var _partido: Node3D
+var _jugador: Node3D
+var _paginas := {}
+var _pagina := ""
+var _angulo := 0.6
+var _viaje := 0.0  # 0 = dando vueltas · 1 = mirando a tu jugador
+var _nombre_cancha := ""
+var _al_azar := false  # "Al azar" elegido en el panel: el fondo va rotando
+var _rotar_en := 0.0
+
+
+func _ready() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var elegida: String = GameManager.cancha
+	GameManager.limpiar_partida()
+	GameManager.cancha = elegida  # la cancha elegida en el menú se mantiene al volver
+	_nombre_cancha = elegida if GameManager.CANCHAS.has(elegida) else cancha_inicial
+	_armar_fondo()
+	_armar_menu()
+	_mostrar("inicio")
+	if not _ya_abierto and DisplayServer.get_name() != "headless":
+		var cancha := _partido.get_node("Cancha")
+		var id = cancha.get("court_id")
+		GameManager.PANTALLA_CARGA.tapar(COURT.info(id).name if id != null else _nombre_cancha)
+	_ya_abierto = true
+
+
+# ---------------------------------------------------------------- fondo en vivo
+func _armar_fondo() -> void:
+	_partido = (load(PARTIDO) as PackedScene).instantiate()
+	for n in SOBRA:
+		var sobra := _partido.get_node_or_null(n)
+		if sobra != null:
+			_partido.remove_child(sobra)
+			sobra.free()
+	_poner_cancha(_partido, _nombre_cancha)
+	add_child(_partido)
+	_partido.set("mostrar_ayudas", false)
+	_partido.set_process_unhandled_input(false)  # sus teclas (F2 cámaras, Retroceso ayudas) no corren en el menú
+	for ia in _partido.find_children("IA", "", true, false):
+		ia.activar.call_deferred(true)  # los 4 juegan solos
+	_jugador = (load(PERSONAJES % tu_jugador) as PackedScene).instantiate()
+	add_child(_jugador)
+	_jugador.position = lugar_jugador
+	STREET_LOOK.dress_character(_jugador)
+	var ap := _jugador.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	ap.play(MODELO_KURT.respiracion(ap))  # respira tranquilo (el idle de Kurt se estiraba)
+	_camara = Camera3D.new()
+	_camara.fov = 50.0
+	add_child(_camara)
+	_camara.make_current.call_deferred()
+
+
+## Cambia el nodo "Cancha" del partido por la escena de esa cancha (mismo nombre y lugar en el árbol).
+func _poner_cancha(partido: Node, nombre: String) -> void:
+	var ruta: String = GameManager.CANCHAS.get(nombre, "")
+	var vieja := partido.get_node_or_null("Cancha")
+	if ruta == "" or vieja == null or vieja.scene_file_path == ruta:
+		return
+	var lugar := vieja.get_index()
+	partido.remove_child(vieja)
+	vieja.queue_free()
+	var nueva: Node = (load(ruta) as PackedScene).instantiate()
+	nueva.name = "Cancha"
+	partido.add_child(nueva)
+	partido.move_child(nueva, lugar)
+
+
+## Cambio de cancha EN VIVO (fila "Cancha" del panel): el partido sigue, con la pelota de nuevo al arquero.
+func _cambiar_cancha(nombre: String) -> void:
+	GameManager.cancha = "" if nombre == AL_AZAR else nombre
+	_al_azar = nombre == AL_AZAR
+	_rotar_en = rotar_cada
+	if not _al_azar:
+		_mostrar_cancha(nombre)
+
+
+## "Al azar": el fondo va pasando por las canchas, una cada "rotar_cada" segundos (solo con el panel abierto).
+func _rotar_al_azar(delta: float) -> void:
+	if not _al_azar or _pagina != "jugar":
+		return
+	_rotar_en -= delta
+	if _rotar_en > 0.0:
+		return
+	_rotar_en = rotar_cada
+	var nombres: Array = GameManager.canchas_disponibles()
+	_mostrar_cancha(nombres[(nombres.find(_nombre_cancha) + 1) % nombres.size()])
+
+
+## Pone esa cancha de fondo (el partido sigue en ella).
+func _mostrar_cancha(nombre: String) -> void:
+	if nombre == _nombre_cancha:
+		return
+	_nombre_cancha = nombre
+	_poner_cancha(_partido, nombre)
+	var pelota := get_tree().get_first_node_in_group("pelota")
+	if pelota != null:
+		pelota.reiniciar()
+	_camara.make_current()
+
+
+func _process(delta: float) -> void:
+	_rotar_al_azar(delta)
+	_angulo += delta * vuelta_camara
+	_viaje = move_toward(_viaje, 1.0 if _pagina == "jugar" else 0.0, delta * viaje_camara)
+	var k := smoothstep(0.0, 1.0, _viaje)
+	var lejos := Transform3D.IDENTITY.translated(centro_vuelta + Vector3(cos(_angulo) * vuelta.x, vuelta.y, sin(_angulo) * vuelta.z)) \
+			.looking_at(centro_vuelta, Vector3.UP)
+	var cerca := Transform3D.IDENTITY.translated(lugar_jugador + camara_cerca) \
+			.looking_at(lugar_jugador + mira_cerca, Vector3.UP)
+	_camara.global_transform = lejos.interpolate_with(cerca, k)
+	if _jugador:
+		_jugador.rotation.y = sin(Time.get_ticks_msec() * 0.0004) * 0.15  # mira a la cámara, se mueve apenas
+
+
+# ---------------------------------------------------------------- páginas (estilo StreetUI de Kurt)
+func _armar_menu() -> void:
+	var capa := CanvasLayer.new()
+	add_child(capa)
+	var ui := Control.new()
+	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	capa.add_child(ui)
+	ui.add_child(UI.side_shade())
+	var pie := UI.label(VERSION + "   ·   Enter / A = elegir   ·   Esc / B = volver", 16, UI.TEXT_DIM)
+	pie.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+	pie.position = Vector2(40, -40)
+	ui.add_child(pie)
+	_paginas["inicio"] = _pagina_inicio(ui)
+	_paginas["jugar"] = _pagina_jugar(ui)
+
+
+func _pagina_inicio(ui: Control) -> Control:
+	var raiz := Control.new()
+	raiz.set_anchors_preset(Control.PRESET_FULL_RECT)
+	raiz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(raiz)
+	var logo := TextureRect.new()
+	logo.texture = load("res://kurt/assets/ui/logo_el25.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+	logo.position = Vector2(52, 14)
+	logo.size = Vector2(460, 300)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	raiz.add_child(logo)
+	var sub := UI.label("Fútbol de barrio  ·  lleguen a 25 sin quedar al arco", 26, UI.TEXT)
+	sub.position = Vector2(92, 315)
+	raiz.add_child(sub)
+	var columna := UI.column(4)
+	columna.position = Vector2(92, 350)
+	raiz.add_child(columna)
+	_boton(columna, "JUGAR", func(): _mostrar("jugar"), false, 22)
+	_boton(columna, "OPCIONES", func(b): _abrir(OPCIONES, b), true, 22)
+	_boton(columna, "CÓMO JUGAR", func(b): _abrir(COMO_JUGAR, b), true, 22)
+	_boton(columna, "CRÉDITOS", func(b): _abrir(CREDITOS, b), true, 22)
+	_boton(columna, "SALIR", func(): get_tree().quit(), false, 22)
+	return raiz
+
+
+func _pagina_jugar(ui: Control) -> Control:
+	var panel := UI.panel()
+	panel.position = Vector2(48, 48)
+	ui.add_child(panel)
+	var columna := UI.column(10)
+	panel.add_child(columna)
+	columna.add_child(UI.label("ARMA TU PARTIDO", 34, UI.YELLOW))
+	var nombres: Array = GameManager.canchas_disponibles()
+	nombres.append(AL_AZAR)
+	var actual := nombres.find(GameManager.cancha) if GameManager.cancha != "" else nombres.size() - 1
+	var fila: Button = FILA.make("Cancha", nombres, maxi(actual, 0), ANCHO_PANEL)
+	fila.add_theme_font_size_override("font_size", 20)
+	fila.changed.connect(func(i: int): _cambiar_cancha(nombres[i]))
+	_al_azar = GameManager.cancha == ""
+	_rotar_en = rotar_cada
+	columna.add_child(fila)
+	var ayuda := UI.label("Juego rápido: se unen los que juegan y a la cancha.\nElige tu jugador: armas tu personaje y las dominadas deciden quién parte al arco.", 15, UI.TEXT_DIM)
+	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	ayuda.custom_minimum_size.x = ANCHO_PANEL
+	columna.add_child(ayuda)
+	_boton(columna, "JUEGO RÁPIDO", func(): get_tree().change_scene_to_file(ELEGIR_JUGADORES), false, 26, ANCHO_PANEL)
+	_boton(columna, "ELIGE TU JUGADOR", _empezar_custom, false, 26, ANCHO_PANEL)
+	_boton(columna, "VOLVER", func(): _mostrar("inicio"), false, 20, ANCHO_PANEL)
+	return panel
+
+
+## La custom de Pudú limpia la partida al empezar: se le devuelve la cancha elegida aquí.
+func _empezar_custom() -> void:
+	var elegida: String = GameManager.cancha
+	GameManager.empezar_custom()
+	GameManager.cancha = elegida
+
+
+## Botón de Kurt. Si "con_boton", la función recibe el botón (para devolverle el foco al cerrar lo que abrió).
+func _boton(padre: Control, texto: String, al_apretar: Callable, con_boton := false, tamano := 30, ancho := 420.0) -> Button:
+	var b := UI.button(texto, tamano, ancho)
+	b.pressed.connect(al_apretar.bind(b) if con_boton else al_apretar)
+	padre.add_child(b)
+	return b
+
+
+func _mostrar(pagina: String) -> void:
+	_pagina = pagina
+	for k in _paginas:
+		_paginas[k].visible = k == pagina
+	for b in _paginas[pagina].find_children("*", "Button", true, false):
+		(b as Button).grab_focus()
+		return
+
+
+func _unhandled_input(evento: InputEvent) -> void:
+	if evento.is_action_pressed("ui_cancel") and _pagina == "jugar":
+		get_viewport().set_input_as_handled()
+		_mostrar("inicio")
+
+
+## Abre una pantalla de Pudú encima; al cerrarla, el foco vuelve al botón que la abrió.
+func _abrir(escena: PackedScene, boton: Button) -> void:
+	var capa := CanvasLayer.new()
+	capa.layer = 10
+	add_child(capa)
+	var pantalla := escena.instantiate()
+	capa.add_child(pantalla)
+	pantalla.cerrado.connect(func():
+		capa.queue_free()
+		boton.grab_focus())
