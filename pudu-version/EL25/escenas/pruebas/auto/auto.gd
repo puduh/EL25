@@ -1,0 +1,262 @@
+# auto.gd — (rama mixto) EL AUTO de la cancha "Calle (Kurt)": cada cierto rato cruza un auto por la calle del pasaje.
+# Receta de Kurt (kurt-version scripts/gameplay/traffic.gd), rehecha para el juego de Pudú:
+#   1) AVISO: suena la bocina, aparece "¡AUTOOO!" sobre la calle y el piso se pinta con franjas. El auto viene de lejos
+#      (se ve venir): quedan ~"segundos_aviso" para salirse.
+#   2) PASA: el auto cruza a "rapidez". Tiene CHOQUE DE VERDAD (AnimatableBody3D, capa mundo): la pelota rebota en él.
+#      Los jugadores no lo chocan con física (los arrastraría a través de los muros): al que sigue en la calle LO ATROPELLA: el impacto lo LANZA AL COSTADO (fuera de la calle, sin arrastrarlo), cae con la estirada del arquero y queda en el suelo (tirar_al_suelo + metas "tumbado_*", que lee modelo_kurt.gd), se para y recién ahí queda LESIONADO
+#      (lesionar: cojea, con la cruz roja de indicador_lesion), lo mismo que la chilena fallida.
+# La IA se sale sola (control_ia.gd le pregunta a salida_para()); a veces alguno "no escucha" (probabilidad_despistado).
+# Se arma solo, por código, con los 4 autos de Kurt (kurt/assets/environments/calle/autos.glb).
+# Dónde va: la calle es el eje Z LOCAL de este nodo (x = 0 es el centro de la calle). cancha_kurt.gd lo pone en la Calle.
+# LARGO (~200 líneas): auto + aviso + atropello juntos en el prototipo. En la versión base: aviso (franjas y texto) aparte.
+# Grupo "auto". Depende de: jugadores en el grupo "jugadores" con tirar_al_suelo() y lesionar() (jugador.gd). No emite señales.
+extends Node3D
+
+const AUTOS := "res://kurt/assets/environments/calle/autos.glb"
+const TIPOS := ["Car_Sedan", "Car_Hatch", "Car_Colectivo", "Car_Furgon"]
+const PINTURAS := [Color(0.62, 0.05, 0.05), Color(0.85, 0.85, 0.82), Color(0.12, 0.2, 0.45), Color(0.45, 0.47, 0.5),
+		Color(0.08, 0.08, 0.09), Color(0.2, 0.36, 0.25), Color(0.55, 0.45, 0.3), Color(0.25, 0.55, 0.7)]
+
+@export_group("Cuándo pasa")
+## Segundos hasta el primer auto (al azar entre x e y) y entre un auto y el siguiente.
+@export var primer_auto: Vector2 = Vector2(12.0, 20.0)
+@export var entre_autos: Vector2 = Vector2(18.0, 32.0)
+
+@export_group("Cómo pasa")
+## Rapidez del auto (m/s; 11 = unos 40 km/h).
+@export var rapidez: float = 11.0
+## Dónde aparece y dónde desaparece (z local, a lo largo de la calle). Más lejos = más tiempo de aviso.
+@export var aparece_en: float = -47.0
+@export var desaparece_en: float = 62.0
+## Tramo de la calle que cruza la cancha (z local): ahí van las franjas y ahí atropella.
+@export var tramo_cancha: Vector2 = Vector2(-7.6, 7.35)
+
+@export_group("Atropello")
+## Mitad del ancho donde el auto te alcanza (m desde el centro de la calle) y dónde la IA ya está a salvo.
+@export var alcance: float = 1.2
+@export var a_salvo: float = 2.2
+## Segundos que queda en el suelo (acostado, se ve caer), y la lesión (SIEMPRE, contada desde que se para; ritmo 0,6 = camina al 60 %).
+@export var segundos_en_el_suelo: float = 2.4
+@export var segundos_lesion: float = 10.0
+@export_range(0.1, 1.0) var ritmo_lesionado: float = 0.6
+## Impacto: cuánto lo lanza fuera del auto (m más allá de su costado) y en cuántos segundos.
+@export var salida_impacto: float = 0.6
+@export var segundos_impacto: float = 0.35
+## Probabilidad de que un jugador de la IA no escuche el aviso (se sale tarde).
+@export_range(0.0, 1.0) var probabilidad_despistado: float = 0.1
+
+var _escena: PackedScene
+var _autos := {}
+var _auto: Node3D
+var _cuerpo: AnimatableBody3D
+var _choque: CollisionShape3D
+var _pintura: StandardMaterial3D
+var _franjas: MeshInstance3D
+var _aviso: Label3D
+var _bocina: AudioStreamPlayer3D
+var _pasa: AudioStreamPlayer3D
+var _falta := 0.0
+var _z := 0.0
+var _medio_largo := 2.2
+var _viene := false
+var _atropellados := {}
+var _despistados := {}
+## Para las pruebas: cuántos autos pasaron y a cuántos atropelló.
+var pasadas := 0
+var atropellos := 0
+
+
+func _ready() -> void:
+	add_to_group("auto")
+	_escena = load(AUTOS)
+	_armar_autos()
+	_armar_aviso()
+	_falta = randf_range(primer_auto.x, primer_auto.y)
+
+
+## Hacia dónde salirse de la calle (dirección en el mundo, con rapidez 1) o ZERO si no hay peligro. Lo usa la IA.
+func salida_para(jugador: Node3D) -> Vector3:
+	if not _viene or _despistados.get(jugador, 0) > Time.get_ticks_msec():
+		return Vector3.ZERO
+	var lugar := to_local(jugador.global_position)
+	if lugar.z < _z - _medio_largo - 0.6 or _z - _medio_largo > tramo_cancha.y + 0.5:
+		return Vector3.ZERO  # el auto ya pasó por donde está él (o ya salió de la cancha)
+	if absf(lugar.x) >= a_salvo:
+		return Vector3.ZERO
+	var lado := signf(lugar.x) if absf(lugar.x) > 0.05 else 1.0
+	var salida := global_basis.x * lado
+	salida.y = 0.0
+	return salida.normalized()
+
+
+## Que pase un auto ya (pruebas).
+func pasar_ahora() -> void:
+	_falta = 0.0
+
+
+func _physics_process(delta: float) -> void:
+	if not _viene:
+		_falta -= delta
+		if _falta <= 0.0:
+			_empezar()
+		return
+	_z += rapidez * delta
+	_cuerpo.position = Vector3(0.0, 0.0, _z)
+	_atropellar()
+	var franjas := _z - _medio_largo < tramo_cancha.y
+	_franjas.visible = franjas
+	_aviso.visible = franjas
+	if _z - _medio_largo > desaparece_en:
+		_terminar()
+
+
+func _empezar() -> void:
+	var tipo: String = TIPOS.pick_random()
+	_auto = _autos.get(tipo)
+	if _auto == null:
+		_falta = 5.0
+		return
+	_pintura.albedo_color = PINTURAS.pick_random()
+	_auto.visible = true
+	_medio_largo = 2.5 if tipo == "Car_Furgon" else (1.95 if tipo == "Car_Hatch" else 2.25)
+	(_choque.shape as BoxShape3D).size = Vector3(1.9, 1.6, _medio_largo * 2.0)
+	_choque.position = Vector3(0.0, 0.8, 0.0)
+	_z = aparece_en
+	_cuerpo.position = Vector3(0.0, 0.0, _z)
+	_atropellados.clear()
+	# Los jugadores no chocan "físicamente" con el auto (los arrastraría a través de los muros): los atropella
+	# _atropellar(). La pelota sí choca de verdad.
+	for j in get_tree().get_nodes_in_group("jugadores"):
+		if j is PhysicsBody3D:
+			_cuerpo.add_collision_exception_with(j)
+	_despistados.clear()
+	for j in get_tree().get_nodes_in_group("jugadores"):
+		var ia := j.get_node_or_null("IA")
+		if ia != null and ia.get("activa") and randf() < probabilidad_despistado:
+			_despistados[j] = Time.get_ticks_msec() + int(randf_range(2.8, 4.2) * 1000.0)
+	_viene = true
+	_bocina.play()
+	_pasa.play()
+
+
+func _terminar() -> void:
+	_viene = false
+	pasadas += 1
+	_auto.visible = false
+	_franjas.visible = false
+	_aviso.visible = false
+	_cuerpo.position = Vector3(0.0, -6.0, 0.0)
+	_falta = randf_range(entre_autos.x, entre_autos.y)
+
+
+## Al que está en la calle, a la altura del auto y con los pies en el piso, lo atropella (una vez por auto).
+func _atropellar() -> void:
+	for j in get_tree().get_nodes_in_group("jugadores"):
+		if _atropellados.has(j) or not j.has_method("tirar_al_suelo"):
+			continue
+		var lugar := to_local(j.global_position)
+		if absf(lugar.x) < alcance and absf(lugar.z - _z) < _medio_largo + 0.3 and lugar.y < 2.0:
+			_atropellados[j] = true
+			atropellos += 1
+			j.velocity = Vector3.ZERO
+			var lado := signf(lugar.x) if absf(lugar.x) > 0.05 else 1.0
+			var costado := (global_basis.x * lado).normalized()
+			j.tirar_al_suelo(segundos_en_el_suelo)
+			j.set_meta(&"tumbado_hacia", costado)  # cae de costado, hacia afuera de la calle
+			_empujar(j, costado * maxf(alcance + salida_impacto - absf(lugar.x), 0.0))
+			j.set_meta(&"tumbado_hasta_ms", Time.get_ticks_msec() + int(segundos_en_el_suelo * 1000.0))  # modelo_kurt: cae y se para
+			# la lesión cuenta DESDE QUE SE PARA: suelo + segundos_lesion
+			j.lesionar(segundos_en_el_suelo + segundos_lesion, ritmo_lesionado)
+
+
+# ---------------------------------------------------------------- se arma (por código)
+## Los 4 autos de Kurt, una vez, colgando del mismo cuerpo con choque (se muestra el que pasa).
+func _armar_autos() -> void:
+	_cuerpo = AnimatableBody3D.new()
+	_cuerpo.name = "Auto"
+	_cuerpo.collision_layer = 1  # mundo: la pelota choca con él
+	_cuerpo.collision_mask = 0
+	_cuerpo.position = Vector3(0.0, -6.0, 0.0)
+	add_child(_cuerpo)
+	_choque = CollisionShape3D.new()
+	_choque.shape = BoxShape3D.new()
+	_cuerpo.add_child(_choque)
+	_pintura = StandardMaterial3D.new()
+	_pintura.metallic = 0.35
+	_pintura.roughness = 0.32
+	var todos := _escena.instantiate()
+	for tipo in TIPOS:
+		var auto := todos.get_node_or_null(tipo) as Node3D
+		if auto == null:
+			continue
+		for hijo in auto.find_children("*", "", true, false):
+			hijo.owner = auto  # sin esto Godot avisa "owner 'autos' inconsistent" al moverlo
+		auto.owner = null
+		todos.remove_child(auto)
+		_cuerpo.add_child(auto)
+		auto.position = Vector3.ZERO
+		auto.visible = false
+		for n in auto.find_children("*", "MeshInstance3D", true, false):
+			var malla := n as MeshInstance3D
+			for i in malla.mesh.get_surface_count():
+				var m := malla.mesh.surface_get_material(i)
+				if m != null and m.resource_name == "Car_Paint":
+					malla.set_surface_override_material(i, _pintura)
+		_autos[tipo] = auto
+	todos.queue_free()
+	_bocina = _sonido("res://kurt/assets/audio/bocina.wav")
+	_pasa = _sonido("res://kurt/assets/audio/auto_pasa.wav")
+
+
+func _sonido(ruta: String) -> AudioStreamPlayer3D:
+	var s := AudioStreamPlayer3D.new()
+	s.stream = load(ruta)
+	s.unit_size = 12.0
+	s.bus = &"Efectos" if AudioServer.get_bus_index(&"Efectos") >= 0 else &"Master"
+	_cuerpo.add_child(s)
+	return s
+
+
+## Franjas amarillas y rojas en la calle y el texto "¡AUTOOO!" mientras viene el auto.
+func _armar_aviso() -> void:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	for y in 64:
+		for x in 64:
+			img.set_pixel(x, y, Color(1.0, 0.82, 0.1, 0.55) if int(floor((x + y) / 16.0)) % 2 == 0 else Color(0.85, 0.08, 0.05, 0.55))
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = ImageTexture.create_from_image(img)
+	material.uv1_scale = Vector3(1.0, 6.0, 1.0)
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var plano := PlaneMesh.new()
+	plano.size = Vector2(alcance * 2.0 + 0.6, tramo_cancha.y - tramo_cancha.x)
+	plano.material = material
+	_franjas = MeshInstance3D.new()
+	_franjas.mesh = plano
+	_franjas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_franjas.position = Vector3(0.0, 0.03, (tramo_cancha.x + tramo_cancha.y) * 0.5)
+	_franjas.visible = false
+	add_child(_franjas)
+	_aviso = Label3D.new()
+	_aviso.text = "¡AUTOOO!"
+	_aviso.font_size = 160
+	_aviso.outline_size = 40
+	_aviso.modulate = Color(1.0, 0.82, 0.1)
+	_aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_aviso.no_depth_test = true
+	_aviso.position = Vector3(0.0, 3.2, 0.0)
+	_aviso.visible = false
+	add_child(_aviso)
+
+
+## El impacto lo lanza hacia el costado (fuera de la calle) mientras cae: un deslizamiento corto, sin arrastrarlo con
+## el auto. No lo saca del área de juego de la cancha (grupo "cancha", area_de_juego).
+func _empujar(j: Node3D, desplazamiento: Vector3) -> void:
+	var destino := j.global_position + desplazamiento
+	var cancha := get_tree().get_first_node_in_group("cancha")
+	if cancha != null and cancha.get("area_de_juego") is Rect2 and (cancha.area_de_juego as Rect2).has_area():
+		var r: Rect2 = cancha.area_de_juego
+		destino.x = clampf(destino.x, r.position.x + 0.4, r.end.x - 0.4)
+		destino.z = clampf(destino.z, r.position.y + 0.4, r.end.y - 0.4)
+	var t := j.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	t.tween_property(j, "global_position", destino, segundos_impacto).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

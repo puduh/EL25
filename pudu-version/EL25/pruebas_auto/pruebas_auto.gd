@@ -55,47 +55,88 @@ func _correr() -> void:
 	_arquero.soltar_pelota()  # el juego empieza con la pelota en las manos del arquero; las pruebas la quieren suelta
 	_piso = _pj.global_position.y - _pj.media_altura
 	_anotar("PRUEBAS AUTOMÁTICAS")
+	await _limpiar()
 	_revisar("Levantar en el punto dulce pasa sobre la cabeza", await _levantar(Vector3(0, 0, -0.45)) >= altura_cabeza)
+	await _limpiar()
 	_revisar("Levantar de costado llega al menos al pecho", await _levantar(Vector3(0.58, 0, -0.16)) >= altura_pecho)
+	await _limpiar()
 	_revisar("Buffer: K apretado antes de tiempo sale solo", await _buffer())
+	await _limpiar()
 	_revisar("Doble toque (toque, piso, toque) es falta", await _doble_toque())
+	await _limpiar()
 	_revisar("Gol de cabeza suma 10; normal y volea, 5 (es el mismo gol)", _goles(0, ["remate frente", "remate pies", "remate volea"]) == [10, 5, 5])
+	await _limpiar()
 	_revisar("Del 20 en adelante: todo gol vale 1 (normal, volea, cabeza, taco o chilena)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [1] and _goles(20, ["taco"]) == [1] and _goles(20, ["remate chilena"]) == [1] and _goles(24, ["taco"]) == [1])
+	await _limpiar()
 	_revisar("Antes del 20 suma todo: de 15, una chilena llega a 30 (gana)", _goles(15, ["remate chilena"]) == [15])
+	await _limpiar()
 	_revisar("Quemar solo del 20 al 24", await _quemar())
+	await _limpiar()
 	_revisar("Arquero con la pelota: pase = saque", await _saque())
+	await _limpiar()
 	var volea := [await _volea(0.95), await _volea(1.1), await _volea(1.25)]
 	_anotar("   (volea a 0,95 / 1,1 / 1,25 m: calidad %d / %d / %d %%)" % [volea[0] * 100, volea[1] * 100, volea[2] * 100])
+	await _limpiar()
 	_revisar("Volea en el medio de la zona rosada sale casi perfecta", volea[1] >= 0.9)
+	await _limpiar()
 	_revisar("Saltando: remate de cabeza (frente) en el aire", await _cabezazo_saltando("Remate"))
+	await _limpiar()
 	_revisar("Saltando: pase de cabeza (frente) en el aire", await _cabezazo_saltando("Pase"))
+	await _limpiar()
 	_revisar("Chilena: saltar en el aire ya no es chilena; mantener remate + saltar sí (sin pelota: queda tirado y se puede lesionar, cruz roja)", await _chilena_fallida())
+	await _limpiar()
 	_revisar("Chilena con las 3 cargas, de espaldas al arco: sale fuerte hacia la espalda, con fulgor, y es gol de chilena", await _chilena_gol(true))
+	await _limpiar()
 	_revisar("Chilena SIN las cargas: con la pelota sobre la cabeza igual no le pega y se cae", await _chilena_gol(false))
-	_revisar("Chilena asistida: pelota 1 m más lejos y pateando tarde (fuera de la zona y ventana antiguas) igual conecta y es gol", await _chilena_gol(true, true))
+	await _limpiar()
+	_revisar("Chilena asistida: pelota 1 m más lejos y pateando tarde (fuera de la zona y ventana antiguas) igual conecta hacia la espalda (ya no es gol seguro: menos asistencia)", await _chilena_gol(true, true))
+	await _limpiar()
 	_revisar("Cargas: 3 dominadas seguidas = chilena lista; si la pelota toca el piso se pierden", await _cargas())
+	await _limpiar()
 	_revisar("Remate con las cargas: sale más fuerte y con fulgor; sin cargas, sin fulgor", await _remate_cargas())
+	await _limpiar()
 	_revisar("Globo: mantener pase + apretar dominar = pase alto (pasa sobre la cabeza), y uno solo", await _globo())
+	await _limpiar()
 	_revisar("Toque perfecto destella y toque malo no", await _destello())
+	await _limpiar()
 	_revisar("IA: levanta la pelota y le da un pase al compañero", await _ia_levanta_y_pasa())
+	await _limpiar()
 	_revisar("IA arquero: ataja un tiro recto y hace el saque", await _ia_arquero())
+	await _limpiar()
 	_revisar("Giro suave: media vuelta no es de golpe, pero termina en ~0,25 s", await _giro_suave())
+	await _limpiar()
 	_revisar("Fijar mirada (Atajar fuera del arco): camina hacia atrás sin girar", await _fijar_mirada())
+	await _limpiar()
 	_revisar("Arquero: salto + lado = se tira y la toma en el aire", await _estirada())
+	await _limpiar()
 	_revisar("Correr: Shift izquierdo = P1 corre (velocidad_correr) y P2 no", await _piquero())
+	await _limpiar()
 	_revisar("Estamina: después de ~1,3 s corriendo vuelve a caminar", await _estamina())
+	await _limpiar()
 	_revisar("Asistencia de pase: se corrige hacia un compañero, no hacia el arquero", await _asistencia())
+	await _limpiar()
 	_revisar("Asistencia de remate al arco: de frente un poco, de taco casi justo al arco", await _asistencia_remate())
+	await _limpiar()
 	_revisar("Taco al soltar: cargando se mueve y gira libre (también hacia atrás); soltar tirando hacia atrás = taco", await _taco_al_soltar())
+	await _limpiar()
 	_revisar("Taco corriendo con stick: pasa la pelota, tira atrás 0,2 s antes de soltar (ya girando) y sale taco", await _taco_corriendo(true))
+	await _limpiar()
 	_revisar("Taco corriendo con teclado (S): igual sale taco", await _taco_corriendo(false))
+	await _limpiar()
 	_revisar("Giro fino con teclado: un toque corto gira un poco y se queda ahí (no solo 8 direcciones)", await _giro_fino())
+	await _limpiar()
 	_revisar("Mando: X del mando 1 = pase de P1; del mando 2 = pase de P2; gatillo RT = correr", await _mando())
+	await _limpiar()
 	_revisar("Cámaras: F2 y Select del mando pasan a la siguiente cámara", await _camaras())
+	await _limpiar()
 	_revisar("Ayudas: Retroceso apaga y prende el panel de texto y las zonas de colores", await _ayudas())
+	await _limpiar()
 	_revisar("Primera persona: el stick derecho del mando 1 gira la cámara 1A (y W sigue a la cámara)", await _primera_persona())
+	await _limpiar()
 	_revisar("Arquero: si la tira afuera no hace falta ni reinicia: el juego sigue", await _arquero_fuera())
+	await _limpiar()
 	_revisar("Mando: gatillo LT = atajar", _lt_atajar())
+	await _limpiar()
 	_revisar("Partida custom: las camisetas no se repiten, cada uno sale como lo armó y el que perdió las dominadas empieza al arco", await _partida_custom())
 	_anotar("\nRESULTADO: %s" % ("TODO BIEN ✔" if _fallas == 0 else "%d FALLARON ✘" % _fallas))
 	if DisplayServer.get_name() == "headless":
@@ -319,7 +360,7 @@ func _chilena_gol(con_cargas: bool, asistida: bool = false) -> bool:
 	if not con_cargas:
 		return not lista and not le_pego and en_el_suelo and goles.is_empty()
 	if asistida:
-		return lista and le_pego and hacia_la_espalda and goles == ["remate chilena"]  # sale algo más suave por no ser perfecta
+		return lista and le_pego and hacia_la_espalda  # conecta; gol o no depende del desvío y del arquero (asistencia reducida)
 	return lista and hacia_la_espalda and fuerte and fulgor and goles == ["remate chilena"]
 
 
@@ -936,3 +977,18 @@ func _revisar(nombre: String, bien: bool) -> void:
 func _anotar(linea: String) -> void:
 	print(linea)
 	_texto.text += linea + "\n"
+
+
+## AISLAR CADA PRUEBA (antes de cada una): si una prueba anterior dejó un gol, un "fuera" o una falta, el árbitro
+## espera "espera_reinicio" s y recién ahí le devuelve la pelota al arquero. Ese reinicio pendiente caía EN MEDIO
+## de la prueba siguiente (le quitaba la pelota al que probaba y, mientras está pendiente, el árbitro no escucha
+## eventos): por eso "toque perfecto destella" e "IA levanta y da el pase" fallaban a veces, más en PCs cargados.
+## Aquí se espera a que el árbitro termine cualquier reinicio pendiente y se deja la pelota suelta, quieta y en su lugar.
+func _limpiar() -> void:
+	while _arbitro.get("_reiniciando"):
+		await get_tree().physics_frame
+	var arquero := get_tree().get_first_node_in_group("arquero")
+	if arquero != null and arquero.tiene_pelota_en_manos():
+		arquero.soltar_pelota()
+	_pelota.reiniciar()  # quieta en su lugar de partida (cada prueba la pone donde la necesita)
+	await _esperar(2)

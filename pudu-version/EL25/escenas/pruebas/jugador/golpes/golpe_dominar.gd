@@ -29,7 +29,7 @@ extends GolpeBase
 
 @export_group("Carga (mantener K y soltar)")
 ## Con carga máxima, cuánto sube (m). Desde la rodilla, 1,4 o más llega a la cabeza.
-@export var altura_cargada: float = 1.5
+@export var altura_cargada: float = 1.3
 ## Con carga máxima, qué tan recta sube: 1 = cae donde la tocaste (te metes debajo); 0 = cae delante.
 @export_range(0.0, 1.0) var rectitud_cargada: float = 1.0
 
@@ -45,7 +45,7 @@ extends GolpeBase
 
 @export_group("Anti-spam")
 ## Segundos después de apretar en que no se puede volver a golpear.
-@export var enfriamiento: float = 0.35
+@export var enfriamiento: float = 0.28
 ## Encendido = apretar en falso (sin pelota en una zona válida) también activa el enfriamiento.
 @export var castigar_apretar_en_falso: bool = false
 

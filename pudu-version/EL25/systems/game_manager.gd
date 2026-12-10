@@ -17,7 +17,8 @@ extends Node
 signal opciones_cambiaron
 
 const ARCHIVO := "user://opciones.cfg"
-const MENU := "res://ui/menu_inicio/menu_inicio.tscn"
+const MENU := "res://ui/menu_kurt/menu_kurt.tscn"  # [mixto] menú de Kurt; el de Pudú sigue en ui/menu_inicio/
+const PANTALLA_CARGA := preload("res://ui/pantalla_carga/pantalla_carga.gd")  # [mixto] la de Kurt
 const PARTIDA := "res://Testing3d.tscn"
 const ELEGIR_JUGADORES := "res://ui/elegir_jugadores/elegir_jugadores.tscn"
 const PERSONAJES_CUSTOM := "res://ui/personajes_custom/personajes_custom.tscn"
@@ -27,9 +28,10 @@ const TUTORIAL := "res://ui/tutorial/tutorial.tscn"
 ## Canchas para elegir: nombre que se ve en el menú → escena (todas con el mismo marco que cancha_baby).
 ## Las que todavía no existen en la carpeta se saltan solas.
 const CANCHAS := {
-	"Cancha baby": "res://escenas/pruebas/cancha/cancha_baby.tscn",
-	"Pasaje": "res://escenas/pruebas/cancha/cancha_pasaje.tscn",
-	"Potrero": "res://escenas/pruebas/cancha/cancha_potrero.tscn",
+	"Barrio (Kurt)": "res://escenas/pruebas/cancha/cancha_barrio.tscn",
+	"Sintético (Kurt)": "res://escenas/pruebas/cancha/cancha_sintetico.tscn",
+	"Calle (Kurt)": "res://escenas/pruebas/cancha/cancha_calle.tscn",
+	"Valparaíso (Kurt)": "res://escenas/pruebas/cancha/cancha_valparaiso.tscn",
 }
 ## Cuántos personajes hay en la partida (Testing3d tiene 4: los que no son humanos los juega la IA).
 const PUESTOS := 4
@@ -59,7 +61,12 @@ const SONIDO_MENU_ELEGIR := preload("res://audio/efectos/menu_elegir.mp3")
 ## Tamaños de ventana que ofrece el menú de video.
 const RESOLUCIONES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 ## Calidad: 0 baja, 1 media, 2 alta. Cada una: [antialiasing, escala 3D, tamaño de sombras].
-const CALIDADES := [[Viewport.MSAA_DISABLED, 0.75, 1024], [Viewport.MSAA_2X, 1.0, 2048], [Viewport.MSAA_4X, 1.0, 4096]]
+const CALIDADES := [[Viewport.MSAA_DISABLED, 0.75, 1024], [Viewport.MSAA_2X, 1.0, 2048], [Viewport.MSAA_2X, 1.0, 4096]]  # [mixto] Alta con MSAA 2x, como Kurt (antes 4x)
+const NOMBRES_CALIDAD := ["Baja", "Media", "Alta"]  # [mixto] para el aviso de F3
+## [mixto] Tecla que cambia la calidad gráfica en cualquier momento (como en el juego de Kurt).
+const TECLA_CALIDAD := KEY_F3
+## [mixto] Los efectos de sonido suenan más bajo que antes (pedido de Pudú), además del volumen de Opciones (dB).
+const AJUSTE_EFECTOS_DB := -6.0
 
 # ---------------------------------------------------------------- Partida armada en el menú
 ## true = la escena de juego se arma con lo de abajo (lo pone el menú; F6 directo lo deja en false).
@@ -67,9 +74,11 @@ var partida_lista: bool = false
 ## Un diccionario por humano, en orden: {"prefijo": "p1_", "mando": número de mando o −1 si juega con teclado}.
 var humanos: Array = []
 ## Nombre del nodo de la cámara con que empieza (su Camera3D se prende). "" = la que tenga Current.
-var camara_inicial: String = "CamaraLateralTV"
+var camara_inicial: String = "CamaraLateralTV"  # la "3/4" de Pudú: la lateral TV con su inclinación (la ajusta él a mano)
 ## Cancha de la partida (un nombre de CANCHAS). Vacío = al azar en cada partida (la partida rápida siempre).
 var cancha: String = ""
+## [mixto] La cancha que se sorteó para la partida que se está cargando (la pantalla de carga muestra su nombre).
+var cancha_de_esta_partida: String = ""
 ## true = a cada humano le toca un personaje al azar.
 var personajes_al_azar: bool = true
 ## true = se armó con Partida custom (después de unirse vienen los personajes y el minijuego de dominadas).
@@ -324,6 +333,14 @@ func reiniciar_partida() -> void:
 
 func _cambiar_escena(ruta: String) -> void:
 	get_tree().paused = false
+	# [mixto] Partida y menú: con la pantalla de carga de Kurt (ui/pantalla_carga/), que dice el nombre de la cancha.
+	if DisplayServer.get_name() != "headless" and (ruta == PARTIDA or ruta == MENU):
+		if ruta == MENU:
+			PANTALLA_CARGA.cargar(MENU, "Volviendo al barrio")
+			return
+		cancha_de_esta_partida = cancha if cancha != "" else canchas_disponibles().pick_random()
+		PANTALLA_CARGA.cargar(PARTIDA, cancha_de_esta_partida, [CANCHAS.get(cancha_de_esta_partida, "")])
+		return
 	get_tree().change_scene_to_file(ruta)
 
 
@@ -349,6 +366,40 @@ func cambiar_volumen(bus: String, valor: float) -> void:
 	_aplicar()
 
 
+## [mixto] F3, como en el juego de Kurt: Alta → Media → Baja → Alta, en cualquier pantalla (también en partida, sin
+## reiniciarla). Se guarda igual que la calidad del menú de Opciones.
+func _unhandled_input(evento: InputEvent) -> void:
+	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == TECLA_CALIDAD:
+		calidad = (calidad + CALIDADES.size() - 1) % CALIDADES.size()
+		_aplicar()
+		guardar()
+		for cancha_actual in get_tree().get_nodes_in_group("cancha"):
+			if cancha_actual.has_method("aplicar_calidad"):
+				cancha_actual.aplicar_calidad()
+		_aviso("Calidad gráfica: " + NOMBRES_CALIDAD[calidad])
+
+
+## Texto grande abajo al centro que se borra solo en ~1,5 s (estilo de los avisos de Kurt).
+func _aviso(texto: String) -> void:
+	var capa := CanvasLayer.new()
+	capa.layer = 110
+	add_child(capa)
+	var etiqueta := Label.new()
+	etiqueta.text = texto
+	etiqueta.add_theme_font_size_override("font_size", 34)
+	etiqueta.add_theme_color_override("font_color", Color(1.0, 0.82, 0.1))
+	etiqueta.add_theme_constant_override("outline_size", 10)
+	etiqueta.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	etiqueta.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	etiqueta.position.y -= 140
+	capa.add_child(etiqueta)
+	var t := capa.create_tween()
+	t.tween_interval(1.0)
+	t.tween_property(etiqueta, "modulate:a", 0.0, 0.5)
+	t.tween_callback(capa.queue_free)
+
+
 func cambiar_video(nueva_resolucion: int, completa: bool, nueva_calidad: int) -> void:
 	resolucion = clampi(nueva_resolucion, 0, RESOLUCIONES.size() - 1)
 	pantalla_completa = completa
@@ -360,7 +411,7 @@ func _aplicar() -> void:
 	for bus in BUSES:
 		var indice := AudioServer.get_bus_index(bus)
 		if indice >= 0:
-			AudioServer.set_bus_volume_db(indice, linear_to_db(maxf(volumen[bus], 0.0001)))
+			AudioServer.set_bus_volume_db(indice, linear_to_db(maxf(volumen[bus], 0.0001)) + (AJUSTE_EFECTOS_DB if bus == "Efectos" else 0.0))
 	var ventana := get_window()
 	if DisplayServer.get_name() != "headless":
 		if pantalla_completa:

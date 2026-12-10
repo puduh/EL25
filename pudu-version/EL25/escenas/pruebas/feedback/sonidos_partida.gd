@@ -49,7 +49,7 @@ extends Node
 @export var gol: AudioStream = preload("res://audio/efectos/gol.wav")
 @export var gol_festejo: AudioStream = preload("res://audio/efectos/gol_festejo.wav")
 ## Falta: una tecla de cajero automático, más grave (tono_falta: 1 = normal, menos = más grave).
-@export var falta: AudioStream = preload("res://audio/efectos/falta.wav")
+@export var falta: AudioStream = null  # [mixto] sin sonido de falta (pedido de Pudú; era res://audio/efectos/falta.wav)
 @export_range(0.3, 1.5) var tono_falta: float = 0.7
 @export var fuera: AudioStream = preload("res://audio/efectos/fuera.wav")
 @export var fin: AudioStream = preload("res://audio/efectos/fin.wav")

@@ -16,6 +16,8 @@
 # Siempre anota en GameManager.participantes quién jugó y cómo se ve (para el minijuego de patadas).
 extends Node3D
 
+const SEGUIR_PELOTA := preload("res://escenas/pruebas/partida/seguir_pelota.gd")  # [mixto]
+
 ## Casilla única para ver u ocultar todas las ayudas visuales al empezar.
 @export var mostrar_ayudas: bool = true
 ## Tecla para prenderlas y apagarlas mientras se juega.
@@ -30,6 +32,9 @@ extends Node3D
 @export var tecla_camara: Key = KEY_F2
 ## Botón del mando (cualquier mando) para pasar a la siguiente cámara. Por defecto: Select/Back/View.
 @export var boton_camara: JoyButton = JOY_BUTTON_BACK
+## [mixto] Rig de cámara que SIGUE LA PELOTA (seguir_pelota.gd, se agrega al empezar; sus perillas en el nodo
+## "SeguirPelota" que cuelga del rig, en la pestaña Remoto). Vacío = ninguna.
+@export var rig_con_seguimiento: String = "CamaraLateralTV"
 
 
 ## Antes de que los jugadores arranquen (su _ready), así la IA y el Control parten ya configurados.
@@ -80,6 +85,9 @@ func _armar(cuerpos: Array, con_camaras: Node) -> void:
 ## Cambia la cancha de la escena por la elegida en el menú (mismo nombre y lugar en el árbol).
 func _poner_cancha() -> void:
 	var nombre: String = GameManager.cancha
+	if nombre == "" and GameManager.cancha_de_esta_partida != "":  # [mixto] la que ya anunció la pantalla de carga
+		nombre = GameManager.cancha_de_esta_partida
+		GameManager.cancha_de_esta_partida = ""  # al reiniciar, otra al azar como antes
 	if nombre == "":
 		nombre = GameManager.canchas_disponibles().pick_random()
 	var ruta: String = GameManager.CANCHAS.get(nombre, "")
@@ -132,6 +140,7 @@ func _mover_camaras(desde: Node, hacia: Node) -> void:
 
 func _ready() -> void:
 	_poner_camara_inicial()
+	_agregar_seguimiento()
 	# Al final del primer ciclo: así cada ayuda ya entró a su grupo.
 	_aplicar_ayudas.call_deferred()
 
@@ -170,3 +179,14 @@ func siguiente_camara() -> void:
 		return
 	var actual := camaras.find(get_viewport().get_camera_3d())
 	(camaras[(actual + 1) % camaras.size()] as Camera3D).current = true
+
+
+## [mixto] La cámara del rig "rig_con_seguimiento" sigue la pelota, suave (seguir_pelota.gd). No cambia su ángulo.
+func _agregar_seguimiento() -> void:
+	var rig := find_child(rig_con_seguimiento, false, false) if rig_con_seguimiento != "" else null
+	if rig == null:
+		return
+	var seguir := Node.new()
+	seguir.name = "SeguirPelota"
+	seguir.set_script(SEGUIR_PELOTA)
+	rig.add_child(seguir)

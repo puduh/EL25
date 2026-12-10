@@ -39,7 +39,11 @@ const PERFILES := [
 ## Cuando no le toca, a cuántos metros de la pelota se ofrece para recibir (apoyo). Más cerca = pases más cortos.
 @export var distancia_apoyo: float = 5.0
 ## El apoyo no sale de este cuadrado (m desde el centro de la cancha), para no pegarse a los muros.
+## [mixto] Si la cancha avisa su área (grupo "cancha", variable area_de_juego), se usa esa área en vez de este cuadrado.
 @export var limite_apoyo: float = 6.0
+## [mixto] Con el área de la cancha: cuántos m deja el apoyo hasta los muros y hasta cuántos m del arco se aleja.
+@export var margen_apoyo: float = 1.5
+@export var lejos_del_arco: float = 13.0
 ## Lo más cerca (m) que se para de la pelota para golpearla (los pies miden 0,2 de radio).
 @export var distancia_minima: float = 0.5
 ## Parte del camino que el pase de la IA va por el aire (el resto rueda). Más bajo = pase más suave.
@@ -53,7 +57,7 @@ const PERFILES := [
 ## A menos de esta distancia del arco (m) a veces busca un gol de lujo (cabezazo o chilena).
 @export var distancia_lujo: float = 8.0
 ## Probabilidad (0–1) de buscar una chilena: domina 3 veces (las cargas), la sube recta y se tira de espaldas al arco.
-@export_range(0.0, 1.0) var probabilidad_chilena: float = 0.3
+@export_range(0.0, 1.0) var probabilidad_chilena: float = 0.15
 ## Probabilidad (0–1) de buscar un cabezazo: la sube con una dominada cargada y remata de cabeza.
 @export_range(0.0, 1.0) var probabilidad_cabezazo: float = 0.3
 ## Solo da un pase si está lejos del arco y un compañero está al menos esto (m) más cerca; si no, remata.
@@ -208,6 +212,13 @@ func _jugar_campo() -> void:
 		# Haciendo la chilena (o tirado tras ella): no cambia de plan ni de mirada. Antes, al gastar las cargas
 		# volvía al plan "Remate", se giraba hacia el arco en plena chilena y la pelota salía para el lado opuesto.
 		jugador.direccion_deseada = Vector3.ZERO
+		return
+	# [mixto] Viene el auto (cancha Calle de Kurt) y está en la calle: lo primero es salirse, corriendo.
+	var auto := get_tree().get_first_node_in_group("auto")
+	var salida: Vector3 = auto.salida_para(jugador) if auto != null else Vector3.ZERO
+	if salida != Vector3.ZERO:
+		_caminar(jugador.global_position + salida * 3.0)
+		jugador.corriendo = true
 		return
 	if _alguien_la_tiene_en_las_manos() or _prohibido(jugador) or _mas_cercano() != jugador:
 		_esperar()
@@ -477,8 +488,7 @@ func _esperar() -> void:
 		var lado := _lugar_espera - bola
 		lado.y = 0.0
 		var apoyo := bola + (lado.normalized() if lado.length() > 0.5 else lejos.normalized()) * distancia_apoyo
-		apoyo.x = clampf(apoyo.x, -limite_apoyo, limite_apoyo)
-		apoyo.z = clampf(apoyo.z, -limite_apoyo, limite_apoyo)
+		apoyo = _dentro_de_la_cancha(apoyo)
 		apoyo.y = jugador.global_position.y
 		_caminar(apoyo)
 	jugador.mirar_hacia(bola - jugador.global_position)
@@ -643,3 +653,21 @@ func _a_distancia_del_arco(punto: Vector3) -> float:
 func _medio_ancho() -> float:
 	var ancho: float = _arco.get("ancho") if _arco.get("ancho") != null else 3.0
 	return ancho * 0.5 * cobertura
+
+
+## [mixto] Deja un lugar de apoyo dentro de la cancha: la que avisa su área (canchas de Kurt, grupo "cancha") o, si
+## ninguna la avisa, el cuadrado de siempre (limite_apoyo).
+func _dentro_de_la_cancha(lugar: Vector3) -> Vector3:
+	var cancha := get_tree().get_first_node_in_group("cancha")
+	var area: Rect2 = cancha.get("area_de_juego") if cancha != null and cancha.get("area_de_juego") is Rect2 else Rect2()
+	if area.size == Vector2.ZERO:
+		lugar.x = clampf(lugar.x, -limite_apoyo, limite_apoyo)
+		lugar.z = clampf(lugar.z, -limite_apoyo, limite_apoyo)
+		return lugar
+	area = area.grow(-margen_apoyo)
+	var hasta_z := area.end.y
+	if _arco != null:
+		hasta_z = minf(hasta_z, _arco.global_position.z + lejos_del_arco)
+	lugar.x = clampf(lugar.x, area.position.x, area.end.x)
+	lugar.z = clampf(lugar.z, area.position.y, hasta_z)
+	return lugar

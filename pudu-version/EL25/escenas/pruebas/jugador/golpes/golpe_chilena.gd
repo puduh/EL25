@@ -24,8 +24,8 @@ extends GolpeBase
 ## Distancia ideal delante del jugador (m).
 @export var distancia_ideal: float = 0.1
 ## Error de distancia y de altura con que el golpe vale 0 (m). Más grande = más fácil.
-@export var tolerancia_distancia: float = 0.8
-@export var tolerancia_altura: float = 0.8
+@export var tolerancia_distancia: float = 0.6
+@export var tolerancia_altura: float = 0.6
 ## Alcance: la pelota tiene que estar a menos de esta distancia horizontal del punto ideal (m)...
 @export var alcance: float = 1.3
 ## ...y entre estas alturas (m desde los pies). Fuera de esto, la patada no la toca.
@@ -38,15 +38,15 @@ extends GolpeBase
 ## Ángulo hacia arriba (grados) cuando NO va asistida al arco. 0 = recta hacia la espalda.
 @export var angulo_chilena: float = 0.0
 ## Con calidad 0, sale con esta parte de la fuerza.
-@export_range(0.0, 1.0) var fuerza_minima: float = 0.8
+@export_range(0.0, 1.0) var fuerza_minima: float = 0.7
 ## Con calidad 0, cuánto se puede desviar hacia un lado (grados, al azar).
-@export var desvio_maximo: float = 25.0
+@export var desvio_maximo: float = 32.0
 
 @export_group("Asistencia al arco (generosa)")
 ## Si el arco está a menos de estos grados de la espalda del jugador, la chilena apunta DENTRO del arco.
-@export_range(0.0, 90.0) var angulo_asistencia: float = 70.0
+@export_range(0.0, 90.0) var angulo_asistencia: float = 40.0
 ## Cuánto se corrige hacia el arco (1 = justo al punto de mira) y cuánto se achica el desvío por fallar.
-@export_range(0.0, 1.0) var fuerza_asistencia: float = 0.9
+@export_range(0.0, 1.0) var fuerza_asistencia: float = 0.6
 ## Altura a la que apunta dentro del arco (0 = piso, 1 = travesaño).
 @export_range(0.0, 1.0) var altura_en_el_arco: float = 0.8
 ## Cuánto se abre hacia la ESQUINA que deja libre el arquero: 0 = al centro; 1 = justo al palo.

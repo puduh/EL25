@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="PerfilIA" format=3]
+[gd_resource type="Resource" script_class="PerfilIA" format=3 uid="uid://b6hd4ivgi7lh6"]
 
-[ext_resource type="Script" path="res://escenas/pruebas/ia/perfil_ia.gd" id="1_perfil"]
+[ext_resource type="Script" uid="uid://uhils8pb2eqt" path="res://escenas/pruebas/ia/perfil_ia.gd" id="1_perfil"]
 
 [resource]
 script = ExtResource("1_perfil")
@@ -9,8 +9,8 @@ tiempo_reaccion = 0.1
 error_posicion = 0.04
 precision = 0.95
 rapidez = 1.0
-dominadas_min = 1
-dominadas_max = 3
+dominadas_min = 0
+dominadas_max = 2
 distancia_remate = 8.0
 fuerza_remate = 0.9
 error_apuntar = 0.5

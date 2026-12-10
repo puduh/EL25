@@ -8,9 +8,9 @@ extends GolpeDirigido
 ## Rapidez de salida con calidad perfecta y carga máxima (m/s).
 @export var rapidez_pase: float = 11.0
 ## Ángulo hacia arriba (grados). 0 = a ras de piso.
-@export var angulo_pase: float = 15.0
+@export var angulo_pase: float = 12.0
 ## Pase de cabeza: rapidez (m/s) y ángulo (grados).
-@export var rapidez_pase_cabeza: float = 8.0
+@export var rapidez_pase_cabeza: float = 9.5
 @export var angulo_pase_cabeza: float = 15.0
 
 @export_group("Globo")
