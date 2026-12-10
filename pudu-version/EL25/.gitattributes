@@ -1,2 +1,6 @@
 # Normalize EOL for all files that Git considers text files.
 * text=auto eol=lf
+
+# Kurt: la luz horneada de sus canchas (.res, binaria) va a Git LFS, solo en la carpeta kurt/.
+# Modelos, texturas, cielo y sonidos ya van a LFS por el .gitattributes de la raíz del repo.
+kurt/**/*.res  filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/pruebas/cancha/cancha_kurt.gd" id="1_raiz"]
+
+[node name="CanchaSintetico" type="Node3D"]
+script = ExtResource("1_raiz")
+court_id = "sintetico"
