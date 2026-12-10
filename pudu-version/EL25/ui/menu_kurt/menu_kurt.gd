@@ -6,7 +6,10 @@
 #   · CANCHA (en ese panel): al cambiarla, el fondo cambia EN VIVO a esa cancha (el partido sigue en la nueva).
 #   · Los botones llevan al flujo de Pudú: Partida rápida → elegir_jugadores · Partida custom → GameManager.empezar_custom ·
 #     Opciones, Cómo jugar y Créditos se abren ENCIMA (las pantallas de Pudú; avisan con su señal "cerrado") · Salir.
-# LARGO (~230 líneas): menú + fondo en vivo juntos para el prototipo. En la versión base: el fondo en su propia escena.
+# LARGO (~390 líneas): menú + fondo en vivo juntos para el prototipo. En la versión base: el fondo en su propia escena
+#   y las piezas del menú (ficha, tarjeta de cancha, barra de ayuda) en escenas de ui/ reutilizables.
+# [mixto-kurt] Estilo "Barrio Pro" (diseño en Claude: EL 25 — Dirección de arte de menús): logo sin recuadro, placa
+#   amarilla en la opción elegida, ficha del jugador, tarjeta de la cancha (LB/RB o Q/E la cambian) y barra de botones.
 # Se maneja con mouse, teclado (flechas + Enter, Esc = volver) o mando (cruz o stick + A, B = volver).
 # Depende de: GameManager (autoload: CANCHAS, cancha, empezar_custom, PANTALLA_CARGA), Testing3d.tscn, kurt/ (StreetUI,
 #   ChoiceRow, StreetLook, personajes, logo). No emite señales.
@@ -24,7 +27,7 @@ const FILA := preload("res://kurt/scripts/ui/choice_row.gd")
 const PERSONAJES := "res://kurt/assets/characters/players/%s.glb"
 ## Lo del partido que en el menú sobra (marcador, panel de ayudas, pausa, pantalla final).
 const SOBRA := ["Marcador", "PanelDebug", "Pausa", "PantallaFinal"]
-const VERSION := "EL 25 · mixto (jugabilidad de Pudú, gráficas de Kurt)"
+const VERSION := "EL 25 · mixto-kurt (menús Barrio Pro)"
 const AL_AZAR := "Al azar"
 ## Ancho (px) del panel "ARMA TU PARTIDO": angosto, como el de Kurt, para que tu jugador se vea entero a la derecha.
 const ANCHO_PANEL := 380.0
@@ -62,6 +65,10 @@ var _viaje := 0.0  # 0 = dando vueltas · 1 = mirando a tu jugador
 var _nombre_cancha := ""
 var _al_azar := false  # "Al azar" elegido en el panel: el fondo va rotando
 var _rotar_en := 0.0
+var _tarjeta: Control
+var _nombre_tarjeta: Label
+var _etiqueta_tarjeta: Label
+var _fila_cancha: ChoiceRow
 
 
 func _ready() -> void:
@@ -128,6 +135,7 @@ func _cambiar_cancha(nombre: String) -> void:
 	_rotar_en = rotar_cada
 	if not _al_azar:
 		_mostrar_cancha(nombre)
+	_actualizar_tarjeta()
 
 
 ## "Al azar": el fondo va pasando por las canchas, una cada "rotar_cada" segundos (solo con el panel abierto).
@@ -147,6 +155,7 @@ func _mostrar_cancha(nombre: String) -> void:
 	if nombre == _nombre_cancha:
 		return
 	_nombre_cancha = nombre
+	_actualizar_tarjeta()
 	_poner_cancha(_partido, nombre)
 	var pelota := get_tree().get_first_node_in_group("pelota")
 	if pelota != null:
@@ -168,7 +177,7 @@ func _process(delta: float) -> void:
 		_jugador.rotation.y = sin(Time.get_ticks_msec() * 0.0004) * 0.15  # mira a la cámara, se mueve apenas
 
 
-# ---------------------------------------------------------------- páginas (estilo StreetUI de Kurt)
+# ---------------------------------------------------------------- páginas (estilo "Barrio Pro", ver StreetUI)
 func _armar_menu() -> void:
 	var capa := CanvasLayer.new()
 	add_child(capa)
@@ -176,13 +185,14 @@ func _armar_menu() -> void:
 	ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	capa.add_child(ui)
-	ui.add_child(UI.side_shade())
-	var pie := UI.label(VERSION + "   ·   Enter / A = elegir   ·   Esc / B = volver", 16, UI.TEXT_DIM)
-	pie.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-	pie.position = Vector2(40, -40)
-	ui.add_child(pie)
+	ui.add_child(UI.side_shade(0.92))
+	ui.add_child(_sombra_abajo())
 	_paginas["inicio"] = _pagina_inicio(ui)
 	_paginas["jugar"] = _pagina_jugar(ui)
+	ui.add_child(_ficha_jugador())
+	_tarjeta = _tarjeta_cancha()
+	ui.add_child(_tarjeta)
+	ui.add_child(_barra_ayuda())
 
 
 func _pagina_inicio(ui: Control) -> Control:
@@ -194,21 +204,24 @@ func _pagina_inicio(ui: Control) -> Control:
 	logo.texture = load("res://kurt/assets/ui/logo_el25.png")
 	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
-	logo.position = Vector2(52, 14)
-	logo.size = Vector2(460, 300)
+	logo.position = Vector2(56, 30)
+	logo.size = Vector2(330, 208)
+	logo.pivot_offset = logo.size / 2
+	logo.rotation = deg_to_rad(-3.0)
 	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	raiz.add_child(logo)
-	var sub := UI.label("Fútbol de barrio  ·  lleguen a 25 sin quedar al arco", 26, UI.TEXT)
-	sub.position = Vector2(92, 315)
+	var sub := UI.label("FÚTBOL DE BARRIO   ◆   LLEGA A 25 SIN QUEDAR AL ARCO", 15, UI.TEXT_DIM, UI.FONT_UI)
+	sub.position = Vector2(62, 254)
 	raiz.add_child(sub)
-	var columna := UI.column(4)
-	columna.position = Vector2(92, 350)
+	var columna := UI.column(2)
+	columna.position = Vector2(56, 290)
 	raiz.add_child(columna)
-	_boton(columna, "JUGAR", func(): _mostrar("jugar"), false, 22)
-	_boton(columna, "OPCIONES", func(b): _abrir(OPCIONES, b), true, 22)
-	_boton(columna, "CÓMO JUGAR", func(b): _abrir(COMO_JUGAR, b), true, 22)
-	_boton(columna, "CRÉDITOS", func(b): _abrir(CREDITOS, b), true, 22)
-	_boton(columna, "SALIR", func(): get_tree().quit(), false, 22)
+	var jugar := _boton(columna, "JUGAR", func(): _mostrar("jugar"), false, 38, 430.0)
+	jugar.custom_minimum_size.y = 60
+	_boton(columna, "OPCIONES", func(b): _abrir(OPCIONES, b), true, 25, 430.0)
+	_boton(columna, "CÓMO JUGAR", func(b): _abrir(COMO_JUGAR, b), true, 25, 430.0)
+	_boton(columna, "CRÉDITOS", func(b): _abrir(CREDITOS, b), true, 25, 430.0)
+	_boton(columna, "SALIR", func(): get_tree().quit(), false, 25, 430.0)
 	return raiz
 
 
@@ -216,26 +229,137 @@ func _pagina_jugar(ui: Control) -> Control:
 	var panel := UI.panel()
 	panel.position = Vector2(48, 48)
 	ui.add_child(panel)
-	var columna := UI.column(10)
+	var columna := UI.column(8)
 	panel.add_child(columna)
-	columna.add_child(UI.label("ARMA TU PARTIDO", 34, UI.YELLOW))
+	columna.add_child(UI.title("ARMA TU PARTIDO", 34, UI.YELLOW))
 	var nombres: Array = GameManager.canchas_disponibles()
 	nombres.append(AL_AZAR)
 	var actual := nombres.find(GameManager.cancha) if GameManager.cancha != "" else nombres.size() - 1
-	var fila: Button = FILA.make("Cancha", nombres, maxi(actual, 0), ANCHO_PANEL)
-	fila.add_theme_font_size_override("font_size", 20)
-	fila.changed.connect(func(i: int): _cambiar_cancha(nombres[i]))
+	_fila_cancha = FILA.make("Cancha", nombres, maxi(actual, 0), ANCHO_PANEL)
+	_fila_cancha.add_theme_font_size_override("font_size", 20)
+	_fila_cancha.changed.connect(func(i: int): _cambiar_cancha(nombres[i]))
 	_al_azar = GameManager.cancha == ""
 	_rotar_en = rotar_cada
-	columna.add_child(fila)
+	columna.add_child(_fila_cancha)
 	var ayuda := UI.label("Juego rápido: se unen los que juegan y a la cancha.\nElige tu jugador: armas tu personaje y las dominadas deciden quién parte al arco.", 15, UI.TEXT_DIM)
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ayuda.custom_minimum_size.x = ANCHO_PANEL
 	columna.add_child(ayuda)
-	_boton(columna, "JUEGO RÁPIDO", func(): get_tree().change_scene_to_file(ELEGIR_JUGADORES), false, 26, ANCHO_PANEL)
-	_boton(columna, "ELIGE TU JUGADOR", _empezar_custom, false, 26, ANCHO_PANEL)
+	_boton(columna, "JUEGO RÁPIDO", func(): get_tree().change_scene_to_file(ELEGIR_JUGADORES), false, 28, ANCHO_PANEL)
+	_boton(columna, "ELIGE TU JUGADOR", _empezar_custom, false, 28, ANCHO_PANEL)
 	_boton(columna, "VOLVER", func(): _mostrar("inicio"), false, 20, ANCHO_PANEL)
 	return panel
+
+
+## Arriba a la derecha: quién juega (tu jugador del fondo).
+func _ficha_jugador() -> Control:
+	var ficha := PanelContainer.new()
+	ficha.add_theme_stylebox_override("panel", _caja(Color(UI.DARK, 0.8), 10, 8))
+	ficha.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	ficha.position = Vector2(-210, 30)
+	ficha.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fila := UI.column(0)
+	fila.add_child(UI.label("JUGADOR 1", 13, UI.YELLOW, UI.FONT_UI))
+	fila.add_child(UI.title(tu_jugador.to_upper(), 24))
+	ficha.add_child(fila)
+	return ficha
+
+
+## Abajo a la derecha: la cancha del fondo; LB / RB (o Q / E) la cambian desde el inicio.
+func _tarjeta_cancha() -> Control:
+	var tarjeta := PanelContainer.new()
+	var sb := _caja(Color(UI.DARK, 0.86), 18, 12)
+	sb.border_width_top = 3
+	sb.border_color = UI.ORANGE
+	tarjeta.add_theme_stylebox_override("panel", sb)
+	tarjeta.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	tarjeta.position = Vector2(-300, -138)
+	tarjeta.custom_minimum_size = Vector2(256, 0)
+	tarjeta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var col := UI.column(0)
+	_etiqueta_tarjeta = UI.label("CANCHA", 13, UI.ORANGE, UI.FONT_UI)
+	col.add_child(_etiqueta_tarjeta)
+	_nombre_tarjeta = UI.title("", 26)
+	col.add_child(_nombre_tarjeta)
+	var cambiar := HBoxContainer.new()
+	cambiar.add_theme_constant_override("separation", 14)
+	cambiar.add_child(UI.hint("LB", "", 13))
+	cambiar.add_child(UI.hint("RB", "Cambiar", 13))
+	col.add_child(cambiar)
+	tarjeta.add_child(col)
+	_actualizar_tarjeta()
+	return tarjeta
+
+
+func _actualizar_tarjeta() -> void:
+	if _nombre_tarjeta == null:
+		return
+	_etiqueta_tarjeta.text = "CANCHA · AL AZAR" if _al_azar else "CANCHA"
+	_nombre_tarjeta.text = _nombre_cancha.replace(" (Kurt)", "").to_upper()
+
+
+## Barra de abajo: botones del mando y la versión.
+func _barra_ayuda() -> Control:
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 26)
+	barra.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	barra.offset_left = 58
+	barra.offset_right = -40
+	barra.offset_top = -46
+	barra.offset_bottom = -20
+	barra.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	barra.add_child(UI.hint("A", "Elegir"))
+	barra.add_child(UI.hint("B", "Volver"))
+	barra.add_child(UI.hint("LB/RB", "Cancha"))
+	var relleno := Control.new()
+	relleno.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	barra.add_child(relleno)
+	var version := UI.label(VERSION, 13, Color(UI.TEXT, 0.45))
+	version.label_settings.outline_size = 0
+	version.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	barra.add_child(version)
+	return barra
+
+
+func _sombra_abajo() -> TextureRect:
+	var g := Gradient.new()
+	g.offsets = PackedFloat32Array([0.0, 1.0])
+	g.colors = PackedColorArray([Color(0, 0, 0, 0), Color(0.03, 0.03, 0.035, 0.85)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 64
+	var tr := TextureRect.new()
+	tr.texture = gt
+	tr.stretch_mode = TextureRect.STRETCH_SCALE
+	tr.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	tr.offset_top = -130
+	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tr
+
+
+func _caja(color: Color, lados: float, arriba: float) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.content_margin_left = lados
+	sb.content_margin_right = lados
+	sb.content_margin_top = arriba
+	sb.content_margin_bottom = arriba
+	return sb
+
+
+## LB / RB (o Q / E): cambia la cancha del fondo desde el inicio, igual que la fila "Cancha" de ARMA TU PARTIDO.
+func _paso_cancha(d: int) -> void:
+	var nombres: Array = GameManager.canchas_disponibles()
+	nombres.append(AL_AZAR)
+	var i := nombres.find(AL_AZAR if _al_azar else _nombre_cancha)
+	var siguiente: String = nombres[wrapi(i + d, 0, nombres.size())]
+	_cambiar_cancha(siguiente)
+	if _fila_cancha != null:
+		_fila_cancha.index = nombres.find(siguiente)
+		_fila_cancha._refresh()
 
 
 ## La custom de Pudú limpia la partida al empezar: se le devuelve la cancha elegida aquí.
@@ -245,7 +369,7 @@ func _empezar_custom() -> void:
 	GameManager.cancha = elegida
 
 
-## Botón de Kurt. Si "con_boton", la función recibe el botón (para devolverle el foco al cerrar lo que abrió).
+## Botón del menú (StreetUI). Si "con_boton", la función recibe el botón (para devolverle el foco al cerrar lo que abrió).
 func _boton(padre: Control, texto: String, al_apretar: Callable, con_boton := false, tamano := 30, ancho := 420.0) -> Button:
 	var b := UI.button(texto, tamano, ancho)
 	b.pressed.connect(al_apretar.bind(b) if con_boton else al_apretar)
@@ -257,6 +381,8 @@ func _mostrar(pagina: String) -> void:
 	_pagina = pagina
 	for k in _paginas:
 		_paginas[k].visible = k == pagina
+	if _tarjeta != null:
+		_tarjeta.visible = pagina == "inicio"  # en ARMA TU PARTIDO la cancha está en su fila
 	for b in _paginas[pagina].find_children("*", "Button", true, false):
 		(b as Button).grab_focus()
 		return
@@ -266,6 +392,15 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if evento.is_action_pressed("ui_cancel") and _pagina == "jugar":
 		get_viewport().set_input_as_handled()
 		_mostrar("inicio")
+		return
+	var paso := 0
+	if evento is InputEventJoypadButton and evento.pressed:
+		paso = -1 if evento.button_index == JOY_BUTTON_LEFT_SHOULDER else (1 if evento.button_index == JOY_BUTTON_RIGHT_SHOULDER else 0)
+	elif evento is InputEventKey and evento.pressed and not evento.echo:
+		paso = -1 if evento.keycode == KEY_Q else (1 if evento.keycode == KEY_E else 0)
+	if paso != 0:
+		get_viewport().set_input_as_handled()
+		_paso_cancha(paso)
 
 
 ## Abre una pantalla de Pudú encima; al cerrarla, el foco vuelve al botón que la abrió.

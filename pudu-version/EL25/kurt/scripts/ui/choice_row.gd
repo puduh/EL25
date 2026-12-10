@@ -15,9 +15,13 @@ static func make(title_text: String, options: Array, current: int, width := 560.
 	r.title = title_text
 	r.choices = options
 	r.index = clampi(current, 0, maxi(options.size() - 1, 0))
-	var styled := StreetUI.button("", 24, width)
+	var styled := StreetUI.button("", 24, width, StreetUI.FONT_UI)
+	r.add_theme_font_override("font", StreetUI.FONT_UI)
 	# copia el estilo del botón del menú
-	for t in ["normal", "hover", "focus", "pressed", "hover_pressed"]:
+	var normal := (styled.get_theme_stylebox("normal") as StyleBoxFlat).duplicate()
+	normal.bg_color = Color(StreetUI.TEXT, 0.07)  # una fila de opción sí muestra su caja aunque no tenga el foco
+	r.add_theme_stylebox_override("normal", normal)
+	for t in ["hover", "focus", "pressed", "hover_pressed"]:
 		r.add_theme_stylebox_override(t, styled.get_theme_stylebox(t))
 	for c in ["font_color", "font_hover_color", "font_focus_color", "font_pressed_color", "font_hover_pressed_color"]:
 		r.add_theme_color_override(c, styled.get_theme_color(c))

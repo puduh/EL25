@@ -45,6 +45,7 @@ layout_mode = 2
 theme_override_constants/separation = 14
 
 [node name="Titulo" type="Label" parent="Fondo/Panel/Columna"]
+theme_type_variation = &"Titulo"
 layout_mode = 2
 theme_override_font_sizes/font_size = 48
 text = "Pausa"

@@ -274,6 +274,15 @@ func ir_a_patadas(puesto_perdedor: int) -> void:
 	_cambiar_escena(MINIJUEGO_PATADAS)
 
 
+## [mixto-kurt] La cancha de esta partida: la elegida en el menú, o la ya sorteada (en las dominadas), o una al azar.
+func cancha_para_jugar() -> String:
+	if cancha != "":
+		cancha_de_esta_partida = cancha
+	elif cancha_de_esta_partida == "" or not CANCHAS.has(cancha_de_esta_partida):
+		cancha_de_esta_partida = canchas_disponibles().pick_random()
+	return cancha_de_esta_partida
+
+
 ## Nombres de las canchas de CANCHAS cuya escena existe (en el orden de la lista).
 func canchas_disponibles() -> Array:
 	var lista := []
@@ -333,13 +342,15 @@ func reiniciar_partida() -> void:
 
 func _cambiar_escena(ruta: String) -> void:
 	get_tree().paused = false
-	# [mixto] Partida y menú: con la pantalla de carga de Kurt (ui/pantalla_carga/), que dice el nombre de la cancha.
-	if DisplayServer.get_name() != "headless" and (ruta == PARTIDA or ruta == MENU):
+	if ruta == MENU:
+		cancha_de_esta_partida = ""  # [mixto-kurt] al volver al menú se olvida la cancha sorteada
+	# [mixto] Partida, dominadas y menú: con la pantalla de carga de Kurt (ui/pantalla_carga/), que dice el nombre de la cancha.
+	# [mixto-kurt] Las dominadas ya se juegan en la cancha de la partida: se sortea ahí y la partida usa la misma.
+	if DisplayServer.get_name() != "headless" and (ruta == PARTIDA or ruta == MENU or ruta == MINIJUEGO_DOMINADAS):
 		if ruta == MENU:
 			PANTALLA_CARGA.cargar(MENU, "Volviendo al barrio")
 			return
-		cancha_de_esta_partida = cancha if cancha != "" else canchas_disponibles().pick_random()
-		PANTALLA_CARGA.cargar(PARTIDA, cancha_de_esta_partida, [CANCHAS.get(cancha_de_esta_partida, "")])
+		PANTALLA_CARGA.cargar(ruta, cancha_para_jugar(), [CANCHAS.get(cancha_de_esta_partida, "")])
 		return
 	get_tree().change_scene_to_file(ruta)
 

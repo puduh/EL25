@@ -7,8 +7,13 @@
 # sobran los juega la IA. Esc o B vuelve atrás.
 # En PARTIDA CUSTOM (GameManager.modo_custom), en vez de empezar la partida pasa a armar los personajes,
 # y en el paso 1 aparece el botón Cancha (cada clic pasa a la siguiente: Al azar, Cancha baby, Pasaje…).
-# Depende de: GameManager (autoload) → empezar_partida().
+# [mixto-kurt] Estilo "Barrio Pro": título en Anton, una TARJETA por puesto (color del jugador, teclado o mando,
+#   ¿listo?) en vez de las líneas de texto, y la barra de botones abajo. La lógica de unirse no cambió: las tarjetas
+#   solo muestran lo mismo que las etiquetas Puesto1..4 (que siguen ahí, ocultas, para las pruebas automáticas).
+# Depende de: GameManager (autoload) → empezar_partida(); StreetUI (kurt/, colores y letras).
 extends Control
+
+const UI := preload("res://kurt/scripts/ui/street_ui.gd")
 
 ## Segundos que se ve "¡Listos!" antes de empezar.
 @export var espera_inicio: float = 1.0
@@ -16,6 +21,7 @@ extends Control
 var _cantidad: int = 0
 var _humanos: Array = []  # {"prefijo": "p1_", "mando": n o −1}
 var _escuchando: bool = false
+var _tarjetas: Array = []  # por puesto: {"caja", "estilo", "dispositivo", "estado"}
 
 
 func _ready() -> void:
@@ -28,6 +34,7 @@ func _ready() -> void:
 	%Cancha.pressed.connect(_siguiente_cancha)
 	if GameManager.modo_custom:
 		$Panel/Columna/Titulo.text = "Partida custom"
+	_estilo_barrio()
 	_mostrar_cancha()
 	_mostrar_puestos()
 
@@ -105,6 +112,7 @@ func _mostrar_puestos() -> void:
 		else:
 			texto += "libre"
 		get_node("%%Puesto%d" % numero).text = texto
+		_pintar_tarjeta(numero, humano)
 	if _cantidad > 0:
 		%Aviso.text = "Faltan %d. Aprieten A o Dominar para entrar." % (_cantidad - _humanos.size())
 
@@ -140,3 +148,99 @@ func _es_tecla_de(evento: InputEventKey, prefijo: String) -> bool:
 		if InputMap.has_action(prefijo + accion) and evento.is_action(prefijo + accion):
 			return true
 	return false
+
+
+# ---------------------------------------------------------------- estilo "Barrio Pro" (solo se ve; no cambia la lógica)
+## Panel a lo ancho, título grande, tarjetas de los puestos y barra de botones abajo.
+func _estilo_barrio() -> void:
+	var velo := ColorRect.new()
+	velo.color = Color(UI.INK, 0.62)
+	velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(velo)
+	move_child(velo, $Fondo.get_index() + 1)
+	$Panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	$Panel.offset_left = 48
+	$Panel.offset_top = 40
+	$Panel.offset_right = -48
+	$Panel.offset_bottom = -78
+	var titulo: Label = $Panel/Columna/Titulo
+	titulo.text = titulo.text.to_upper()
+	titulo.add_theme_font_override("font", UI.FONT_TITLE)
+	titulo.add_theme_font_size_override("font_size", 46)
+	for numero in range(1, 5):
+		var boton: Button = get_node("%%Cantidad%d" % numero)
+		boton.custom_minimum_size = Vector2(96, 76)
+		boton.add_theme_font_override("font", UI.FONT_TITLE)
+		boton.add_theme_font_size_override("font_size", 42)
+		boton.alignment = HORIZONTAL_ALIGNMENT_CENTER
+		get_node("%%Puesto%d" % numero).visible = false
+	var fila := HBoxContainer.new()
+	fila.add_theme_constant_override("separation", 18)
+	fila.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	%Paso2.add_child(fila)
+	%Paso2.move_child(fila, 0)
+	for numero in range(1, 5):
+		fila.add_child(_nueva_tarjeta(numero))
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 26)
+	barra.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	barra.offset_left = 56
+	barra.offset_top = -56
+	barra.offset_bottom = -22
+	barra.add_child(UI.hint("A", "Entrar / Elegir"))
+	barra.add_child(UI.hint("B", "Volver"))
+	add_child(barra)
+
+
+func _nueva_tarjeta(numero: int) -> Control:
+	var color: Color = UI.PLAYER_COLORS[numero - 1]
+	var caja := PanelContainer.new()
+	caja.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	caja.custom_minimum_size = Vector2(0, 250)
+	var estilo := StyleBoxFlat.new()
+	estilo.bg_color = Color(color, 0.12)
+	estilo.border_width_top = 6
+	estilo.border_color = color
+	estilo.content_margin_left = 18
+	estilo.content_margin_right = 18
+	estilo.content_margin_top = 14
+	estilo.content_margin_bottom = 16
+	caja.add_theme_stylebox_override("panel", estilo)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	caja.add_child(col)
+	col.add_child(UI.title("P%d" % numero, 40, color))
+	var dispositivo := UI.label("", 17, UI.TEXT_DIM, UI.FONT_UI)
+	col.add_child(dispositivo)
+	var hueco := Control.new()
+	hueco.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_child(hueco)
+	var estado := UI.label("", 24, UI.TEXT, UI.FONT_UI)
+	estado.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	col.add_child(estado)
+	_tarjetas.append({"caja": caja, "estilo": estilo, "dispositivo": dispositivo, "estado": estado})
+	return caja
+
+
+## Lo mismo que dice "JUGADOR n: Listo / libre", en la tarjeta: color, teclado o mando, y si entró.
+func _pintar_tarjeta(numero: int, humano) -> void:
+	if _tarjetas.size() < numero:
+		return
+	var t: Dictionary = _tarjetas[numero - 1]
+	var color: Color = UI.PLAYER_COLORS[numero - 1]
+	var en_juego := numero <= maxi(_cantidad, 1)
+	(t.caja as Control).modulate.a = 1.0 if en_juego or humano != null else 0.45
+	(t.estilo as StyleBoxFlat).bg_color = Color(color, 0.2 if humano != null else 0.08)
+	if humano != null:
+		t.dispositivo.text = "TECLADO" if humano.mando < 0 else "MANDO %d" % (humano.mando + 1)
+		t.estado.text = "¡LISTO!"
+		t.estado.label_settings.font_color = Color(0.24, 0.75, 0.35)
+	elif en_juego:
+		t.dispositivo.text = "LIBRE"
+		t.estado.text = "Aprieta A o una tecla de P%d para entrar" % numero if numero <= 3 else "Aprieta A en un mando para entrar"
+		t.estado.label_settings.font_color = UI.TEXT
+	else:
+		t.dispositivo.text = "CPU"
+		t.estado.text = "Lo juega la IA"
+		t.estado.label_settings.font_color = UI.TEXT_DIM

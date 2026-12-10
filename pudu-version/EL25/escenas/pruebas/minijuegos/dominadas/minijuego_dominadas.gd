@@ -49,6 +49,7 @@ var _botones_guardados := {}  # acción → sus botones (pase y remate se apagan
 
 
 func _ready() -> void:
+	_poner_cancha()
 	for puesto in GameManager.PUESTOS:
 		var cuerpo: CharacterBody3D = JUGADOR.instantiate()
 		for sobra in ["Cargas", "IndicadorCargas", "MiraTiro", "Golpes/Chilena"]:  # sin cargas, ni sus luces, ni chilena
@@ -69,6 +70,21 @@ func _ready() -> void:
 	_apagar_ayudas.call_deferred()
 	_apagar_pase_y_remate()
 	_jugar(range(GameManager.PUESTOS))
+
+
+## [mixto-kurt] Cambia la cancha de la escena por la de esta partida (la partida después usa la misma).
+func _poner_cancha() -> void:
+	var ruta: String = GameManager.CANCHAS.get(GameManager.cancha_para_jugar(), "")
+	var vieja := get_node_or_null("Cancha")
+	if ruta == "" or vieja == null or vieja.scene_file_path == ruta or not ResourceLoader.exists(ruta):
+		return
+	var nueva: Node = load(ruta).instantiate()
+	var lugar := vieja.get_index()
+	remove_child(vieja)
+	vieja.free()
+	nueva.name = "Cancha"
+	add_child(nueva)
+	move_child(nueva, lugar)
 
 
 func _process(delta: float) -> void:

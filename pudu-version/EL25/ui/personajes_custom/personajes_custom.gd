@@ -5,8 +5,24 @@
 # Las flechas (o la cruz) se mueven entre las opciones; izquierda/derecha (o A, o clic) cambia la opción. "Siguiente" pasa al minijuego de
 # dominadas. Esc o B vuelve al menú.
 # LARGO (~170 líneas): pantalla con muchas opciones. En la versión base: las listas de opciones en un .tres de data/.
-# Depende de: GameManager (autoload: nombre_puesto, APARIENCIA_POR_PUESTO, ir_a_dominadas) y jugador.tscn (vista previa).
+# [mixto-kurt] Estilo "Barrio Pro" (CREA TU JUGADOR): opciones en una columna a la izquierda, el personaje grande al
+#   centro con su luz, su ficha a la derecha y la barra de botones abajo. Fila nueva "Personaje": elige uno de los 6
+#   de Kurt (va a la partida como "personaje_kurt"). Con los personajes de Kurt, Camiseta, Color de pelo y Piel
+#   les cambian el color (kurt_polera, kurt_short, kurt_pelo, kurt_piel en modelo_kurt.gd; "El suyo" = como viene);
+#   cuerpo, peinado, barba y guata todavía no cambian nada: se ven como "Próximamente".
+# Depende de: GameManager (autoload: nombre_puesto, APARIENCIA_POR_PUESTO, ir_a_dominadas), jugador.tscn (vista previa)
+#   y StreetUI (kurt/, colores y letras).
 extends Control
+
+const UI := preload("res://kurt/scripts/ui/street_ui.gd")
+const MODELO_PERSONA := preload("res://escenas/pruebas/jugador/modelo/modelo_persona.gd")
+## Los 6 personajes de Kurt (kurt/resources/characters/<id>.tres) y sus nombres en pantalla.
+const PERSONAJES := ["nico", "tomi", "benja", "coke", "fena", "pato"]
+const NOMBRES_PERSONAJES := ["Nico", "Tomi", "Benja", "Coke", "Feña", "Pato"]
+## Filas de Pudú que los personajes de Kurt todavía no muestran.
+const SOLO_MUNECO := ["Cuerpo", "Peinado", "Barba", "Guata"]
+## [mixto-kurt] Tonos de piel para los personajes de Kurt (sRGB; el primero de la fila es "La suya", como viene).
+const PIELES_KURT := [Color(0.93, 0.72, 0.58), Color(0.8, 0.58, 0.42), Color(0.64, 0.42, 0.28), Color(0.44, 0.27, 0.17), Color(0.3, 0.18, 0.11)]
 
 const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 ## Camisetas de equipo: [valor de "camiseta" en el nodo Modelo, nombre en pantalla].
@@ -17,7 +33,7 @@ const PELOS := ["pelado", "corto", "moño", "calvo de arriba", "rastas", "mohica
 const NOMBRES_PELO := ["Pelao", "Corto", "Moño", "Calvo de arriba", "Rastas", "Mohicano", "Cola", "Partido", "Langüetiao"]
 const GUATAS := [0.0, 0.5, 1.0]
 const NOMBRES_GUATA := ["Plana", "Marcada", "Waton"]
-const FILAS := ["Jugador", "Camiseta", "Cuerpo", "Peinado", "Barba", "Color de pelo", "Piel", "Guata"]
+const FILAS := ["Jugador", "Personaje", "Camiseta", "Cuerpo", "Peinado", "Barba", "Color de pelo", "Piel", "Guata"]
 
 ## Colores de camiseta propia, en orden. Los primeros cuatro son los de cada puesto al entrar.
 @export var colores: Array[Color] = [
@@ -38,11 +54,16 @@ var _elegido: Array = []  # por puesto: {"Camiseta": i, "Cuerpo": i, ...}
 var _filas: Array[Button] = []
 var _con_piel: bool = false
 var _vista: Node3D = null
+var _con_kurt: bool = false  # el nodo Modelo usa los personajes de Kurt (modelo_kurt.gd)
+var _ficha_nombre: Label
+var _ficha_puesto: Label
+var _fondo_nombre: Label
 
 
 func _ready() -> void:
 	var prueba := JUGADOR.instantiate()
 	_con_piel = "color_piel" in prueba.get_node("Cuerpo/Modelo")
+	_con_kurt = "personaje_kurt" in prueba.get_node("Cuerpo/Modelo") and bool(prueba.get_node("Cuerpo/Modelo").get("usar_personajes_kurt"))
 	prueba.free()
 	var total_camisetas: int = colores.size() + EQUIPOS.size()
 	for puesto in GameManager.PUESTOS:
@@ -53,6 +74,8 @@ func _ready() -> void:
 	for fila in FILAS:
 		if fila == "Piel" and not _con_piel:
 			continue
+		if fila == "Personaje" and not _con_kurt:
+			continue
 		var boton := Button.new()
 		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		boton.add_theme_font_size_override("font_size", 22)
@@ -61,8 +84,13 @@ func _ready() -> void:
 		boton.pressed.connect(_cambiar.bind(fila, 1))
 		boton.gui_input.connect(_flechas.bind(boton))
 		%Filas.add_child(boton)
+		if _con_kurt and fila in SOLO_MUNECO:
+			boton.disabled = true  # todavía no se ve con los personajes de Kurt
+			boton.focus_mode = Control.FOCUS_NONE
+			continue
 		_filas.append(boton)
-	# Arriba / abajo recorre las opciones en orden (están en dos columnas); izquierda / derecha cambia la opción.
+	_estilo_barrio()
+	# Arriba / abajo recorre las opciones en orden; izquierda / derecha cambia la opción.
 	for i in _filas.size():
 		_filas[i].focus_neighbor_top = _filas[i - 1].get_path() if i > 0 else NodePath()
 		_filas[i].focus_neighbor_bottom = _filas[i + 1].get_path() if i < _filas.size() - 1 else %Siguiente.get_path()
@@ -83,22 +111,27 @@ func _unhandled_input(evento: InputEvent) -> void:
 func _inicial(puesto: int) -> Dictionary:
 	var base: Dictionary = GameManager.apariencia_de(puesto)
 	var camiseta: int = colores.find(base.get("color_polera", colores[0]))
-	return {"Camiseta": camiseta if camiseta >= 0 else puesto % colores.size(), "Cuerpo": 1 if base.get("mujer", false) else 0,
+	var inicial := {"Personaje": puesto % PERSONAJES.size(), "Camiseta": camiseta if camiseta >= 0 else puesto % colores.size(), "Cuerpo": 1 if base.get("mujer", false) else 0,
 			"Peinado": maxi(PELOS.find(base.get("pelo", "pelado")), 0), "Barba": 1 if base.get("barba", false) else 0,
 			"Color de pelo": maxi(colores_pelo.find(base.get("color_pelo", colores_pelo[1])), 0),
 			"Piel": maxi(colores_piel.find(base.get("color_piel", colores_piel[0])), 0), "Guata": 0}
+	if _con_kurt:  # [mixto-kurt] parte con el pelo y la piel del personaje ("El suyo" / "La suya")
+		inicial["Color de pelo"] = 0
+		inicial["Piel"] = 0
+	return inicial
 
 
 ## Nombres de las opciones de una fila.
 func _opciones(fila: String) -> Array:
 	match fila:
 		"Jugador": return range(GameManager.PUESTOS).map(GameManager.nombre_puesto)
+		"Personaje": return NOMBRES_PERSONAJES
 		"Camiseta": return Array(nombres_colores) + EQUIPOS.map(func(e): return e[1])
 		"Cuerpo": return ["Hombre", "Mujer"]
 		"Peinado": return NOMBRES_PELO
 		"Barba": return ["No", "Sí"]
-		"Color de pelo": return Array(nombres_pelo)
-		"Piel": return Array(nombres_piel)
+		"Color de pelo": return (["El suyo"] if _con_kurt else []) + Array(nombres_pelo)
+		"Piel": return (["La suya"] if _con_kurt else []) + Array(nombres_piel)
 		_: return NOMBRES_GUATA
 
 
@@ -133,25 +166,41 @@ func _camiseta_tomada(indice: int, menos_puesto: int) -> bool:
 
 
 func _mostrar() -> void:
-	for boton in _filas:
+	for boton in %Filas.get_children():
 		var fila: String = boton.get_meta("fila")
+		if (boton as Button).disabled:
+			boton.text = "%s   ·   Próximamente" % fila
+			continue
 		var indice: int = _puesto if fila == "Jugador" else _elegido[_puesto][fila]
-		boton.text = "%s:  ◀ %s ▶" % [fila, _opciones(fila)[indice]]
+		boton.text = "%s   ◀  %s  ▶" % [fila, _opciones(fila)[indice]]
 	_vista_previa()
+	_pintar_ficha()
 
 
 ## Cómo se ve un puesto, listo para GameManager.vestir().
 func apariencia(puesto: int) -> Dictionary:
 	var e: Dictionary = _elegido[puesto]
 	var a := {"mujer": e["Cuerpo"] == 1, "pelo": PELOS[e["Peinado"]], "barba": e["Barba"] == 1,
-			"color_pelo": colores_pelo[e["Color de pelo"]], "guata": GUATAS[e["Guata"]], "con_polera": true}
-	if _con_piel:
+			"color_pelo": colores_pelo[maxi(e["Color de pelo"] - (1 if _con_kurt else 0), 0)], "guata": GUATAS[e["Guata"]], "con_polera": true}
+	if _con_piel and not _con_kurt:
 		a["color_piel"] = colores_piel[e["Piel"]]
+	if _con_kurt:
+		a["personaje_kurt"] = PERSONAJES[e["Personaje"]]
+		var nada := Color(0, 0, 0, 0)
+		a["kurt_pelo"] = colores_pelo[e["Color de pelo"] - 1] if e["Color de pelo"] > 0 else nada
+		a["kurt_piel"] = PIELES_KURT[e["Piel"] - 1] if e["Piel"] > 0 else nada
 	var camiseta: int = e["Camiseta"]
 	if camiseta < colores.size():
 		a.merge({"camiseta": "propia", "color_polera": colores[camiseta]})
+		if _con_kurt:
+			a.merge({"kurt_polera": colores[camiseta], "kurt_short": Color(0, 0, 0, 0)})
 	else:
 		var equipo: String = EQUIPOS[camiseta - colores.size()][0]
+		if _con_kurt:  # [mixto-kurt] los colores del equipo (los de modelo_persona: polera, borde, short)
+			var del_equipo: Array = MODELO_PERSONA.EQUIPOS.get(equipo, [])
+			var nada := Color(0, 0, 0, 0)
+			a["kurt_polera"] = del_equipo[0] if del_equipo.size() > 2 else nada
+			a["kurt_short"] = del_equipo[2] if del_equipo.size() > 2 else nada
 		if equipo == "a wata pela":  # solo sin polera: la guata es la que se eligió arriba (no se agrega guata)
 			a.merge({"camiseta": "propia", "con_polera": false}, true)
 		else:
@@ -191,3 +240,119 @@ func _siguiente() -> void:
 	for puesto in _elegido.size():
 		lista.append(apariencia(puesto))
 	GameManager.ir_a_dominadas(lista)
+
+
+# ---------------------------------------------------------------- estilo "Barrio Pro" (solo se ve; no cambia la lógica)
+## Columna de opciones a la izquierda, personaje grande al centro (fondo transparente y una luz en el piso), ficha a la
+## derecha y barra de botones abajo.
+func _estilo_barrio() -> void:
+	var velo := ColorRect.new()
+	velo.color = Color(UI.INK, 0.88)
+	velo.set_anchors_preset(Control.PRESET_FULL_RECT)
+	velo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(velo)
+	move_child(velo, $Fondo.get_index() + 1)
+	_fondo_nombre = UI.title("", 230, Color(UI.YELLOW, 0.07))
+	_fondo_nombre.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_fondo_nombre.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_fondo_nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fondo_nombre.position.y = 40
+	_fondo_nombre.label_settings.outline_size = 0
+	add_child(_fondo_nombre)
+	move_child(_fondo_nombre, velo.get_index() + 1)
+	var luz := TextureRect.new()
+	var g := Gradient.new()
+	g.colors = PackedColorArray([Color(UI.YELLOW, 0.35), Color(UI.YELLOW, 0.0)])
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.fill = GradientTexture2D.FILL_RADIAL
+	gt.fill_from = Vector2(0.5, 0.5)
+	gt.fill_to = Vector2(1.0, 0.5)
+	luz.texture = gt
+	luz.stretch_mode = TextureRect.STRETCH_SCALE
+	luz.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	luz.offset_left = -170
+	luz.offset_right = 170
+	luz.offset_top = -150
+	luz.offset_bottom = -90
+	luz.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(luz)
+	move_child(luz, _fondo_nombre.get_index() + 1)
+	# columna de opciones a la izquierda, a todo lo alto
+	$Panel.set_anchors_preset(Control.PRESET_LEFT_WIDE)
+	$Panel.offset_left = 40
+	$Panel.offset_top = 36
+	$Panel.offset_right = 470
+	$Panel.offset_bottom = -78
+	var titulo: Label = $Panel/Columna/Titulo
+	titulo.text = "CREA TU JUGADOR"
+	%Filas.columns = 1
+	%Filas.add_theme_constant_override("v_separation", 4)
+	$Panel/Columna.add_theme_constant_override("separation", 10)
+	$Panel/Columna/Pregunta.visible = false
+	var fila_chica := StyleBoxFlat.new()
+	fila_chica.bg_color = Color(UI.TEXT, 0.07)
+	fila_chica.skew = Vector2(UI.SKEW, 0)
+	fila_chica.content_margin_left = 18
+	fila_chica.content_margin_top = 4
+	fila_chica.content_margin_bottom = 4
+	var fila_foco := fila_chica.duplicate()
+	fila_foco.bg_color = UI.YELLOW
+	for boton in %Filas.get_children():
+		var b := boton as Button
+		b.add_theme_font_size_override("font_size", 18)
+		b.add_theme_stylebox_override("normal", fila_chica)
+		b.add_theme_stylebox_override("disabled", fila_chica)
+		for estado in ["focus", "hover", "pressed", "hover_pressed"]:
+			b.add_theme_stylebox_override(estado, fila_foco)
+	for b in [%Volver, %Siguiente]:
+		(b as Button).add_theme_font_size_override("font_size", 24)
+	# el personaje al centro, grande y sin fondo
+	$Vista.set_anchors_preset(Control.PRESET_CENTER)
+	$Vista.offset_left = -140
+	$Vista.offset_right = 260
+	$Vista.offset_top = -300
+	$Vista.offset_bottom = 300
+	var sv: SubViewport = $Vista/SubViewport
+	sv.transparent_bg = true
+	var ambiente: Environment = ($Vista/SubViewport/Mundo/WorldEnvironment as WorldEnvironment).environment
+	ambiente.background_mode = Environment.BG_CLEAR_COLOR
+	# ficha a la derecha
+	var ficha := PanelContainer.new()
+	ficha.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	ficha.offset_left = -300
+	ficha.offset_right = -40
+	ficha.offset_top = 36
+	add_child(ficha)
+	var col := UI.column(2)
+	ficha.add_child(col)
+	_ficha_puesto = UI.label("", 16, UI.YELLOW, UI.FONT_UI)
+	col.add_child(_ficha_puesto)
+	_ficha_nombre = UI.title("", 44)
+	col.add_child(_ficha_nombre)
+	var nota := UI.label("Cuerpo, peinado, barba y guata llegan cuando los personajes tengan pelo y cuerpo por piezas.", 15, UI.TEXT_DIM)
+	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	nota.custom_minimum_size.x = 220
+	nota.visible = _con_kurt
+	col.add_child(nota)
+	var barra := HBoxContainer.new()
+	barra.add_theme_constant_override("separation", 26)
+	barra.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	barra.offset_left = 56
+	barra.offset_top = -56
+	barra.offset_bottom = -22
+	barra.add_child(UI.hint("◀▶", "Cambiar"))
+	barra.add_child(UI.hint("A", "Siguiente opción"))
+	barra.add_child(UI.hint("B", "Volver al menú"))
+	add_child(barra)
+
+
+func _pintar_ficha() -> void:
+	if _ficha_nombre == null:
+		return
+	var color: Color = UI.PLAYER_COLORS[_puesto % UI.PLAYER_COLORS.size()]
+	_ficha_puesto.text = GameManager.nombre_puesto(_puesto).to_upper()
+	_ficha_puesto.label_settings.font_color = color
+	var nombre: String = NOMBRES_PERSONAJES[_elegido[_puesto]["Personaje"]] if _con_kurt else GameManager.nombre_puesto(_puesto)
+	_ficha_nombre.text = nombre.to_upper()
+	_fondo_nombre.text = nombre.to_upper()

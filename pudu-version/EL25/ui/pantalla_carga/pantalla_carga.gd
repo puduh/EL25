@@ -6,6 +6,8 @@
 #   3. TAPA unos cuadros más, mientras la tarjeta de video prepara los sombreadores de la cancha (los primeros cuadros
 #      se traban), y después SE DESVANECE.
 # También sirve para tapar el menú al abrir el juego (tapar()), igual que en el juego de Kurt.
+# [mixto-kurt] Antes de un PARTIDO, en vez de desvanecerse al tiro muestra la PREVIA unos segundos (con el juego en
+#   pausa): la cancha en una franja amarilla, los jugadores con su color y quién parte al arco. Luego se desvanece.
 # Depende de: kurt/scripts/ui/street_ui.gd (colores y letras de Kurt). No emite señales.
 extends CanvasLayer
 
@@ -14,6 +16,8 @@ const UI := preload("res://kurt/scripts/ui/street_ui.gd")
 ## Como mucho, segundos tapando mientras se prepara la cancha; y cuánto dura el desvanecido.
 @export var maximo_preparando: float = 6.0
 @export var desvanecer: float = 0.25
+## [mixto-kurt] Segundos que se ve la previa antes de un partido (0 = sin previa).
+@export var segundos_previa: float = 3.0
 
 var _escena := ""
 var _rutas: Array[String] = []
@@ -25,6 +29,8 @@ var _barra: ProgressBar
 var _texto: Label
 var _pelota: Control
 var _raiz: Control
+var _titulo := ""
+var _caja: Control
 
 
 ## Carga "escena" (y "extras", por ejemplo la cancha) detrás de la cortina y cambia a ella.
@@ -65,7 +71,7 @@ func _armar(titulo: String) -> void:
 	_raiz.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_raiz)
 	var fondo := ColorRect.new()
-	fondo.color = Color(0.05, 0.05, 0.06)
+	fondo.color = Color(0.071, 0.071, 0.078)
 	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_raiz.add_child(fondo)
 	var caja := VBoxContainer.new()
@@ -75,14 +81,21 @@ func _armar(titulo: String) -> void:
 	caja.alignment = BoxContainer.ALIGNMENT_CENTER
 	caja.add_theme_constant_override("separation", 14)
 	_raiz.add_child(caja)
-	var cabeza := UI.label("EL 25", 64, UI.YELLOW)
-	cabeza.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caja.add_child(cabeza)
-	var sub := UI.label(titulo, 28)
+	_caja = caja
+	_titulo = titulo
+	# [mixto-kurt] el logo (sin recuadro) en vez del texto "EL 25", y la cancha en Anton
+	var logo := TextureRect.new()
+	logo.texture = load("res://kurt/assets/ui/logo_el25.png")
+	logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	logo.custom_minimum_size = Vector2(300, 190)
+	logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caja.add_child(logo)
+	var sub := UI.title(titulo.to_upper(), 34)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	caja.add_child(sub)
 	_barra = ProgressBar.new()
-	_barra.custom_minimum_size = Vector2(460, 10)
+	_barra.custom_minimum_size = Vector2(460, 6)
 	_barra.show_percentage = false
 	_barra.max_value = 1.0
 	var lleno := StyleBoxFlat.new()
@@ -145,7 +158,108 @@ func _process(delta: float) -> void:
 			if (_cuadros > 12 and _parejos >= 6) or _t > maximo_preparando:
 				_fase = 2
 				_t = 0.0
+				if _es_partido() and segundos_previa > 0.0 and DisplayServer.get_name() != "headless":
+					_armar_previa()
+					get_tree().paused = true
+					_fase = 3
+		3:
+			_barra.value = 1.0
+			if _t >= segundos_previa:
+				get_tree().paused = false
+				_fase = 2
+				_t = 0.0
 		2:
 			_raiz.modulate.a = 1.0 - _t / desvanecer
 			if _t >= desvanecer:
 				queue_free()
+
+
+# ---------------------------------------------------------------- [mixto-kurt] previa del partido
+const RETRATOS := "res://kurt/assets/ui/retratos/%s.png"
+
+
+func _es_partido() -> bool:
+	return _escena.ends_with("Testing3d.tscn")
+
+
+## Franja amarilla con la cancha, los jugadores del partido (color, nombre, retrato) y la regla en una línea.
+func _armar_previa() -> void:
+	_caja.visible = false
+	var fondo := _raiz.get_child(0) as ColorRect
+	fondo.color.a = 0.82  # se ve la cancha (en pausa) detrás
+	var franja := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = UI.YELLOW
+	sb.skew = Vector2(-0.18, 0)
+	sb.content_margin_left = 70
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	franja.add_theme_stylebox_override("panel", sb)
+	franja.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	franja.offset_left = -40
+	franja.offset_right = 40
+	franja.offset_top = 40
+	franja.rotation = deg_to_rad(-3.0)
+	var nombre := UI.title(_titulo.replace(" (Kurt)", "").to_upper(), 86, UI.INK)
+	nombre.label_settings.outline_size = 0
+	franja.add_child(nombre)
+	_raiz.add_child(franja)
+	var sub := UI.label("EL 25   ·   PARTIDO", 20, UI.YELLOW, UI.FONT_UI)
+	sub.position = Vector2(70, 178)
+	_raiz.add_child(sub)
+	var fila := HBoxContainer.new()
+	fila.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	fila.offset_left = 60
+	fila.offset_right = -60
+	fila.offset_top = -380
+	fila.offset_bottom = -64
+	fila.alignment = BoxContainer.ALIGNMENT_CENTER
+	fila.add_theme_constant_override("separation", 36)
+	_raiz.add_child(fila)
+	var jugadores := get_tree().get_nodes_in_group("jugadores")
+	for i in jugadores.size():
+		fila.add_child(_ficha_previa(jugadores[i], i))
+	var regla := UI.label("EL PRIMERO EN LLEGAR A 25 GANA   ◆   EL QUE FALLA, VA AL ARCO", 18, UI.TEXT, UI.FONT_UI)
+	regla.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	regla.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	regla.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	regla.offset_top = -44
+	_raiz.add_child(regla)
+
+
+func _ficha_previa(jugador: Node, i: int) -> Control:
+	var color: Color = UI.PLAYER_COLORS[i % UI.PLAYER_COLORS.size()]
+	var col := VBoxContainer.new()
+	col.custom_minimum_size = Vector2(190, 0)
+	col.alignment = BoxContainer.ALIGNMENT_END
+	col.add_theme_constant_override("separation", 4)
+	if bool(jugador.get("al_arco")):
+		var arco := UI.title("PARTE AL ARCO", 18, UI.INK)
+		arco.label_settings.outline_size = 0
+		var etiqueta := PanelContainer.new()
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = UI.TEXT
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		etiqueta.add_theme_stylebox_override("panel", sb)
+		etiqueta.add_child(arco)
+		etiqueta.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		etiqueta.rotation = deg_to_rad(4.0)
+		col.add_child(etiqueta)
+	var modelo := jugador.get_node_or_null("Cuerpo/Modelo")
+	var id := String(modelo.get("personaje_puesto")) if modelo != null and modelo.get("personaje_puesto") != null else ""
+	if id != "" and ResourceLoader.exists(RETRATOS % id):
+		var retrato := TextureRect.new()
+		retrato.texture = load(RETRATOS % id)
+		retrato.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		retrato.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		retrato.custom_minimum_size = Vector2(190, 230)
+		col.add_child(retrato)
+	var raya := ColorRect.new()
+	raya.color = color
+	raya.custom_minimum_size = Vector2(0, 5)
+	col.add_child(raya)
+	var nombre := UI.title(String(jugador.get("nombre_jugador")).to_upper(), 30)
+	nombre.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	col.add_child(nombre)
+	return col

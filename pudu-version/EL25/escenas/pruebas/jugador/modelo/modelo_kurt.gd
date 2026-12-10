@@ -19,6 +19,18 @@ const KURT := "res://kurt/assets/characters/players/"
 const PERSONAJES_KURT := ["nico", "tomi", "benja", "coke", "fena", "pato"]
 const MIXAMO_KURT := preload("res://escenas/pruebas/jugador/modelo/mixamo/animaciones_mixamo_kurt.res")
 const STREET_LOOK := preload("res://kurt/scripts/visual/street_look.gd")
+const KIT_TENIDO := preload("res://kurt/assets/shaders/kit_tenido.gdshader")
+const PELO_TENIDO := preload("res://kurt/assets/shaders/pelo_tenido.gdshader")
+## [mixto-kurt] Colores con que vienen las texturas de cada personaje (sRGB, medidos de sus texturas):
+## polera, short, piel y el brillo promedio del pelo. Sirven para cambiarles el color sin perder sombras ni detalles.
+const ORIGINALES := {
+	"nico": [Color(0.708, 0.075, 0.084), Color(0.029, 0.029, 0.034), Color(0.696, 0.474, 0.321), 0.086],
+	"tomi": [Color(0.084, 0.141, 0.342), Color(0.885, 0.885, 0.865), Color(0.784, 0.526, 0.358), 0.033],
+	"benja": [Color(0.06, 0.06, 0.069), Color(0.222, 0.231, 0.25), Color(0.402, 0.238, 0.16), 0.007],
+	"coke": [Color(0.873, 0.863, 0.824), Color(0.15, 0.255, 0.521), Color(0.926, 0.677, 0.522), 0.061],
+	"fena": [Color(0.902, 0.797, 0.15), Color(0.082, 0.325, 0.625), Color(0.413, 0.223, 0.15), 0.07],
+	"pato": [Color(0.893, 0.421, 0.104), Color(0.069, 0.069, 0.078), Color(0.803, 0.597, 0.454), 0.062],
+}
 ## Animaciones de Kurt que se repiten solas.
 ## Huesos que se mueven al respirar y cuánto (1 = la amplitud entera).
 const RESPIRAN := {"mixamorig_Spine1": 0.6, "mixamorig_Spine2": 1.0, "mixamorig_Neck": -0.6, "mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5}
@@ -42,8 +54,16 @@ const CONTACTO := {"shoot": 8, "volley": 7, "skill": 4, "pass": 5, "header": 4, 
 @export var levantada_desde: float = 1.8
 @export var segundos_levantarse: float = 0.95
 @export var mezcla_levantada: float = 0.3
+@export_group("Colores sobre el personaje de Kurt")
+## [mixto-kurt] Los pone "Crea tu jugador" (GameManager.vestir). Alfa 0 = como viene el personaje.
+@export var kurt_polera: Color = Color(0, 0, 0, 0)
+@export var kurt_short: Color = Color(0, 0, 0, 0)
+@export var kurt_pelo: Color = Color(0, 0, 0, 0)
+@export var kurt_piel: Color = Color(0, 0, 0, 0)
 
 var _kurt: AnimationPlayer
+## [mixto-kurt] El personaje de Kurt que quedó puesto ("nico", "tomi"...). Lo lee la presentación previa al partido.
+var personaje_puesto := ""
 var _estirada_antes: bool = false
 var _lesion_antes: bool = false
 var _quieto := "idle"  # la animación de estar quieto (la respiración)
@@ -60,7 +80,8 @@ func _ready() -> void:
 
 
 func _armar_kurt() -> void:
-	var modelo: Node3D = load(KURT + _elegir_personaje() + ".glb").instantiate()
+	personaje_puesto = _elegir_personaje()
+	var modelo: Node3D = load(KURT + personaje_puesto + ".glb").instantiate()
 	modelo.rotation.y = PI  # el modelo mira hacia +Z; el juego usa −Z como adelante
 	add_child(modelo)
 	var esqueleto: Skeleton3D = modelo.find_child("Skeleton3D", true, false)
@@ -68,6 +89,7 @@ func _armar_kurt() -> void:
 	var alto_modelo := esqueleto.get_bone_global_rest(cabeza).origin.y + 0.12 if cabeza >= 0 else 1.8
 	modelo.scale = Vector3.ONE * altura / alto_modelo
 	STREET_LOOK.dress_character(modelo)
+	_tenir_despues(modelo)
 	_kurt = modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_animador = _kurt  # para lo que use modelo_persona (_accion)
 	for nombre in EN_BUCLE:
@@ -83,6 +105,61 @@ func _armar_kurt() -> void:
 		if chilena != null:
 			chilena.empezo.connect(_al_empezar_chilena)
 		_conectar_pelota.call_deferred()
+
+
+## Los colores se ponen un par de cuadros después de armar el modelo: compilar los shaders de color justo en el
+## mismo cuadro que los del personaje recién cargado dejaba a Godot trabado (visto al probar con Vulkan por software).
+func _tenir_despues(modelo: Node) -> void:
+	if kurt_polera.a == 0.0 and kurt_short.a == 0.0 and kurt_pelo.a == 0.0 and kurt_piel.a == 0.0:
+		return
+	for _i in 2:
+		await get_tree().process_frame
+	if is_instance_valid(modelo):
+		_tenir(modelo)
+
+
+## [mixto-kurt] Le cambia el color a la polera, el short, el pelo y la piel (solo lo elegido en "Crea tu jugador").
+func _tenir(modelo: Node) -> void:
+	var original: Array = ORIGINALES.get(personaje_puesto, [])
+	if original.is_empty() or (kurt_polera.a == 0.0 and kurt_short.a == 0.0 and kurt_pelo.a == 0.0 and kurt_piel.a == 0.0):
+		return
+	for n in modelo.find_children("*", "MeshInstance3D", true, false):
+		var mi := n as MeshInstance3D
+		for i in mi.mesh.get_surface_count():
+			var m := mi.get_surface_override_material(i) as BaseMaterial3D
+			if m == null:
+				continue
+			var nombre := m.resource_name.to_lower()
+			if "kit" in nombre and (kurt_polera.a > 0.0 or kurt_short.a > 0.0):
+				var kit := ShaderMaterial.new()
+				kit.shader = KIT_TENIDO
+				kit.set_shader_parameter("textura", m.albedo_texture)
+				kit.set_shader_parameter("con_normal", m.normal_enabled and m.normal_texture != null)
+				kit.set_shader_parameter("textura_normal", m.normal_texture)
+				kit.set_shader_parameter("fuerza_normal", m.normal_scale)
+				kit.set_shader_parameter("rugosidad", m.roughness)
+				kit.set_shader_parameter("polera_original", _rgb(original[0]))
+				kit.set_shader_parameter("polera_nueva", kurt_polera)
+				kit.set_shader_parameter("short_original", _rgb(original[1]))
+				kit.set_shader_parameter("short_nuevo", kurt_short)
+				mi.set_surface_override_material(i, kit)
+			elif ("hair" in nombre or "eyebrow" in nombre) and kurt_pelo.a > 0.0:
+				var pelo := ShaderMaterial.new()
+				pelo.shader = PELO_TENIDO
+				pelo.set_shader_parameter("textura", m.albedo_texture)
+				pelo.set_shader_parameter("color_nuevo", _rgb(kurt_pelo))
+				var ceja := "eyebrow" in nombre
+				pelo.set_shader_parameter("brillo_medio", 0.03 if ceja else original[3])
+				pelo.set_shader_parameter("oscurecer", 0.7 if ceja else 1.0)
+				pelo.set_shader_parameter("rugosidad", m.roughness)
+				mi.set_surface_override_material(i, pelo)
+			elif "skin" in nombre and kurt_piel.a > 0.0:
+				var base: Color = original[2]  # la piel solo se multiplica: así sigue con su translucidez (SSS)
+				m.albedo_color = Color(kurt_piel.r / base.r, kurt_piel.g / base.g, kurt_piel.b / base.b)
+
+
+static func _rgb(c: Color) -> Vector3:
+	return Vector3(c.r, c.g, c.b)
 
 
 ## El personaje del Inspector, o uno distinto por jugador según su orden en el grupo "jugadores".
