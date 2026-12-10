@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="CharacterData" load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://kurt/scripts/player/character_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://kurt/assets/characters/textures/shirt_2.png" id="2"]
+[ext_resource type="Texture2D" path="res://kurt/assets/characters/textures/shorts_2.png" id="3"]
+[ext_resource type="Texture2D" path="res://kurt/assets/characters/textures/face_2.png" id="4"]
+[ext_resource type="PackedScene" path="res://kurt/assets/characters/players/benja.glb" id="5"]
+
+[resource]
+script = ExtResource("1")
+model = ExtResource("5")
+display_name = "Benja"
+shirt = ExtResource("2")
+shorts = ExtResource("3")
+face = ExtResource("4")
+skin_color = Color(0.55, 0.36, 0.24, 1)
+hair_style = 1
+hair_color = Color(0.05, 0.04, 0.03, 1)
+cap_color = Color(0.2,0.6,0.3,1)
+shoe_color = Color(0.3,0.9,0.5,1)
+speed = 1.08
+shot_power = 1.0
+accuracy = 0.65
+keeping = 0.45

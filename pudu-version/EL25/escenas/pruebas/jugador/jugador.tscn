@@ -7,7 +7,7 @@
 [ext_resource type="Script" uid="uid://bxv1vcolq47px" path="res://escenas/pruebas/jugador/golpes/golpe_remate.gd" id="6_remate"]
 [ext_resource type="Script" uid="uid://bhmc7wa72krxv" path="res://escenas/pruebas/feedback/feedback_dominadas.gd" id="7_feedback"]
 [ext_resource type="Script" uid="uid://k5fqsvg74u38" path="res://escenas/pruebas/jugador/zonas_toque.gd" id="8_zonas"]
-[ext_resource type="Script" uid="uid://dk4qo1cw7jn5j" path="res://escenas/pruebas/jugador/modelo/modelo_persona.gd" id="9_modelo"]
+[ext_resource type="Script" path="res://escenas/pruebas/jugador/modelo/modelo_kurt.gd" id="9_modelo"]
 [ext_resource type="Script" uid="uid://dixqsa6p358fx" path="res://escenas/pruebas/jugador/zona_atajada.gd" id="10_atajada"]
 [ext_resource type="Script" uid="uid://cki310s5uktmp" path="res://escenas/pruebas/feedback/anillo_carga.gd" id="11_anillo"]
 [ext_resource type="Script" uid="uid://5dtj3ml248ue" path="res://escenas/pruebas/feedback/destello_toque.gd" id="12_destello"]
