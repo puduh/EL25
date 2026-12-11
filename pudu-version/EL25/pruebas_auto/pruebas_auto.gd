@@ -74,6 +74,12 @@ func _correr() -> void:
 	await _limpiar()
 	_revisar("Arquero con la pelota: pase = saque", await _saque())
 	await _limpiar()
+	_revisar("Saque con Atajar apretado: la pelota no vuelve a sus manos", await _saque_sin_volver())
+	await _limpiar()
+	_revisar("El arquero no hace faltas (sin aviso ni reinicio)", await _arquero_sin_faltas())
+	await _limpiar()
+	_revisar("El arquero la toma (después de picar): cadena en 0 y último toque nulo", _atajada_reinicia_cadena())
+	await _limpiar()
 	var volea := [await _volea(0.95), await _volea(1.1), await _volea(1.25)]
 	_anotar("   (volea a 0,95 / 1,1 / 1,25 m: calidad %d / %d / %d %%)" % [volea[0] * 100, volea[1] * 100, volea[2] * 100])
 	await _limpiar()
@@ -223,6 +229,39 @@ func _saque() -> bool:
 	_arquero.intentar_golpe("Pase")
 	await _esperar(10)
 	return la_tenia and not _arquero.tiene_pelota_en_manos() and _arbitro.ultimo_golpe == "saque manos"
+
+
+## [mixto] Saca y sigue apretando Atajar: antes la volvía a tomar al tiro (había que lanzarla 3 veces).
+func _saque_sin_volver() -> bool:
+	_pelota.reiniciar()
+	_arquero.dar_pelota(_pelota)
+	await _esperar(10)
+	_arquero.intentar_golpe("Pase")
+	for _i in 20:
+		_arquero.atajar()
+		await _esperar(1)
+	return not _arquero.tiene_pelota_en_manos()
+
+
+## [mixto] P1 la tiró, picó y el arquero la tomó: la cadena vuelve a 0 y nadie queda como último toque
+## (antes quedaba P1 y, si después salía, le cobraban "fuera" a él).
+func _atajada_reinicia_cadena() -> bool:
+	_arbitro.ultimo_toque = _pj
+	_arbitro.toques_en_cadena = 3
+	_arbitro.pico_despues_del_toque = true
+	_arbitro._al_atajar(_arquero)
+	return _arbitro.ultimo_toque == null and _arbitro.toques_en_cadena == 0
+
+
+## [mixto] Una falta del que está al arco no se cobra: no avisa (señal falta) ni reinicia.
+func _arquero_sin_faltas() -> bool:
+	var cobradas := [0]
+	var contar := func(_j, _m): cobradas[0] += 1
+	_arbitro.falta.connect(contar)
+	_arbitro._falta(_arquero, "prueba")
+	await _esperar(2)
+	_arbitro.falta.disconnect(contar)
+	return cobradas[0] == 0 and not _arbitro._reiniciando
 
 
 ## Pelota en el aire a "distancia" delante y a la altura ideal de la volea; remata y devuelve la calidad
@@ -903,6 +942,7 @@ func _mando() -> bool:
 ## Jugador quieto mirando a −Z en un lugar libre y la pelota en "lugar" (respecto a él), en el piso.
 ## Partida custom: la pantalla de personajes no deja repetir camiseta; la partida armada viste a cada uno y pone al arco al elegido.
 func _partida_custom() -> bool:
+	GameManager.humanos = [{"prefijo": "p1_", "mando": -1}, {"prefijo": "p2_", "mando": -1}]  # juegan 2: la fila Jugador pasa por 2
 	var pantalla: Control = load(GameManager.PERSONAJES_CUSTOM).instantiate()
 	add_child(pantalla)
 	pantalla._cambiar("Jugador", 1)  # se arma el puesto 2
