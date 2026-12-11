@@ -3,7 +3,7 @@
 #   · los golpes de cada jugador: pase (y globo), remate, chilena, quemar y saque. Mejor calidad (punto dulce) = más fuerte y un poco más agudo;
 #     en remates, a veces un grito del jugador; y la chilena fallida (señal sin_alcance);
 #   · la pelota: bote en el piso, roce con el cuerpo (pecho, cabeza, rodilla sin golpe) y choque con reja, muro o poste (más fuerte si va rápida);
-#   · la atajada, el gol, la falta, la pelota fuera (sin falta) y el final (se llegó a 25);
+#   · la atajada, el gol, la falta (faltas.wav de Pudú + el beep), la pelota fuera (sin falta; [mixto] apagado) y el final (se llegó a 25);
 #   · y de fondo, todo el partido, el ambiente (pájaros en los árboles), encima de la música.
 # La dominada NO está aquí: tiene su propio sonido en feedback_dominadas.gd.
 # Los sonidos están en audio/efectos/ (Mixkit, licencia libre sin crédito obligatorio: ver su LICENCIA.txt). Cada uno se cambia en el Inspector.
@@ -48,10 +48,14 @@ extends Node
 ## Gol: un golpe de espada metálica y, encima, una notificación de "desbloqueado".
 @export var gol: AudioStream = preload("res://audio/efectos/gol.wav")
 @export var gol_festejo: AudioStream = preload("res://audio/efectos/gol_festejo.wav")
-## Falta: una tecla de cajero automático, más grave (tono_falta: 1 = normal, menos = más grave).
-@export var falta: AudioStream = null  # [mixto] sin sonido de falta (pedido de Pudú; era res://audio/efectos/falta.wav)
-@export_range(0.3, 1.5) var tono_falta: float = 0.7
-@export var fuera: AudioStream = preload("res://audio/efectos/fuera.wav")
+## Falta: [mixto] suenan JUNTOS el sonido que eligió Pudú (FALTASS → faltas.wav) y el beep de siempre (falta.wav).
+## Tono: 1 = normal; más = más rápido y agudo; menos = más lento y grave.
+@export var falta: AudioStream = preload("res://audio/efectos/faltas.wav")
+@export_range(0.3, 2.0) var tono_falta: float = 1.2
+@export var falta_beep: AudioStream = preload("res://audio/efectos/falta.wav")
+@export_range(0.3, 1.5) var tono_falta_beep: float = 0.7
+## Pelota fuera sin falta: [mixto] sin sonido (pedido de Pudú 2026-12-10; era res://audio/efectos/fuera.wav).
+@export var fuera: AudioStream = null
 @export var fin: AudioStream = preload("res://audio/efectos/fin.wav")
 
 @export_group("Ambiente")
@@ -59,6 +63,13 @@ extends Node
 @export var ambiente: AudioStream = preload("res://audio/efectos/pajaros.wav")
 ## Volumen (dB) del ambiente: que se escuche sin tapar la música.
 @export var volumen_ambiente: float = 0.0
+
+@export_group("Solo la pelota (fondo del menú)")
+## [mixto] Encendido = solo suenan los golpes de la pelota (bote, roce con el cuerpo, pies, reja): sin faltas, gol,
+## atajada, gritos, final ni ambiente. Lo prende el menú para su partido de fondo; en la partida va apagado.
+@export var solo_pelota: bool = false
+## Decibeles que se suman a todos los sonidos (negativo = más bajo). El menú lo baja para su fondo.
+@export var volumen_extra: float = 0.0
 
 var _pelota: RigidBody3D
 var _velocidad_previa: float = 0.0
@@ -103,7 +114,7 @@ func _al_golpear(golpe: String, calidad: float) -> void:
 	if lista.is_empty():
 		return  # dominar: suena en feedback_dominadas.gd
 	var fraccion := 0.6 if calidad < 0.0 else clampf(calidad, 0.0, 1.0)  # saque y quemar: sin calidad
-	_sonar(lista.pick_random(), lerpf(volumen_golpe_malo, volumen_golpe_dulce, fraccion), 1.0 + 0.1 * fraccion)
+	_sonar(lista.pick_random(), lerpf(volumen_golpe_malo, volumen_golpe_dulce, fraccion), 1.0 + 0.1 * fraccion, true)
 	if lista == remate and randf() < probabilidad_grito:
 		_sonar(grito_karate if randf() < probabilidad_karate else grito_esfuerzo)
 
@@ -119,17 +130,18 @@ func _al_chocar_pelota(cuerpo: Node) -> void:
 	var fuerza := clampf(inverse_lerp(velocidad_minima, velocidad_fuerte, _velocidad_previa), 0.0, 1.0)
 	var volumen := lerpf(volumen_choque_suave, 0.0, fuerza)
 	if cuerpo.is_in_group("piso"):
-		_sonar(bote.pick_random(), volumen)
+		_sonar(bote.pick_random(), volumen, 1.0, true)
 	elif cuerpo.is_in_group("partes_jugador"):
 		if Time.get_ticks_msec() - _ultimo_golpe_ms > silencio_tras_golpe * 1000.0:
-			_sonar(roce_cuerpo.pick_random(), volumen)
+			_sonar(roce_cuerpo.pick_random(), volumen, 1.0, true)
 	else:
-		_sonar(choque.pick_random(), volumen)
+		_sonar(choque.pick_random(), volumen, 1.0, true)
 
 
 func _al_cobrar_falta(_jugador: Node, _motivo: String) -> void:
 	_cuadro_falta = Engine.get_physics_frames()
 	_sonar(falta, 0.0, tono_falta)
+	_sonar(falta_beep, 0.0, tono_falta_beep)
 
 
 ## Fuera sin falta (el árbitro decide en el mismo cuadro: si cobró falta, ya sonó el pito de falta).
@@ -139,12 +151,13 @@ func _al_salir_fuera() -> void:
 
 
 ## Toca un sonido en un reproductor nuevo que se borra solo al terminar (así varios pueden sonar a la vez).
-func _sonar(sonido: AudioStream, volumen: float = 0.0, tono: float = 1.0) -> void:
-	if sonido == null:
+## "de_pelota" = es la pelota pegando en algo (piso, cuerpo, pie, reja): lo único que suena con "solo_pelota".
+func _sonar(sonido: AudioStream, volumen: float = 0.0, tono: float = 1.0, de_pelota: bool = false) -> void:
+	if sonido == null or (solo_pelota and not de_pelota):
 		return
 	var reproductor := AudioStreamPlayer.new()
 	reproductor.stream = sonido
-	reproductor.volume_db = volumen
+	reproductor.volume_db = volumen + volumen_extra
 	reproductor.pitch_scale = tono
 	reproductor.bus = &"Efectos"
 	add_child(reproductor)
@@ -154,7 +167,7 @@ func _sonar(sonido: AudioStream, volumen: float = 0.0, tono: float = 1.0) -> voi
 
 ## El ambiente de fondo: un reproductor propio que vuelve a empezar cada vez que termina.
 func _sonar_ambiente() -> void:
-	if ambiente == null:
+	if ambiente == null or solo_pelota:
 		return
 	var reproductor := AudioStreamPlayer.new()
 	reproductor.stream = ambiente

@@ -3,8 +3,11 @@
 # Atrás: B del mando, Pase de cualquier jugador, Retroceso (borrar) o flecha izquierda.
 # Saltar todo: Start del mando o Esc. En la última página, "siguiente" también empieza la partida.
 # Las páginas (título, imagen y texto) se cambian en el Inspector del nodo raíz; las imágenes están en ui/tutorial/imagenes/.
-# Depende de: GameManager (autoload: empieza_al_arco, empezar_con_arquero). Señales: ninguna.
+# [mixto-kurt] Con el estilo de los menús de Kurt (StreetUI) y las imágenes con el gráfico actual.
+# Depende de: GameManager (autoload: empieza_al_arco, empezar_con_arquero) y StreetUI (kurt/). Señales: ninguna.
 extends Control
+
+const UI := preload("res://kurt/scripts/ui/street_ui.gd")
 
 ## Título de cada página (mismo orden que imagenes y textos).
 @export var titulos: PackedStringArray = []
@@ -20,6 +23,7 @@ var _escuchando: bool = false
 
 
 func _ready() -> void:
+	_estilo_barrio()
 	_mostrar()
 	await get_tree().create_timer(espera_inicio).timeout
 	_escuchando = true
@@ -84,10 +88,25 @@ func _cambiar(paso: int) -> void:
 func _mostrar() -> void:
 	if titulos.is_empty():
 		return
-	%Titulo.text = titulos[_pagina]
+	%Titulo.text = titulos[_pagina].to_upper()
 	%Imagen.texture = imagenes[_pagina] if _pagina < imagenes.size() else null
 	%Texto.text = textos[_pagina] if _pagina < textos.size() else ""
 	%Pagina.text = "%d / %d" % [_pagina + 1, titulos.size()]
+
+
+## [mixto-kurt] Mismo estilo que los menús ("Barrio Pro" de Kurt): fondo carbón, título amarillo en Anton y textos en
+## Barlow. Solo se ve distinto; las páginas y los botones no cambian. (Las imágenes las saca kurt/tools/captura_tutorial.gd.)
+func _estilo_barrio() -> void:
+	$Fondo.color = UI.INK
+	var ajustes := [[%Titulo, UI.FONT_TITLE, 56, UI.YELLOW], [%Texto, UI.FONT_TEXT, 30, UI.TEXT],
+			[$Columna/Abajo/Ayuda, UI.FONT_UI, 22, UI.TEXT_DIM], [%Pagina, UI.FONT_UI, 22, UI.YELLOW]]
+	for a in ajustes:
+		var etiqueta: Label = a[0]
+		var letra := LabelSettings.new()
+		letra.font = a[1]
+		letra.font_size = a[2]
+		letra.font_color = a[3]
+		etiqueta.label_settings = letra
 
 
 func _terminar() -> void:

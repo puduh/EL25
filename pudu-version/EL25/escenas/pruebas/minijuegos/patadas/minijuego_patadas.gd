@@ -11,6 +11,8 @@
 # LARGO (~340 líneas): turnos + 2 fases + reacciones. En la versión base: cada fase y las reacciones en su propio nodo.
 # Depende de: GameManager (participantes, perdedor, humano_de, nombre_puesto, apariencia_de, vestir, empezar_con_arquero),
 #   jugador.tscn (se crean aquí; su Control queda apagado y la patada es el gesto "patadon" de gestos_modelo.gd) y Barras (barras_patada.gd).
+# [mixto-kurt] Se juega en la cancha de Kurt de la partida (sin autos) y con animaciones de Kurt: el que perdió espera
+#   lamentándose, acusa el golpe ("hit") y el que pega una perfecta la festeja (modelo_kurt.gd: gesto, quieto_con).
 extends Node3D
 
 const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
@@ -66,6 +68,13 @@ const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 @export var arrastre: float = 0.35
 @export var pataleos: int = 3
 
+@export_group("Animaciones de Kurt (vacío = ninguna)")
+## [mixto-kurt] El que perdió espera las patadas con esta animación en bucle; al recibir una patada media o
+## perfecta, la de golpe; y el que pega una perfecta la festeja.
+@export var animacion_perdedor: String = "lament"
+@export var animacion_golpe: String = "hit"
+@export var animacion_festejo: String = "celebrate"
+
 @export_group("Sonidos (bus Efectos; vacío = sin sonido)")
 ## Golpe del pie en el trasero (suenan los dos juntos: el pelotazo y el golpe al cuerpo).
 @export var sonido_patada: AudioStream = preload("res://audio/efectos/remate_2.wav")
@@ -89,6 +98,9 @@ var _pateador: CharacterBody3D = null  # el que está pateando (las barras lo si
 
 
 func _ready() -> void:
+	_poner_cancha()
+	for auto in get_tree().get_nodes_in_group("auto"):  # [mixto] en la Calle no pasan autos durante el castigo
+		auto.queue_free()
 	var perdedor: int = GameManager.perdedor if GameManager.perdedor >= 0 else GameManager.PUESTOS - 1
 	var puestos: int = maxi(GameManager.participantes.size(), GameManager.PUESTOS)
 	_perdedor = _crear(perdedor, lugar_perdedor)
@@ -103,6 +115,22 @@ func _ready() -> void:
 	%VolverMenu.pressed.connect(GameManager.ir_al_menu)
 	_apagar_ayudas.call_deferred()
 	_patadas(pateadores)
+
+
+## [mixto-kurt] El castigo se hace en la cancha de Kurt de la partida que se acaba de jugar (si no hay, una al azar),
+## igual que las dominadas. Abierto directo con F6 queda en una cancha al azar.
+func _poner_cancha() -> void:
+	var ruta: String = GameManager.CANCHAS.get(GameManager.cancha_para_jugar(), "")
+	var vieja := get_node_or_null("Cancha")
+	if ruta == "" or vieja == null or vieja.scene_file_path == ruta or not ResourceLoader.exists(ruta):
+		return
+	var nueva: Node = load(ruta).instantiate()
+	var lugar := vieja.get_index()
+	remove_child(vieja)
+	vieja.free()
+	nueva.name = "Cancha"
+	add_child(nueva)
+	move_child(nueva, lugar)
 
 
 func _unhandled_input(evento: InputEvent) -> void:
@@ -148,6 +176,7 @@ func _llegar() -> void:
 func _patadas(pateadores: Array) -> void:
 	var total := pateadores.size()
 	%Aviso.text = "%s, TE GANASTE %d %s EN LA RAJA" % [_perdedor.nombre_jugador, total, "PATADA" if total == 1 else "PATADAS"]
+	_animar(_perdedor, "quieto_con", animacion_perdedor)  # [mixto-kurt] espera lamentándose, no tieso
 	await _esperar(2.0)
 	for i in total:
 		var cuerpo: CharacterBody3D = pateadores[i][1]
@@ -253,7 +282,10 @@ func _resultado(certero: bool, fuerza: float) -> void:
 		return
 	_sonar(sonido_patada)
 	_sonar(sonido_golpe)
+	if fuerza >= fuerza_media:
+		_animar(_perdedor, "gesto", animacion_golpe)  # [mixto-kurt] acusa el golpe con la animación de Kurt
 	if fuerza >= fuerza_perfecta:
+		_animar(_pateador, "gesto", animacion_festejo)
 		%Aviso.text = "¡FRACTURA DE ANO!"
 		_sonar(sonido_quejido, tono_quejido)
 		await _caida(modelo)
@@ -350,6 +382,14 @@ func _crear(puesto: int, lugar: Vector3) -> CharacterBody3D:
 	cuerpo.colocar(lugar + Vector3.UP * cuerpo.media_altura)
 	cuerpo.mirar_hacia(Vector3.FORWARD, true)
 	return cuerpo
+
+
+## [mixto-kurt] Le pide una animación de Kurt al Modelo del personaje (modelo_kurt.gd: "gesto" = una vez,
+## "quieto_con" = en bucle mientras está quieto). Con el muñeco de Pudú (sin esas funciones) no hace nada.
+func _animar(cuerpo: Node, metodo: String, animacion: String) -> void:
+	var modelo := cuerpo.get_node_or_null("Cuerpo/Modelo") if is_instance_valid(cuerpo) else null
+	if animacion != "" and modelo != null and modelo.has_method(metodo):
+		modelo.call(metodo, animacion)
 
 
 ## Las zonas de colores y textos de depuración (grupo "ayudas_visuales") no se ven en el minijuego.

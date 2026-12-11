@@ -28,10 +28,10 @@ const TUTORIAL := "res://ui/tutorial/tutorial.tscn"
 ## Canchas para elegir: nombre que se ve en el menú → escena (todas con el mismo marco que cancha_baby).
 ## Las que todavía no existen en la carpeta se saltan solas.
 const CANCHAS := {
-	"Barrio (Kurt)": "res://escenas/pruebas/cancha/cancha_barrio.tscn",
-	"Sintético (Kurt)": "res://escenas/pruebas/cancha/cancha_sintetico.tscn",
-	"Calle (Kurt)": "res://escenas/pruebas/cancha/cancha_calle.tscn",
-	"Valparaíso (Kurt)": "res://escenas/pruebas/cancha/cancha_valparaiso.tscn",
+	"Barrio": "res://escenas/pruebas/cancha/cancha_barrio.tscn",
+	"Sintético": "res://escenas/pruebas/cancha/cancha_sintetico.tscn",
+	"Calle": "res://escenas/pruebas/cancha/cancha_calle.tscn",
+	"Valparaíso": "res://escenas/pruebas/cancha/cancha_valparaiso.tscn",
 }
 ## Cuántos personajes hay en la partida (Testing3d tiene 4: los que no son humanos los juega la IA).
 const PUESTOS := 4
@@ -325,14 +325,10 @@ func humano_de(puesto: int) -> Dictionary:
 	return humanos[puesto] if puesto < humanos.size() else {}
 
 
-## Nombre de un puesto: los humanos "PLAYER n" (según sus teclas); los demás, su nombre sorteado (o "CPU n" si no hay).
+## Nombre de un puesto: [mixto] TODOS se llaman "PLAYER n" por su puesto (humanos y CPU; pedido de Pudú 2026-12-10).
+## Antes los de la CPU tenían nombres sorteados (nombres_cpu: Kurt, Dani, Naya…), que ya no se muestran.
 func nombre_puesto(puesto: int) -> String:
-	var humano := humano_de(puesto)
-	if not humano.is_empty():
-		return "PLAYER %s" % humano.prefijo.substr(1, 1)
-	if puesto < nombres_cpu.size() and nombres_cpu[puesto] != "":
-		return nombres_cpu[puesto]
-	return "CPU %d" % (puesto - maxi(humanos.size(), 1) + 1)
+	return "PLAYER %d" % (puesto + 1)
 
 
 func reiniciar_partida() -> void:

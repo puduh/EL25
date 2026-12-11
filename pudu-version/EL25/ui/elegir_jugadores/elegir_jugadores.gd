@@ -6,7 +6,7 @@
 # Cuando se unieron todos, empieza la partida: personajes y cancha al azar, cámara Lateral TV; los puestos que
 # sobran los juega la IA. Esc o B vuelve atrás.
 # En PARTIDA CUSTOM (GameManager.modo_custom), en vez de empezar la partida pasa a armar los personajes,
-# y en el paso 1 aparece el botón Cancha (cada clic pasa a la siguiente: Al azar, Cancha baby, Pasaje…).
+# y en el paso 1 aparecía el botón Cancha ([mixto] ahora oculto: la cancha se elige en el menú JUGAR).
 # [mixto-kurt] Estilo "Barrio Pro": título en Anton, una TARJETA por puesto (color del jugador, teclado o mando,
 #   ¿listo?) en vez de las líneas de texto, y la barra de botones abajo. La lógica de unirse no cambió: las tarjetas
 #   solo muestran lo mismo que las etiquetas Puesto1..4 (que siguen ahí, ocultas, para las pruebas automáticas).
@@ -30,7 +30,7 @@ func _ready() -> void:
 		boton.pressed.connect(_elegir_cantidad.bind(numero))
 	%Volver.pressed.connect(GameManager.ir_al_menu)
 	%Cantidad1.grab_focus()
-	%Cancha.visible = GameManager.modo_custom
+	%Cancha.visible = false  # [mixto] la cancha ya se elige en el menú JUGAR (estaba repetida; pedido de Pudú 2026-12-10)
 	%Cancha.pressed.connect(_siguiente_cancha)
 	if GameManager.modo_custom:
 		$Panel/Columna/Titulo.text = "Partida custom"

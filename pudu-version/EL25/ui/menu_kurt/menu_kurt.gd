@@ -35,7 +35,7 @@ const MODELO_KURT := preload("res://escenas/pruebas/jugador/modelo/modelo_kurt.g
 
 @export_group("Fondo")
 ## Cancha del fondo al abrir (un nombre de GameManager.CANCHAS). Si ya elegiste una, se usa esa.
-@export var cancha_inicial: String = "Valparaíso (Kurt)"
+@export var cancha_inicial: String = "Valparaíso"
 ## "Tu jugador": personaje de Kurt que espera al lado de la cancha, y dónde (m, coordenadas de la partida).
 @export var tu_jugador: String = "nico"
 @export var lugar_jugador: Vector3 = Vector3(1.6, 0.25, 5.5)
@@ -51,6 +51,9 @@ const MODELO_KURT := preload("res://escenas/pruebas/jugador/modelo/modelo_kurt.g
 @export var viaje_camara: float = 1.4
 ## Con "Cancha: Al azar", cada cuántos segundos el fondo pasa a la siguiente cancha.
 @export var rotar_cada: float = 4.0
+## [mixto] Sonidos del partido de fondo: solo la pelota (bote, cuerpo, pies, reja), con estos decibeles menos
+## (negativo = más bajo). Sin faltas, gol, gritos ni ambiente.
+@export var volumen_sonidos_fondo: float = -8.0
 
 ## true después de la primera vez que se abre el menú (la cortina de carga solo tapa al abrir el juego).
 static var _ya_abierto := false
@@ -96,6 +99,10 @@ func _armar_fondo() -> void:
 			_partido.remove_child(sobra)
 			sobra.free()
 	_poner_cancha(_partido, _nombre_cancha)
+	var sonidos := _partido.get_node_or_null("Sonidos")
+	if sonidos != null:  # [mixto] en el fondo solo suena la pelota, más bajo (antes de entrar al árbol: así no parte el ambiente)
+		sonidos.set("solo_pelota", true)
+		sonidos.set("volumen_extra", volumen_sonidos_fondo)
 	add_child(_partido)
 	_partido.set("mostrar_ayudas", false)
 	_partido.set_process_unhandled_input(false)  # sus teclas (F2 cámaras, Retroceso ayudas) no corren en el menú

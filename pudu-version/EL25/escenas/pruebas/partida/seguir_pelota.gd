@@ -4,7 +4,8 @@
 #     al centro y suavizado lento).
 #   · Si la pelota sale del cuadro: sigue más (fracción mayor) y más rápido, pero siempre suavizado (sin saltos).
 #   · Solo trabaja cuando la cámara del rig es la que se está viendo.
-# Lo agrega partida_prueba.gd como hijo del rig "CamaraLateralTV" (nombre en "rig_con_seguimiento"). No emite señales.
+# Lo agrega partida_prueba.gd como hijo del rig "CamaraLateralTV" (nombre en "rig_con_seguimiento") y del rig
+# "vfifa23" (nombre en "rig_fifa", con sus propias perillas). No emite señales.
 # Depende de: la pelota (grupo "pelota") y un Camera3D dentro del rig.
 extends Node
 

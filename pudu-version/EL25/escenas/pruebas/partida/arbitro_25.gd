@@ -5,7 +5,7 @@
 # (puntos_25.gd los goles; marcador_25.gd las faltas; panel_partida.gd todo, para depurar).
 # Falta con "reiniciar_en_falta": todos a su lugar de inicio, el culpable va al arco con la pelota en las manos.
 # Después de un gol o una salida, la pelota vuelve a las manos del arquero. Si el ARQUERO la tira fuera del arco
-# (saque o quemar), no hay falta ni reinicio: el juego sigue con el rebote.
+# (saque o quemar), no hay falta ni reinicio: el juego sigue con el rebote. [mixto] El arquero nunca hace faltas.
 extends Node
 
 ## Un jugador tocó la pelota ("remate pies", "pecho", "saque manos"...).
@@ -136,6 +136,10 @@ func _al_gol() -> void:
 func _al_salir_fuera() -> void:
 	if _reiniciando:
 		return
+	var arquero := get_tree().get_first_node_in_group("arquero")
+	if arquero != null and arquero.tiene_pelota_en_manos():
+		_anotar("Fuera con la pelota en las manos del arquero: sigue el juego")  # [mixto] no es falta de nadie
+		return
 	if _quemando_por != null or (ultimo_toque != null and ultimo_toque.al_arco):
 		_quemando_por = null
 		_anotar("Fuera del arquero: sigue el juego")  # sin reinicio
@@ -153,10 +157,17 @@ func _al_atajar(arquero: Node) -> void:
 	if ultimo_toque != null and ultimo_toque != arquero and not pico_despues_del_toque:
 		_falta(ultimo_toque, "se la tiró al arquero")
 	else:
+		# [mixto] La tomó: la cadena vuelve a cero y el último toque queda NULO (pedido de Pudú 2026-12-10). Antes
+		# quedaba el que tiró, y si después la pelota salía, le cobraban "fuera" a él y se iba al arco.
+		_reiniciar_cadena()
 		_anotar("%s la tomó con las manos" % nombre(arquero))
 
 
 func _falta(jugador: Node, motivo: String) -> void:
+	# [mixto] EL ARQUERO NO HACE FALTAS (pedido de Pudú 2026-12-10): ni aviso, ni sonido, ni animación, ni reinicio.
+	if jugador.get("al_arco"):
+		_anotar("%s es el arquero: no hace faltas (%s)" % [nombre(jugador), motivo])
+		return
 	falta.emit(jugador, motivo)
 	_anotar("FALTA: %s AL ARCO (%s)" % [nombre(jugador), motivo])
 	if reiniciar_en_falta:

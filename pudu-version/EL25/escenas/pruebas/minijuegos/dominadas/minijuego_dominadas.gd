@@ -38,6 +38,18 @@ const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 ## A qué distancia (m) delante de él se acomoda la pelota el CPU.
 @export var distancia_cpu: float = 0.45
 
+@export_group("Los que esperan (que no se vean tiesos)")
+## [mixto] Cada uno, por su cuenta y a tiempos al azar, hace uno de estos gestos sutiles (armados en modelo_kurt.gd,
+## GESTOS_SUTILES), nunca el mismo dos veces seguidas. También sirve cualquier animación de Kurt (ej. "idle" = estirarse).
+@export var gestos_espera: PackedStringArray = ["el25/mirar_izquierda", "el25/mirar_derecha", "el25/mirar_suelo",
+		"el25/ladear_cabeza", "el25/cambiar_peso"]
+## Segundos al azar entre un gesto y el siguiente (mínimo, máximo): cada jugador tiene su propio reloj.
+@export var cada_cuanto_gesto: Vector2 = Vector2(6.0, 14.0)
+## Rapidez del gesto, al azar entre estas dos (1 = normal; menos = más tranquilo): así no se mueven iguales.
+@export var rapidez_gesto: Vector2 = Vector2(0.7, 0.95)
+## Prendido: solo se ve el que está dominando; los demás se esconden hasta su turno.
+@export var solo_mostrar_al_que_juega: bool = false
+
 var _cuerpos: Array = []  # un jugador por puesto
 var _toques: Array[int] = []
 var _turno: int = -1  # puesto que está dominando (−1 = nadie)
@@ -50,6 +62,9 @@ var _botones_guardados := {}  # acción → sus botones (pase y remate se apagan
 
 func _ready() -> void:
 	_poner_cancha()
+	# [mixto] En la Calle, durante las dominadas no pasan autos (atropellaban al que dominaba). En la partida siguen igual.
+	for auto in get_tree().get_nodes_in_group("auto"):
+		auto.queue_free()
 	for puesto in GameManager.PUESTOS:
 		var cuerpo: CharacterBody3D = JUGADOR.instantiate()
 		for sobra in ["Cargas", "IndicadorCargas", "MiraTiro", "Golpes/Chilena"]:  # sin cargas, ni sus luces, ni chilena
@@ -64,6 +79,7 @@ func _ready() -> void:
 		_quieto(cuerpo, true)
 		_cuerpos.append(cuerpo)
 		_toques.append(0)
+		_gestos_mientras_espera(cuerpo)
 	pelota.golpeada.connect(_al_tocar)
 	pelota.toco_piso.connect(_al_picar)
 	pelota.reinicio_con_r = false
@@ -124,6 +140,8 @@ func _jugar(puestos: Array) -> void:
 		await get_tree().create_timer(pausa_entre_turnos * 1.5).timeout
 		_jugar(peores)
 		return
+	for cuerpo in _cuerpos:  # al final se ven todos (también con "solo mostrar al que juega")
+		cuerpo.visible = true
 	%Aviso.text = "%s VA AL ARCO (%d %s)" % [GameManager.nombre_puesto(peores[0]), minimo, "toque" if minimo == 1 else "toques"]
 	await get_tree().create_timer(pausa_entre_turnos * 2.0).timeout
 	GameManager.ir_al_tutorial(peores[0])
@@ -134,6 +152,9 @@ func _un_turno(puesto: int) -> void:
 	_toques[puesto] = 0
 	cuerpo.colocar(lugar_turno + Vector3.UP * cuerpo.media_altura)
 	cuerpo.mirar_hacia(Vector3.FORWARD, true)
+	if solo_mostrar_al_que_juega:  # [mixto] los que esperan se esconden; el de turno se ve
+		for otro in _cuerpos:
+			otro.visible = otro == cuerpo
 	pelota.colocar(lugar_turno + Vector3(0, pelota.radio(), -0.5))
 	var humano := GameManager.humano_de(puesto)
 	if humano.is_empty():
@@ -213,6 +234,28 @@ func _terminar_turno() -> void:
 ## Quieto = no lee botones (espera su turno o ya jugó).
 func _quieto(cuerpo: Node, si: bool) -> void:
 	cuerpo.get_node("Control").process_mode = Node.PROCESS_MODE_DISABLED if si else Node.PROCESS_MODE_INHERIT
+
+
+## [mixto] Mientras no le toca, cada jugador hace un gesto de vez en cuando (a su propio tiempo, no todos juntos).
+func _gestos_mientras_espera(cuerpo: Node) -> void:
+	if gestos_espera.is_empty():
+		return
+	await get_tree().create_timer(randf_range(1.0, cada_cuanto_gesto.y)).timeout  # el primero, también al azar
+	var anterior := ""
+	while is_instance_valid(cuerpo) and cuerpo.is_inside_tree():
+		var modelo: Node = cuerpo.get_node("Cuerpo/Modelo")
+		var le_toca: bool = _turno >= 0 and _cuerpos[_turno] == cuerpo
+		var dura := 0.0  # lo que dura el gesto: la espera se cuenta después de que termina
+		var animador: AnimationPlayer = modelo.get("_kurt")
+		if not le_toca and modelo.has_method("gesto") and animador != null:
+			var opciones := Array(gestos_espera).filter(func(g): return g != anterior)
+			var nombre: String = opciones.pick_random() if not opciones.is_empty() else gestos_espera[0]
+			anterior = nombre
+			var rapidez := randf_range(rapidez_gesto.x, rapidez_gesto.y)
+			modelo.gesto(nombre, rapidez)
+			if animador.has_animation(nombre):
+				dura = animador.get_animation(nombre).length / rapidez
+		await get_tree().create_timer(dura + randf_range(cada_cuanto_gesto.x, cada_cuanto_gesto.y)).timeout
 
 
 func _lugar_en_fila(puesto: int) -> Vector3:

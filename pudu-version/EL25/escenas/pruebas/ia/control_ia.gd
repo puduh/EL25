@@ -53,6 +53,17 @@ const PERFILES := [
 ## Si le faltan más de estos metros para llegar a donde va, corre (como un humano manteniendo Correr).
 @export var distancia_correr: float = 3.0
 
+@export_group("Apoyo sin pelota (que no se vean de palo)")
+## Zona muerta: no se reubica mientras su lugar ideal no se aleje más que esto (m) de donde ya fue.
+## Se sortea por jugador entre x e y (así cada uno aguanta distinto). 0 = se reubica con cada paso (como antes).
+@export var margen_reubicar: Vector2 = Vector2(1.2, 2.4)
+## Segundos que tarda en reaccionar cuando su lugar ideal se salió de la zona muerta (sorteado cada vez entre x e y).
+@export var retraso_reubicar: Vector2 = Vector2(0.25, 0.9)
+## Variación propia de cada jugador (sorteada al empezar): ± metros a la distancia de apoyo y ± grados alrededor
+## de la pelota. Así no quedan todos a la misma distancia ni en fila.
+@export var variacion_distancia: float = 1.0
+@export var variacion_angulo: float = 20.0
+
 @export_group("Goles (lo primero)")
 ## A menos de esta distancia del arco (m) a veces busca un gol de lujo (cabezazo o chilena).
 @export var distancia_lujo: float = 8.0
@@ -113,12 +124,21 @@ var _lujo: String = ""  # gol de lujo que busca en esta jugada: "", "cabeza" o "
 var _trabado_desde_ms: int = -1  # desde cuándo empuja sin avanzar (−1 = no está trabado)
 var _al_humano: bool = false  # en esta jugada se la pasa al jugador sin IA
 var _blanco_saque: Node3D = null  # a quién le saca el arquero (se elige al tomar la pelota)
+# [mixto] Apoyo sin pelota: el lugar al que ya fue, desde cuándo puede moverse otra vez y su variación propia.
+var _apoyo: Vector3 = Vector3.INF  # INF = todavía no eligió (va directo la primera vez)
+var _reubicar_ms: int = -1
+var _margen_propio: float = 0.0
+var _distancia_propia: float = 0.0
+var _angulo_propio: float = 0.0
 
 
 func _ready() -> void:
 	process_physics_priority = -1  # como el Control: decide antes de que el jugador se mueva
 	if perfil == null:
 		perfil = PERFILES.pick_random()
+	_margen_propio = randf_range(margen_reubicar.x, margen_reubicar.y)
+	_distancia_propia = distancia_apoyo + randf_range(-variacion_distancia, variacion_distancia)
+	_angulo_propio = deg_to_rad(randf_range(-variacion_angulo, variacion_angulo))
 	_teclado = jugador.get_node_or_null("Control")
 	activar(activa)
 	jugador.golpeo.connect(_al_golpear_yo)
@@ -163,6 +183,8 @@ func _al_reiniciar() -> void:
 	_pico = false
 	_dominadas = 0
 	_nuevo_plan()
+	_apoyo = Vector3.INF
+	_reubicar_ms = -1
 	# El árbitro ya puso a todos en su lugar: ese es el lugar de espera.
 	(func(): _lugar_espera = jugador.global_position).call_deferred()
 
@@ -223,6 +245,7 @@ func _jugar_campo() -> void:
 	if _alguien_la_tiene_en_las_manos() or _prohibido(jugador) or _mas_cercano() != jugador:
 		_esperar()
 		return
+	_apoyo = Vector3.INF  # le toca la pelota: al volver a esperar elige su lugar de nuevo
 	if Time.get_ticks_msec() < _reaccion_hasta_ms:
 		_caminar(_objetivo)  # todavía reaccionando: sigue hacia donde iba
 		return
@@ -478,19 +501,33 @@ func _carga() -> float:
 
 ## No le toca: se ofrece de apoyo a "distancia_apoyo" de la pelota (del lado de su lugar de inicio, para
 ## que los jugadores no se amontonen), mirando la pelota y sin acercarse a ella.
+## [mixto] Sin sincronizarse: cada uno tiene su distancia y ángulo propios, no se mueve mientras su lugar ideal
+## quede dentro de su zona muerta (margen_reubicar) y, cuando sale, reacciona con un retraso sorteado.
 func _esperar() -> void:
 	var bola := _pelota.global_position
 	var lejos := jugador.global_position - bola
 	lejos.y = 0.0
 	if lejos.length() < distancia_respeto:
+		_apoyo = Vector3.INF  # muy cerca de la pelota: se aleja ya, sin zona muerta
 		_caminar(jugador.global_position + lejos.normalized())
 	else:
 		var lado := _lugar_espera - bola
 		lado.y = 0.0
-		var apoyo := bola + (lado.normalized() if lado.length() > 0.5 else lejos.normalized()) * distancia_apoyo
-		apoyo = _dentro_de_la_cancha(apoyo)
-		apoyo.y = jugador.global_position.y
-		_caminar(apoyo)
+		var hacia := (lado.normalized() if lado.length() > 0.5 else lejos.normalized()).rotated(Vector3.UP, _angulo_propio)
+		var ideal := _dentro_de_la_cancha(bola + hacia * _distancia_propia)
+		ideal.y = jugador.global_position.y
+		var ahora := Time.get_ticks_msec()
+		if _apoyo == Vector3.INF:
+			_apoyo = ideal
+		elif Vector2(ideal.x - _apoyo.x, ideal.z - _apoyo.z).length() <= _margen_propio:
+			_reubicar_ms = -1  # sigue dentro de su zona muerta: se queda donde está
+		elif _reubicar_ms < 0:
+			_reubicar_ms = ahora + int(randf_range(retraso_reubicar.x, retraso_reubicar.y) * 1000.0)
+		elif ahora >= _reubicar_ms:
+			_apoyo = ideal
+			_reubicar_ms = -1
+		_apoyo.y = jugador.global_position.y
+		_caminar(_apoyo)
 	jugador.mirar_hacia(bola - jugador.global_position)
 	jugador.fijar_mirada = true  # se reubica mirando la pelota
 
@@ -558,6 +595,13 @@ func _sacar() -> void:
 # ---------------------------------------------------------------- Ayudantes
 
 func _caminar(destino: Vector3) -> void:
+	# [mixto] Pasa el auto y su camino cruza la calle: se queda QUIETO en la orilla (sin caminar en el lugar).
+	var auto := get_tree().get_first_node_in_group("auto")
+	if auto != null and auto.cruzaria_la_calle(jugador, destino):
+		jugador.direccion_deseada = Vector3.ZERO
+		jugador.corriendo = false
+		_trabado_desde_ms = -1
+		return
 	var falta := destino - jugador.global_position
 	falta.y = 0.0
 	if falta.length() < 0.06:

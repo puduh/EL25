@@ -48,6 +48,8 @@ const FILAS := ["Jugador", "Personaje", "Camiseta", "Cuerpo", "Peinado", "Barba"
 ## Tonos de piel (tiñen la textura). Solo aparecen si el nodo Modelo tiene "color_piel".
 @export var colores_piel: Array[Color] = [Color(1, 1, 1), Color(0.85, 0.7, 0.6), Color(0.7, 0.55, 0.45), Color(0.55, 0.4, 0.3), Color(0.45, 0.32, 0.25)]
 @export var nombres_piel: PackedStringArray = ["Clara", "Trigueña", "Morena", "Oscura", "Muy oscura"]
+## [mixto] Cuadros que el personaje anterior sigue a la vista al cambiar algo (el nuevo tarda en ponerse sus colores).
+@export_range(1, 20) var cuadros_cambio: int = 6
 
 var _puesto: int = 0  # el que se está armando
 var _elegido: Array = []  # por puesto: {"Camiseta": i, "Cuerpo": i, ...}
@@ -124,7 +126,7 @@ func _inicial(puesto: int) -> Dictionary:
 ## Nombres de las opciones de una fila.
 func _opciones(fila: String) -> Array:
 	match fila:
-		"Jugador": return range(GameManager.PUESTOS).map(GameManager.nombre_puesto)
+		"Jugador": return range(_cuantos_juegan()).map(GameManager.nombre_puesto)
 		"Personaje": return NOMBRES_PERSONAJES
 		"Camiseta": return Array(nombres_colores) + EQUIPOS.map(func(e): return e[1])
 		"Cuerpo": return ["Hombre", "Mujer"]
@@ -133,6 +135,12 @@ func _opciones(fila: String) -> Array:
 		"Color de pelo": return (["El suyo"] if _con_kurt else []) + Array(nombres_pelo)
 		"Piel": return (["La suya"] if _con_kurt else []) + Array(nombres_piel)
 		_: return NOMBRES_GUATA
+
+
+## [mixto] La fila "Jugador" solo pasa por los que juegan ahora (los que se unieron, 1 a 4): con 1, queda fija en
+## PLAYER 1. Los puestos de la CPU parten con su personaje al azar.
+func _cuantos_juegan() -> int:
+	return clampi(GameManager.humanos.size(), 1, GameManager.PUESTOS)
 
 
 ## Izquierda / derecha sobre una fila: opción anterior / siguiente (sin mover la selección a otro botón).
@@ -172,7 +180,10 @@ func _mostrar() -> void:
 			boton.text = "%s   ·   Próximamente" % fila
 			continue
 		var indice: int = _puesto if fila == "Jugador" else _elegido[_puesto][fila]
-		boton.text = "%s   ◀  %s  ▶" % [fila, _opciones(fila)[indice]]
+		if _opciones(fila).size() == 1:
+			boton.text = "%s   %s" % [fila, _opciones(fila)[0]]  # una sola opción: fija, sin flechas
+		else:
+			boton.text = "%s   ◀  %s  ▶" % [fila, _opciones(fila)[indice]]
 	_vista_previa()
 	_pintar_ficha()
 
@@ -215,8 +226,8 @@ func camiseta_de(puesto: int) -> int:
 
 ## El personaje que se está armando, a la derecha (se vuelve a crear con cada cambio).
 func _vista_previa() -> void:
-	if _vista != null:
-		_vista.queue_free()
+	if _vista != null:  # [mixto] el anterior se queda unos cuadros, hasta que el nuevo ya tiene sus colores (sin flashazo)
+		_sacar_despues(_vista)
 	_vista = JUGADOR.instantiate()
 	GameManager.vestir(_vista.get_node("Cuerpo/Modelo"), apariencia(_puesto))
 	_vista.get_node("IA").activa = false
@@ -225,6 +236,13 @@ func _vista_previa() -> void:
 	_vista.colocar(Vector3(0, _vista.media_altura, 0))
 	_vista.mirar_hacia(Vector3.BACK, true)
 	_sin_ayudas.call_deferred(_vista)
+
+
+func _sacar_despues(vieja: Node) -> void:
+	for _i in cuadros_cambio:
+		await get_tree().process_frame
+	if is_instance_valid(vieja):
+		vieja.queue_free()
 
 
 ## Sin las zonas de colores ni textos de depuración (grupo "ayudas_visuales") en la vista previa.

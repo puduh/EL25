@@ -23,6 +23,20 @@ func _ready() -> void:
 		await _dominadas()
 		get_tree().quit()
 		return
+	if solo == "tutorial":  # [mixto-kurt] imágenes del tutorial (captura_tutorial.gd)
+		var tutorial: Node = load("res://kurt/tools/captura_tutorial.gd").new()
+		add_child(tutorial)
+		await tutorial.sacar(_salida)
+		get_tree().quit()
+		return
+	if solo == "revision":  # [mixto-kurt] tutorial, Crea tu jugador (1 jugador) y el minijuego de patadas
+		await _revision()
+		get_tree().quit()
+		return
+	if solo == "parpadeo":  # [mixto] Crea tu jugador sin flashazo + los que esperan en las dominadas
+		await _parpadeo()
+		get_tree().quit()
+		return
 	if solo == "pantallas":
 		await _pantallas()
 		get_tree().quit()
@@ -100,6 +114,49 @@ func _pantallas() -> void:
 	carga.call("_armar_previa")
 	await _esperar(20)
 	await _foto("8_previa")
+
+
+## [mixto-kurt] Para revisar la ronda del 2026-12-10: tutorial, Crea tu jugador con 1 jugador y el castigo de patadas.
+func _revision() -> void:
+	var tutorial: Node = load(GameManager.TUTORIAL).instantiate()
+	add_child(tutorial)
+	await _esperar(20)
+	await _foto("r1_tutorial")
+	tutorial.queue_free()
+	GameManager.humanos = [{"prefijo": "p1_", "mando": -1}]
+	var custom: Node = load(GameManager.PERSONAJES_CUSTOM).instantiate()
+	add_child(custom)
+	await _esperar(60)
+	await _foto("r2_crea_tu_jugador")
+	custom.queue_free()
+	GameManager.cancha = "Calle"
+	var patadas: Node = load(GameManager.MINIJUEGO_PATADAS).instantiate()
+	add_child(patadas)
+	await _esperar(150)
+	await _foto("r3_patadas_espera")
+	await _esperar(900)
+	await _foto("r4_patadas_turno")
+	GameManager.cancha = ""
+
+
+## [mixto] Crea tu jugador: cuadro a cuadro al cambiar Color de pelo (no debe verse otra polera ni un hueco);
+## después, los que esperan en las dominadas (fotos separadas: cada uno con sus gestos, a destiempo).
+func _parpadeo() -> void:
+	GameManager.humanos = [{"prefijo": "p1_", "mando": -1}]
+	var custom: Node = load(GameManager.PERSONAJES_CUSTOM).instantiate()
+	add_child(custom)
+	await _esperar(60)
+	custom.call("_cambiar", "Color de pelo", 1)
+	for i in 8:
+		await _foto("f%d" % i)
+	custom.queue_free()
+	GameManager.cancha = "Barrio"
+	var mini: Node = load(GameManager.MINIJUEGO_DOMINADAS).instantiate()
+	add_child(mini)
+	for i in 4:
+		await _esperar(90)
+		await _foto("d%d" % i)
+	GameManager.cancha = ""
 
 
 ## El minijuego de dominadas en cada cancha (la de la partida).

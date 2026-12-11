@@ -1,4 +1,4 @@
-# auto.gd — (rama mixto) EL AUTO de la cancha "Calle (Kurt)": cada cierto rato cruza un auto por la calle del pasaje.
+# auto.gd — (rama mixto) EL AUTO de la cancha "Calle": cada cierto rato cruza un auto por la calle del pasaje.
 # Receta de Kurt (kurt-version scripts/gameplay/traffic.gd), rehecha para el juego de Pudú:
 #   1) AVISO: suena la bocina, aparece "¡AUTOOO!" sobre la calle y el piso se pinta con franjas. El auto viene de lejos
 #      (se ve venir): quedan ~"segundos_aviso" para salirse.
@@ -76,17 +76,36 @@ func _ready() -> void:
 
 ## Hacia dónde salirse de la calle (dirección en el mundo, con rapidez 1) o ZERO si no hay peligro. Lo usa la IA.
 func salida_para(jugador: Node3D) -> Vector3:
-	if not _viene or _despistados.get(jugador, 0) > Time.get_ticks_msec():
+	if not _peligro_para(jugador):
 		return Vector3.ZERO
 	var lugar := to_local(jugador.global_position)
-	if lugar.z < _z - _medio_largo - 0.6 or _z - _medio_largo > tramo_cancha.y + 0.5:
-		return Vector3.ZERO  # el auto ya pasó por donde está él (o ya salió de la cancha)
 	if absf(lugar.x) >= a_salvo:
 		return Vector3.ZERO
 	var lado := signf(lugar.x) if absf(lugar.x) > 0.05 else 1.0
 	var salida := global_basis.x * lado
 	salida.y = 0.0
 	return salida.normalized()
+
+
+## ¿Ir desde donde está el jugador hasta "destino" lo metería en la calle mientras viene el auto? Lo usa la IA para
+## quedarse QUIETA en la orilla (con su animación de quieto) en vez de caminar contra el aviso sin avanzar.
+## Si ya está en la calle responde false: de eso se encarga salida_para (salirse corriendo).
+func cruzaria_la_calle(jugador: Node3D, destino: Vector3) -> bool:
+	if not _peligro_para(jugador):
+		return false
+	var desde := to_local(jugador.global_position)
+	var hasta := to_local(destino)
+	if absf(desde.x) < a_salvo:
+		return false
+	return absf(hasta.x) < a_salvo or signf(hasta.x) != signf(desde.x)
+
+
+## Viene un auto, el jugador lo escuchó (no está despistado) y el auto todavía no pasa por donde está él.
+func _peligro_para(jugador: Node3D) -> bool:
+	if not _viene or _despistados.get(jugador, 0) > Time.get_ticks_msec():
+		return false
+	var lugar := to_local(jugador.global_position)
+	return not (lugar.z < _z - _medio_largo - 0.6 or _z - _medio_largo > tramo_cancha.y + 0.5)
 
 
 ## Que pase un auto ya (pruebas).

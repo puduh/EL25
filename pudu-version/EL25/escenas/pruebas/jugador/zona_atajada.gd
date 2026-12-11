@@ -1,7 +1,8 @@
 # zona_atajada.gd — Las MANOS del que está AL ARCO (esfera alrededor del torso). Solo funcionan si "activa".
 # Botón atajar (mantener) con la pelota dentro de la zona → la TOMA y la lleva en las manos.
 # CHILENA (pelota.ultimo_golpe == "remate chilena"): solo la toma si está en la parte central (alcance_chilena).
-# Con la pelota en las manos: lanzar(false) = saque suave; lanzar(true) = QUEMAR (fuerte y recto).
+# Con la pelota en las manos: lanzar(false) = saque suave; lanzar(true) = QUEMAR (fuerte y recto). Después de lanzar,
+# "gracia_tras_lanzar" segundos sin poder volver a tomarla.
 # Sin el botón, la pelota solo rebota en el cuerpo (rechazo). La enciende jugador.gd (poner_al_arco).
 extends Area3D
 
@@ -30,14 +31,22 @@ signal atajada(pelota: Node3D)
 @export var rapidez_quemar: float = 18.0
 @export var angulo_quemar: float = 4.0
 
+@export_group("Después de lanzar")
+## [mixto] Segundos después de su saque o quemar en que el arquero NO puede volver a tomar la pelota. Al lanzar,
+## la pelota sale desde dentro de sus manos: sin esto, a veces la volvía a agarrar (había que lanzarla 3 veces).
+@export var gracia_tras_lanzar: float = 0.5
+
 ## La pelota que lleva en las manos (null = manos vacías).
 var pelota_en_manos: RigidBody3D = null
+var _lanzo_ms: int = -100000
 
 
 ## Intenta tomar la pelota (si está dentro de la zona). Devuelve true si la tomó.
 func tomar() -> bool:
 	if not activa or pelota_en_manos != null:
 		return false
+	if Time.get_ticks_msec() - _lanzo_ms < int(gracia_tras_lanzar * 1000.0):
+		return false  # recién la lanzó: no la vuelve a agarrar
 	for cuerpo in get_overlapping_bodies():
 		if cuerpo.is_in_group("pelota"):
 			if cuerpo.get("ultimo_golpe") == "remate chilena" and not _al_alcance(cuerpo, alcance_chilena):
@@ -72,6 +81,7 @@ func lanzar(quemar: bool) -> void:
 		return
 	var pelota := pelota_en_manos
 	soltar()
+	_lanzo_ms = Time.get_ticks_msec()
 	var angulo := deg_to_rad(angulo_quemar if quemar else angulo_saque)
 	var rapidez := rapidez_quemar if quemar else rapidez_saque
 	var velocidad: Vector3 = jugador.mirando * cos(angulo) * rapidez + Vector3.UP * sin(angulo) * rapidez

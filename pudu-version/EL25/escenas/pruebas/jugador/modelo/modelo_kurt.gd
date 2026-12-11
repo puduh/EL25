@@ -5,7 +5,8 @@
 # Feña, Pato: kurt/assets/characters/players/) con sus animaciones de captura de movimiento:
 #   · moverse: quieto (RESPIRACIÓN armada aquí, cada uno a su ritmo; el idle de Kurt se estiraba), trote, carrera y sprint (según la rapidez y si está corriendo) · en el aire: pose de patear.
 #   · golpes (señal golpeo de jugador.gd): pase, tiro, volea, cabezazo, taco (skill), saque y quemar (lanzar).
-#   · arquero: esperando, con la pelota en las manos, atajando y TIRARSE a un lado (cuando empieza la estirada).
+#   · arquero: esperando, con la pelota en las manos (quieto, o trotando: brazos de keeper_hold + piernas del trote),
+#     atajando y TIRARSE a un lado (cuando empieza la estirada).
 #   · lesión (chilena fallida): golpe. La dominada con el pie y la chilena no las tiene Kurt: se usan las de Mixamo de
 #     Pudú pasadas al esqueleto de Kurt (mixamo/animaciones_mixamo_kurt.res, con mixamo/convertir_mixamo_kurt.gd).
 # Cada golpe empieza en el cuadro de contacto que usaba Kurt (el golpe ya pasó cuando avisa jugador.gd).
@@ -34,7 +35,13 @@ const ORIGINALES := {
 ## Animaciones de Kurt que se repiten solas.
 ## Huesos que se mueven al respirar y cuánto (1 = la amplitud entera).
 const RESPIRAN := {"mixamorig_Spine1": 0.6, "mixamorig_Spine2": 1.0, "mixamorig_Neck": -0.6, "mixamorig_LeftShoulder": 0.5, "mixamorig_RightShoulder": 0.5}
-const EN_BUCLE := ["idle", "jog", "run", "sprint", "keeper_idle", "keeper_hold"]
+## [mixto] Idle: huesos que se inclinan al pasar el peso de un pie al otro (la columna compensa al revés) y los que
+## miran a los lados (1 = el ángulo entero).
+const BALANCEAN := {"mixamorig_Hips": 1.0, "mixamorig_Spine": -0.6, "mixamorig_Spine1": -0.3}
+const MIRAN := {"mixamorig_Head": 1.0, "mixamorig_Neck": 0.4}
+## Huesos "de arriba" (por parte del nombre): en el arquero que trota con la pelota salen de "keeper_hold".
+const ARRIBA := ["Spine", "Neck", "Head", "Shoulder", "Arm", "Hand"]
+const EN_BUCLE :=["idle", "jog", "run", "sprint", "keeper_idle", "keeper_hold"]
 ## Cuadro (a 30 por segundo) en que cada animación de Kurt toca la pelota: se empieza ahí.
 const CONTACTO := {"shoot": 8, "volley": 7, "skill": 4, "pass": 5, "header": 4, "throw": 6, "keeper_dive_l": 2,
 		"keeper_dive_r": 2, "hit": 1, "keeper_catch": 2}
@@ -54,6 +61,14 @@ const CONTACTO := {"shoot": 8, "volley": 7, "skill": 4, "pass": 5, "header": 4, 
 @export var levantada_desde: float = 1.8
 @export var segundos_levantarse: float = 0.95
 @export var mezcla_levantada: float = 0.3
+@export_group("Quieto (idle sutil)")
+## [mixto] Segundos de cada respiración y cuánto se mueve el pecho (grados).
+@export var idle_respiro_segundos: float = 3.6
+@export var idle_respiro_grados: float = 1.6
+## Grados que se ladea la cadera al pasar el peso de un pie al otro (0 = nada). Más de ~2 se ve que patina.
+@export var idle_balanceo_grados: float = 0.8
+## Grados que la cabeza mira a los lados (0 = siempre al frente).
+@export var idle_mirar_grados: float = 4.0
 @export_group("Colores sobre el personaje de Kurt")
 ## [mixto-kurt] Los pone "Crea tu jugador" (GameManager.vestir). Alfa 0 = como viene el personaje.
 @export var kurt_polera: Color = Color(0, 0, 0, 0)
@@ -67,6 +82,7 @@ var personaje_puesto := ""
 var _estirada_antes: bool = false
 var _lesion_antes: bool = false
 var _quieto := "idle"  # la animación de estar quieto (la respiración)
+var _con_pelota_trotando := ""  # arquero moviéndose con la pelota en las manos ("" = no se pudo armar)
 var _ritmo := 1.0
 var _fase_atropello := 0  # 0 = nada · 1 = cayendo / en el suelo · 2 = levantándose
 var _atropello_hasta := 0
@@ -96,7 +112,9 @@ func _armar_kurt() -> void:
 		if _kurt.has_animation(nombre):
 			_kurt.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 	_kurt.add_animation_library("mixamo", MIXAMO_KURT)
-	_quieto = respiracion(_kurt)
+	_quieto = respiracion(_kurt, idle_respiro_segundos, idle_respiro_grados, idle_balanceo_grados, idle_mirar_grados)
+	_con_pelota_trotando = arquero_trotando_con_pelota(_kurt)
+	gestos_sutiles(_kurt)  # [mixto] para los que esperan en las dominadas (los pide minijuego_dominadas.gd)
 	_ritmo = randf_range(0.85, 1.15)  # cada jugador respira a su ritmo (no van sincronizados)
 	_quieto_ya()
 	if cuerpo != null:
@@ -112,10 +130,12 @@ func _armar_kurt() -> void:
 func _tenir_despues(modelo: Node) -> void:
 	if kurt_polera.a == 0.0 and kurt_short.a == 0.0 and kurt_pelo.a == 0.0 and kurt_piel.a == 0.0:
 		return
+	modelo.visible = false  # [mixto] sin esto se ve un cuadro con la polera original (flashazo en Crea tu jugador)
 	for _i in 2:
 		await get_tree().process_frame
 	if is_instance_valid(modelo):
 		_tenir(modelo)
+		modelo.visible = true
 
 
 ## [mixto-kurt] Le cambia el color a la polera, el short, el pelo y la piel (solo lo elegido en "Crea tu jugador").
@@ -198,6 +218,9 @@ func _process(delta: float) -> void:
 	var velocidad := _ritmo
 	if cuerpo.al_arco and cuerpo.tiene_pelota_en_manos():
 		animacion = "keeper_hold"
+		if rapidez > rapidez_para_trotar and _con_pelota_trotando != "":
+			animacion = _con_pelota_trotando  # brazos con la pelota + piernas trotando
+			velocidad = rapidez / rapidez_del_trote
 	elif cuerpo.al_arco and cuerpo.esta_atajando():
 		animacion = "keeper_side" if rapidez > rapidez_para_trotar else "keeper_catch"
 	elif not cuerpo.is_on_floor() and absf(cuerpo.velocity.y) > 0.1:
@@ -308,25 +331,48 @@ func _al_tocar_pelota(por: Node, golpe: String) -> void:
 		_hacer("skill")
 
 
+## [mixto] Para los minijuegos: una animación de Kurt de una vez ("hit", "celebrate"…). Sin personaje de Kurt no hace nada.
+func gesto(nombre: String, velocidad := 1.0) -> void:
+	if usar_personajes_kurt:
+		_hacer(nombre, velocidad)
+
+
+## [mixto] Para los minijuegos: cambia la animación de "quieto" por otra de Kurt en bucle (ej. "lament", el que
+## perdió y espera las patadas). "" = vuelve a la respiración de siempre.
+func quieto_con(nombre: String) -> void:
+	if _kurt == null:
+		return
+	if nombre == "":
+		_quieto = respiracion(_kurt)
+	elif _kurt.has_animation(nombre):
+		_kurt.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
+		_quieto = nombre
+	_quieto_ya()
+
+
 ## Una animación de Kurt de una vez, desde su cuadro de contacto.
-func _hacer(nombre: String) -> void:
+func _hacer(nombre: String, velocidad := 1.0) -> void:
 	if _kurt == null or not _kurt.has_animation(nombre):
 		return
-	_accion(nombre, CONTACTO.get(nombre, 0) / 30.0, 1.0)
+	_accion(nombre, CONTACTO.get(nombre, 0) / 30.0, velocidad)
 
 
 # ---------------------------------------------------------------- quieto: respiración (en vez del "idle" de Kurt)
 ## El "idle" de Kurt (estirarse en bucle) se cambió por uno de RESPIRACIÓN armado aquí: la pose de quieto
 ## (primer cuadro del idle de Kurt) con el pecho y los hombros que suben y bajan un poco.
+## [mixto] IDLE SUTIL (pedido de Pudú 2026-12-10: ni el bailecito de Kurt ni una estatua): además de respirar,
+## cada "respiros_por_vuelta" respiraciones el peso pasa de un pie al otro (cadera de lado, el pecho compensa) y la
+## cabeza mira un poco a los lados, a otro ritmo (no se ve repetido). Cada jugador parte en un punto distinto.
 ## Lo usa también el menú (ui/menu_kurt). Devuelve el nombre de la animación ("el25/respirar").
-static func respiracion(animador: AnimationPlayer, periodo := 3.6, amplitud_grados := 1.6) -> String:
+static func respiracion(animador: AnimationPlayer, periodo := 3.6, amplitud_grados := 1.6, balanceo_grados := 0.8,
+		mirar_grados := 4.0, respiros_por_vuelta := 4) -> String:
 	if animador.has_animation("el25/respirar"):
 		return "el25/respirar"
 	var base := animador.get_animation("idle")
 	var a := Animation.new()
-	a.length = periodo
+	a.length = periodo * respiros_por_vuelta
 	a.loop_mode = Animation.LOOP_LINEAR
-	var pasos := 8
+	var pasos := 12 * respiros_por_vuelta  # llaves en toda la vuelta (12 por respiración: suave)
 	for t in base.get_track_count():
 		var tipo := base.track_get_type(t)
 		if tipo not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
@@ -341,18 +387,120 @@ static func respiracion(animador: AnimationPlayer, periodo := 3.6, amplitud_grad
 				a.scale_track_insert_key(n, 0.0, base.scale_track_interpolate(t, 0.0))
 			Animation.TYPE_ROTATION_3D:
 				var q := base.rotation_track_interpolate(t, 0.0)
-				var peso := 0.0
-				for hueso in RESPIRAN:
-					if ruta.ends_with(":" + hueso):
-						peso = RESPIRAN[hueso]
-				if peso == 0.0:
+				var hueso := ruta.get_slice(":", ruta.get_slice_count(":") - 1)
+				var peso: float = RESPIRAN.get(hueso, 0.0)
+				var lado: float = BALANCEAN.get(hueso, 0.0)
+				var mira: float = MIRAN.get(hueso, 0.0)
+				if peso == 0.0 and lado == 0.0 and mira == 0.0:
 					a.rotation_track_insert_key(n, 0.0, q)
 					continue
 				for i in pasos + 1:
-					var k := float(i) / pasos
-					var giro := deg_to_rad(amplitud_grados * peso) * (0.5 - 0.5 * cos(k * TAU))  # inhala y exhala
-					a.rotation_track_insert_key(n, k * periodo, q * Quaternion(Vector3.RIGHT, -giro))
-	var lib := AnimationLibrary.new()
-	lib.add_animation("respirar", a)
-	animador.add_animation_library("el25", lib)
+					var k := float(i) / pasos  # 0 a 1: una vuelta entera
+					var respiro := deg_to_rad(amplitud_grados * peso) * (0.5 - 0.5 * cos(k * respiros_por_vuelta * TAU))  # inhala y exhala
+					var peso_pie := deg_to_rad(balanceo_grados * lado) * sin(k * TAU)  # de un pie al otro, una vez por vuelta
+					var mirada := deg_to_rad(mirar_grados * mira) * (0.6 * sin(k * 2.0 * TAU) + 0.4 * sin(k * 3.0 * TAU + 1.0))
+					var giro := Quaternion(Vector3.RIGHT, -respiro) * Quaternion(Vector3.BACK, peso_pie) * Quaternion(Vector3.UP, mirada)
+					a.rotation_track_insert_key(n, k * a.length, q * giro)
+	_libreria_el25(animador).add_animation("respirar", a)
 	return "el25/respirar"
+
+
+## [mixto] GESTOS SUTILES de espera (pedido de Pudú 2026-12-11: "más tranquilo, sutiles, bien espaciados"). Kurt no
+## trae gestos de espera (su "idle" es un estirón muy notorio), así que se arman aquí sobre la pose de quieto: unos
+## pocos huesos giran unos grados, se quedan ahí un rato y vuelven. Parten y terminan en la pose de quieto (entran y
+## salen sin salto). Grados por hueso: x = cabecear (adelante/atrás), y = girar (mirar a un lado), z = ladear.
+const GESTOS_SUTILES := {
+	"mirar_izquierda": [4.0, {"mixamorig_Head": Vector3(0, 22, 0), "mixamorig_Neck": Vector3(0, 10, 0), "mixamorig_Spine2": Vector3(0, 4, 0)}],
+	"mirar_derecha": [4.0, {"mixamorig_Head": Vector3(0, -22, 0), "mixamorig_Neck": Vector3(0, -10, 0), "mixamorig_Spine2": Vector3(0, -4, 0)}],
+	"mirar_suelo": [3.5, {"mixamorig_Head": Vector3(14, 0, 0), "mixamorig_Neck": Vector3(8, 0, 0)}],
+	"ladear_cabeza": [3.5, {"mixamorig_Head": Vector3(0, 6, 10), "mixamorig_Neck": Vector3(0, 0, 4)}],
+	"cambiar_peso": [5.0, {"mixamorig_Hips": Vector3(0, 0, 3), "mixamorig_Spine": Vector3(0, 0, -2), "mixamorig_Spine1": Vector3(0, 0, -1)}],
+}
+
+
+## Arma los GESTOS_SUTILES en la librería "el25" ("el25/mirar_izquierda", …). Devuelve sus nombres.
+static func gestos_sutiles(animador: AnimationPlayer) -> PackedStringArray:
+	var nombres := PackedStringArray()
+	var base := animador.get_animation("idle")
+	var lib := _libreria_el25(animador)
+	for gesto_nombre: String in GESTOS_SUTILES:
+		nombres.append("el25/" + gesto_nombre)
+		if lib.has_animation(gesto_nombre):
+			continue
+		var dura: float = GESTOS_SUTILES[gesto_nombre][0]
+		var huesos: Dictionary = GESTOS_SUTILES[gesto_nombre][1]
+		var a := Animation.new()
+		a.length = dura
+		for t in base.get_track_count():
+			var tipo := base.track_get_type(t)
+			if tipo not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+				continue
+			var ruta := String(base.track_get_path(t))
+			var n := a.add_track(tipo)
+			a.track_set_path(n, base.track_get_path(t))
+			match tipo:
+				Animation.TYPE_POSITION_3D:
+					a.position_track_insert_key(n, 0.0, base.position_track_interpolate(t, 0.0))
+				Animation.TYPE_SCALE_3D:
+					a.scale_track_insert_key(n, 0.0, base.scale_track_interpolate(t, 0.0))
+				Animation.TYPE_ROTATION_3D:
+					var q := base.rotation_track_interpolate(t, 0.0)
+					var hueso := ruta.get_slice(":", ruta.get_slice_count(":") - 1)
+					if not huesos.has(hueso):
+						a.rotation_track_insert_key(n, 0.0, q)
+						continue
+					var grados: Vector3 = huesos[hueso]
+					for i in 21:
+						var k := float(i) / 20.0
+						# sube suave hasta el 35 %, se queda, y vuelve suave desde el 65 %
+						var e := smoothstep(0.0, 0.35, k) * (1.0 - smoothstep(0.65, 1.0, k))
+						var giro := Quaternion(Vector3.RIGHT, deg_to_rad(grados.x) * e) * Quaternion(Vector3.UP, deg_to_rad(grados.y) * e) \
+								* Quaternion(Vector3.BACK, deg_to_rad(grados.z) * e)
+						a.rotation_track_insert_key(n, k * dura, q * giro)
+		lib.add_animation(gesto_nombre, a)
+	return nombres
+
+
+## La librería "el25" del animador (las animaciones armadas aquí); la crea si no está.
+static func _libreria_el25(animador: AnimationPlayer) -> AnimationLibrary:
+	if animador.has_animation_library("el25"):
+		return animador.get_animation_library("el25")
+	var lib := AnimationLibrary.new()
+	animador.add_animation_library("el25", lib)
+	return lib
+
+
+# ---------------------------------------------------------------- arquero que se mueve con la pelota en las manos
+## [mixto] Kurt no tiene "caminar con la pelota en las manos": se arma aquí mezclando dos suyas, por huesos.
+## Piernas y cadera = el trote ("jog"); brazos, pecho y cabeza (los huesos de ARRIBA) = "keeper_hold" (la pelota en
+## las manos). Devuelve "el25/arquero_trota_con_pelota", o "" si al personaje le falta alguna de las dos.
+static func arquero_trotando_con_pelota(animador: AnimationPlayer, pose_brazos := 0.0) -> String:
+	if animador.has_animation("el25/arquero_trota_con_pelota"):
+		return "el25/arquero_trota_con_pelota"
+	if not animador.has_animation("jog") or not animador.has_animation("keeper_hold"):
+		return ""
+	var brazos := animador.get_animation("keeper_hold")
+	var a := animador.get_animation("jog").duplicate(true) as Animation
+	a.loop_mode = Animation.LOOP_LINEAR
+	for t in a.get_track_count():
+		var tipo := a.track_get_type(t)
+		var hueso := String(a.track_get_path(t)).get_slice(":", 1)  # "Skeleton3D:mixamorig_LeftArm" → el hueso
+		var b := brazos.find_track(a.track_get_path(t), tipo)
+		if b < 0 or not ARRIBA.any(func(parte: String) -> bool: return parte in hueso):
+			continue
+		if tipo not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+			continue
+		while a.track_get_key_count(t) > 0:
+			a.track_remove_key(t, 0)
+		# La pose de "keeper_hold" en el segundo "pose_brazos", fija: keeper_hold dura más que un paso del trote y
+		# repetir solo un pedazo hacía saltar los brazos en cada vuelta. El trote (cadera) ya mece el cuerpo.
+		var pose := minf(pose_brazos, brazos.length)
+		match tipo:
+			Animation.TYPE_POSITION_3D:
+				a.position_track_insert_key(t, 0.0, brazos.position_track_interpolate(b, pose))
+			Animation.TYPE_ROTATION_3D:
+				a.rotation_track_insert_key(t, 0.0, brazos.rotation_track_interpolate(b, pose))
+			Animation.TYPE_SCALE_3D:
+				a.scale_track_insert_key(t, 0.0, brazos.scale_track_interpolate(b, pose))
+	_libreria_el25(animador).add_animation("arquero_trota_con_pelota", a)
+	return "el25/arquero_trota_con_pelota"

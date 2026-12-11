@@ -36,6 +36,24 @@ const SEGUIR_PELOTA := preload("res://escenas/pruebas/partida/seguir_pelota.gd")
 ## "SeguirPelota" que cuelga del rig, en la pestaña Remoto). Vacío = ninguna.
 @export var rig_con_seguimiento: String = "CamaraLateralTV"
 
+@export_group("Cámara FIFA 23 (sigue el balón)")
+## [mixto] Rig de la cámara lateral baja "FIFA 23": también sigue el balón, más pegada que la Lateral TV (su ángulo,
+## alto y distancia quedan como en el editor). Vacío = quieta, como antes.
+@export var rig_fifa: String = "vfifa23"
+## Cuánto lo sigue a lo ancho (a lo largo de la línea lateral) y a lo hondo (hacia el arco). 1 = lo sigue entero.
+@export_range(0.0, 1.0) var fifa_seguimiento_ancho: float = 0.85
+@export_range(0.0, 1.0) var fifa_seguimiento_hondo: float = 0.45
+## Metros alrededor del centro en que no se mueve (más chico = más pegada al balón).
+@export var fifa_zona_muerta: float = 0.4
+## Suavizado (más = lo alcanza más rápido) con el balón en cuadro y cuando se le escapa del cuadro.
+@export var fifa_suavidad: float = 2.5
+@export var fifa_suavidad_fuera: float = 5.0
+## Cuánto lo sigue cuando el balón se sale del cuadro (1 = entero, para no perderlo).
+@export_range(0.0, 1.0) var fifa_seguimiento_fuera: float = 1.0
+## Límites: cuánto se aleja de su lugar del editor (m) y su rapidez máxima (m/s, para que nunca pegue tirones).
+@export var fifa_maximo: float = 10.0
+@export var fifa_rapidez_maxima: float = 9.0
+
 
 ## Antes de que los jugadores arranquen (su _ready), así la IA y el Control parten ya configurados.
 func _enter_tree() -> void:
@@ -68,7 +86,7 @@ func _armar(cuerpos: Array, con_camaras: Node) -> void:
 		var cuerpo: Node = cuerpos[i]
 		var humano: Dictionary = GameManager.humanos[i] if i < GameManager.humanos.size() else {}
 		cuerpo.get_node("IA").activa = humano.is_empty()
-		cuerpo.nombre_jugador = GameManager.nombre_puesto(i)  # "PLAYER n" o el nombre sorteado
+		cuerpo.nombre_jugador = GameManager.nombre_puesto(i)  # "PLAYER n" (todos, también la CPU)
 		if not humano.is_empty():
 			cuerpo.get_node("Control").prefijo = humano.prefijo
 			cuerpo.get_node("Control").mando = humano.mando if humano.mando >= 0 else 90
@@ -181,12 +199,23 @@ func siguiente_camara() -> void:
 	(camaras[(actual + 1) % camaras.size()] as Camera3D).current = true
 
 
-## [mixto] La cámara del rig "rig_con_seguimiento" sigue la pelota, suave (seguir_pelota.gd). No cambia su ángulo.
+## [mixto] La cámara del rig "rig_con_seguimiento" y la FIFA 23 ("rig_fifa") siguen la pelota, suave (seguir_pelota.gd). No cambian su ángulo.
 func _agregar_seguimiento() -> void:
-	var rig := find_child(rig_con_seguimiento, false, false) if rig_con_seguimiento != "" else null
+	_seguir_con(rig_con_seguimiento, {})
+	# [mixto] La FIFA 23 también, con sus propias perillas (grupo "Cámara FIFA 23").
+	_seguir_con(rig_fifa, {"seguimiento_ancho": fifa_seguimiento_ancho, "seguimiento_hondo": fifa_seguimiento_hondo,
+			"zona_muerta": fifa_zona_muerta, "suavidad": fifa_suavidad, "seguimiento_fuera": fifa_seguimiento_fuera,
+			"suavidad_fuera": fifa_suavidad_fuera, "maximo": fifa_maximo, "rapidez_maxima": fifa_rapidez_maxima})
+
+
+## Le cuelga seguir_pelota.gd al rig con ese nombre (si existe), con estas perillas cambiadas (vacío = las de siempre).
+func _seguir_con(nombre_rig: String, perillas: Dictionary) -> void:
+	var rig := find_child(nombre_rig, false, false) if nombre_rig != "" else null
 	if rig == null:
 		return
 	var seguir := Node.new()
 	seguir.name = "SeguirPelota"
 	seguir.set_script(SEGUIR_PELOTA)
+	for perilla in perillas:
+		seguir.set(perilla, perillas[perilla])
 	rig.add_child(seguir)
