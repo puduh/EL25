@@ -10,7 +10,7 @@
 # Depende de: GameManager (autoload: humano_de, nombre_puesto, apariencia_de, vestir, ir_al_tutorial),
 #   la pelota (señales golpeada y toco_piso) y jugador.tscn (se crean aquí, uno por puesto).
 # [mixto-kurt] Antes del primer turno de cada humano aparece "CÓMO DOMINAR" (kurt/scripts/ui/aviso_dominar.gd) y al
-#   final va directo a la partida (sin el tutorial; "pasar_por_tutorial" lo vuelve a poner).
+#   final pasa por el tutorial (las instrucciones; "pasar_por_tutorial" apagado = directo a la partida).
 extends Node3D
 
 const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
@@ -31,7 +31,7 @@ const AVISO_DOMINAR := preload("res://kurt/scripts/ui/aviso_dominar.gd")
 ## el tiempo parte después). Apagado = como antes.
 @export var mostrar_como_dominar: bool = true
 ## [mixto-kurt] Al terminar: encendido = pasa por el tutorial (como antes); apagado = va directo a la partida.
-@export var pasar_por_tutorial: bool = false
+@export var pasar_por_tutorial: bool = true
 @export_group("Pelota difícil (solo en este minijuego)")
 ## Después de cada dominada, la pelota se desvía hacia un lado al azar con esta rapidez (m/s):
 ## "desvio_toque_bueno" con un toque perfecto (calidad 1) y "desvio_toque_malo" con uno pésimo (calidad 0).
