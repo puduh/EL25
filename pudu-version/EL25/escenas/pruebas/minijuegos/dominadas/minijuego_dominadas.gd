@@ -9,9 +9,12 @@
 # Abierta directo con F6: juega PLAYER 1 con teclado y los demás son CPU.
 # Depende de: GameManager (autoload: humano_de, nombre_puesto, apariencia_de, vestir, ir_al_tutorial),
 #   la pelota (señales golpeada y toco_piso) y jugador.tscn (se crean aquí, uno por puesto).
+# [mixto-kurt] Antes del primer turno de cada humano aparece "CÓMO DOMINAR" (kurt/scripts/ui/aviso_dominar.gd) y al
+#   final va directo a la partida (sin el tutorial; "pasar_por_tutorial" lo vuelve a poner).
 extends Node3D
 
 const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
+const AVISO_DOMINAR := preload("res://kurt/scripts/ui/aviso_dominar.gd")
 
 @export var pelota: RigidBody3D
 ## Donde domina el que tiene el turno (los pies del jugador; la pelota parte justo delante).
@@ -23,6 +26,12 @@ const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 @export var tiempo_por_turno: float = 20.0
 ## Pausa (s) entre un turno y otro, para leer el resultado.
 @export var pausa_entre_turnos: float = 1.6
+@export_group("Ayuda y después")
+## [mixto-kurt] Antes del primer turno de cada humano: cuadro "CÓMO DOMINAR" con sus teclas (se cierra al soltar Dominar;
+## el tiempo parte después). Apagado = como antes.
+@export var mostrar_como_dominar: bool = true
+## [mixto-kurt] Al terminar: encendido = pasa por el tutorial (como antes); apagado = va directo a la partida.
+@export var pasar_por_tutorial: bool = false
 @export_group("Pelota difícil (solo en este minijuego)")
 ## Después de cada dominada, la pelota se desvía hacia un lado al azar con esta rapidez (m/s):
 ## "desvio_toque_bueno" con un toque perfecto (calidad 1) y "desvio_toque_malo" con uno pésimo (calidad 0).
@@ -51,6 +60,7 @@ const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 @export var solo_mostrar_al_que_juega: bool = false
 
 var _cuerpos: Array = []  # un jugador por puesto
+var _ya_explicado := {}  # puestos que ya vieron "CÓMO DOMINAR"
 var _toques: Array[int] = []
 var _turno: int = -1  # puesto que está dominando (−1 = nadie)
 var _contando: bool = false
@@ -144,7 +154,10 @@ func _jugar(puestos: Array) -> void:
 		cuerpo.visible = true
 	%Aviso.text = "%s VA AL ARCO (%d %s)" % [GameManager.nombre_puesto(peores[0]), minimo, "toque" if minimo == 1 else "toques"]
 	await get_tree().create_timer(pausa_entre_turnos * 2.0).timeout
-	GameManager.ir_al_tutorial(peores[0])
+	if pasar_por_tutorial:
+		GameManager.ir_al_tutorial(peores[0])
+	else:  # [mixto-kurt] directo a la partida, con el que perdió al arco (el tutorial sigue en el menú: CÓMO JUGAR)
+		GameManager.empezar_con_arquero(peores[0])
 
 
 func _un_turno(puesto: int) -> void:
@@ -166,6 +179,13 @@ func _un_turno(puesto: int) -> void:
 		var control: Node = cuerpo.get_node("Control")
 		control.prefijo = humano.prefijo
 		control.mando = humano.mando if humano.mando >= 0 else 90
+		if mostrar_como_dominar and not _ya_explicado.has(puesto) and DisplayServer.get_name() != "headless":
+			_ya_explicado[puesto] = true  # [mixto-kurt] la primera vez, cómo se domina (con sus teclas)
+			%Aviso.text = ""
+			var aviso := AVISO_DOMINAR.new()
+			add_child(aviso)
+			aviso.mostrar(cuerpo.nombre_jugador, humano.prefijo, humano.mando, StreetUI.PLAYER_COLORS[puesto % StreetUI.PLAYER_COLORS.size()])
+			await aviso.listo
 		%Aviso.text = "%s: ¡levántala con Dominar!" % cuerpo.nombre_jugador
 		_quieto(cuerpo, false)
 	_turno = puesto

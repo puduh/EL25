@@ -16,6 +16,8 @@
 # Siempre anota en GameManager.participantes quién jugó y cómo se ve (para el minijuego de patadas).
 extends Node3D
 
+const PRIMERA_PERSONA := preload("res://kurt/scripts/camera/primera_persona_kurt.gd")
+const TERCERA_PERSONA := preload("res://kurt/scripts/camera/tercera_persona_sigue_pelota.gd")
 const SEGUIR_PELOTA := preload("res://escenas/pruebas/partida/seguir_pelota.gd")  # [mixto]
 
 ## Casilla única para ver u ocultar todas las ayudas visuales al empezar.
@@ -201,11 +203,33 @@ func siguiente_camara() -> void:
 
 ## [mixto] La cámara del rig "rig_con_seguimiento" y la FIFA 23 ("rig_fifa") siguen la pelota, suave (seguir_pelota.gd). No cambian su ángulo.
 func _agregar_seguimiento() -> void:
+	_tercera_persona_sigue_pelota()
+	_primera_persona_kurt()
 	_seguir_con(rig_con_seguimiento, {})
 	# [mixto] La FIFA 23 también, con sus propias perillas (grupo "Cámara FIFA 23").
 	_seguir_con(rig_fifa, {"seguimiento_ancho": fifa_seguimiento_ancho, "seguimiento_hondo": fifa_seguimiento_hondo,
 			"zona_muerta": fifa_zona_muerta, "suavidad": fifa_suavidad, "seguimiento_fuera": fifa_seguimiento_fuera,
 			"suavidad_fuera": fifa_suavidad_fuera, "maximo": fifa_maximo, "rapidez_maxima": fifa_rapidez_maxima})
+
+
+## [mixto-kurt] La 3.ª persona (Camara3aPersona, del jugador 1) gira sola hacia la pelota, como el director de cámara de
+## Kurt; el mouse o el stick derecho la corrigen y al soltar vuelve a seguir la pelota (kurt/scripts/camera/).
+func _tercera_persona_sigue_pelota() -> void:
+	for rig in find_children("Camara3aPersona", "", true, false):
+		var sigue := Node.new()
+		sigue.name = "SiguePelota"
+		sigue.set_script(TERCERA_PERSONA)
+		rig.add_child(sigue)
+
+
+## [mixto-kurt] La 1A (Camara1a, del jugador 1) con la 1.ª persona de Kurt: en los ojos, sin ver la propia cabeza, la
+## vista sigue a la pelota y pasa sola a 1.ª persona al ir al arco si venías en 3.ª (kurt/scripts/camera/).
+func _primera_persona_kurt() -> void:
+	for camara in find_children("Camara1a", "Camera3D", true, false):
+		var ojos := Node.new()
+		ojos.name = "PrimeraPersona"
+		ojos.set_script(PRIMERA_PERSONA)
+		camara.add_child(ojos)
 
 
 ## Le cuelga seguir_pelota.gd al rig con ese nombre (si existe), con estas perillas cambiadas (vacío = las de siempre).

@@ -22,15 +22,19 @@ const MIXAMO_KURT := preload("res://escenas/pruebas/jugador/modelo/mixamo/animac
 const STREET_LOOK := preload("res://kurt/scripts/visual/street_look.gd")
 const KIT_TENIDO := preload("res://kurt/assets/shaders/kit_tenido.gdshader")
 const PELO_TENIDO := preload("res://kurt/assets/shaders/pelo_tenido.gdshader")
+const ROPERO := preload("res://kurt/scripts/visual/ropero_kurt.gd")
+## [mixto-kurt] Color de la barba si no se eligió color de pelo (el tono del pelo de cada uno, de tools/hero/squad.json).
+const BARBA_BASE := {"nico": Color(0.23, 0.19, 0.15), "tomi": Color(0.17, 0.13, 0.11), "benja": Color(0.19, 0.17, 0.15),
+		"coke": Color(0.47, 0.3, 0.18), "fena": Color(0.18, 0.15, 0.14), "pato": Color(0.18, 0.15, 0.14)}
 ## [mixto-kurt] Colores con que vienen las texturas de cada personaje (sRGB, medidos de sus texturas):
-## polera, short, piel y el brillo promedio del pelo. Sirven para cambiarles el color sin perder sombras ni detalles.
+## polera, short, piel, el brillo promedio del pelo y las medias. Sirven para cambiarles el color sin perder sombras ni detalles.
 const ORIGINALES := {
-	"nico": [Color(0.708, 0.075, 0.084), Color(0.029, 0.029, 0.034), Color(0.696, 0.474, 0.321), 0.086],
-	"tomi": [Color(0.084, 0.141, 0.342), Color(0.885, 0.885, 0.865), Color(0.784, 0.526, 0.358), 0.033],
-	"benja": [Color(0.06, 0.06, 0.069), Color(0.222, 0.231, 0.25), Color(0.402, 0.238, 0.16), 0.007],
-	"coke": [Color(0.873, 0.863, 0.824), Color(0.15, 0.255, 0.521), Color(0.926, 0.677, 0.522), 0.061],
-	"fena": [Color(0.902, 0.797, 0.15), Color(0.082, 0.325, 0.625), Color(0.413, 0.223, 0.15), 0.07],
-	"pato": [Color(0.893, 0.421, 0.104), Color(0.069, 0.069, 0.078), Color(0.803, 0.597, 0.454), 0.062],
+	"nico": [Color(0.708, 0.075, 0.084), Color(0.029, 0.029, 0.034), Color(0.696, 0.474, 0.321), 0.086, Color(0.62, 0.047, 0.059)],
+	"tomi": [Color(0.084, 0.141, 0.342), Color(0.885, 0.885, 0.865), Color(0.784, 0.526, 0.358), 0.033, Color(0.086, 0.149, 0.357)],
+	"benja": [Color(0.06, 0.06, 0.069), Color(0.222, 0.231, 0.25), Color(0.402, 0.238, 0.16), 0.007, Color(0.067, 0.067, 0.078)],
+	"coke": [Color(0.873, 0.863, 0.824), Color(0.15, 0.255, 0.521), Color(0.926, 0.677, 0.522), 0.061, Color(0.898, 0.886, 0.847)],
+	"fena": [Color(0.902, 0.797, 0.15), Color(0.082, 0.325, 0.625), Color(0.413, 0.223, 0.15), 0.07, Color(0.949, 0.839, 0.157)],
+	"pato": [Color(0.893, 0.421, 0.104), Color(0.069, 0.069, 0.078), Color(0.803, 0.597, 0.454), 0.062, Color(0.078, 0.078, 0.086)],
 }
 ## Animaciones de Kurt que se repiten solas.
 ## Huesos que se mueven al respirar y cuánto (1 = la amplitud entera).
@@ -69,12 +73,30 @@ const CONTACTO := {"shoot": 8, "volley": 7, "skill": 4, "pass": 5, "header": 4, 
 @export var idle_balanceo_grados: float = 0.8
 ## Grados que la cabeza mira a los lados (0 = siempre al frente).
 @export var idle_mirar_grados: float = 4.0
+@export_group("Inclinarse al correr (solo se ve)")
+## [mixto-kurt] Como en la versión de Kurt (player_visual.gd): al correr el cuerpo se inclina hacia la curva y hacia
+## adelante al acelerar (atrás al frenar). Gira desde los pies; no cambia el choque ni las zonas de toque.
+@export var inclinarse_al_correr: bool = true
+## Grados máximos hacia el lado al doblar y hacia adelante o atrás al acelerar o frenar.
+@export var inclinacion_max_curva: float = 12.0
+@export var inclinacion_max_acelerar: float = 7.0
+## Qué tan rápido llega a la inclinación (más = más rápido).
+@export var rapidez_inclinacion: float = 6.0
 @export_group("Colores sobre el personaje de Kurt")
 ## [mixto-kurt] Los pone "Crea tu jugador" (GameManager.vestir). Alfa 0 = como viene el personaje.
 @export var kurt_polera: Color = Color(0, 0, 0, 0)
 @export var kurt_short: Color = Color(0, 0, 0, 0)
 @export var kurt_pelo: Color = Color(0, 0, 0, 0)
 @export var kurt_piel: Color = Color(0, 0, 0, 0)
+@export var kurt_medias: Color = Color(0, 0, 0, 0)
+@export_group("Ropa del personaje de Kurt")
+## [mixto-kurt] La pone "Crea tu jugador". Vacío = lo de siempre (camiseta y short de fútbol, zapatillas blancas).
+## Valores: ver kurt/scripts/visual/ropero_kurt.gd (ej. polera "sin_polera", "terno"... zapatos "descalzo", "botines"...).
+@export var kurt_ropa_polera: String = ""
+@export var kurt_ropa_pantalon: String = ""
+@export var kurt_ropa_zapatos: String = ""
+@export var kurt_ropa_sombrero: String = ""
+@export var kurt_ropa_barba: String = ""
 
 var _kurt: AnimationPlayer
 ## [mixto-kurt] El personaje de Kurt que quedó puesto ("nico", "tomi"...). Lo lee la presentación previa al partido.
@@ -84,6 +106,9 @@ var _lesion_antes: bool = false
 var _quieto := "idle"  # la animación de estar quieto (la respiración)
 var _con_pelota_trotando := ""  # arquero moviéndose con la pelota en las manos ("" = no se pudo armar)
 var _ritmo := 1.0
+var _inclinacion := Vector2.ZERO  # x = adelante/atrás, y = de lado (grados)
+var _giro_antes := 0.0
+var _rapidez_antes := 0.0
 var _fase_atropello := 0  # 0 = nada · 1 = cayendo / en el suelo · 2 = levantándose
 var _atropello_hasta := 0
 
@@ -105,6 +130,9 @@ func _armar_kurt() -> void:
 	var alto_modelo := esqueleto.get_bone_global_rest(cabeza).origin.y + 0.12 if cabeza >= 0 else 1.8
 	modelo.scale = Vector3.ONE * altura / alto_modelo
 	STREET_LOOK.dress_character(modelo)
+	ROPERO.vestir(modelo, personaje_puesto, {"polera": kurt_ropa_polera, "pantalon": kurt_ropa_pantalon,
+			"zapatos": kurt_ropa_zapatos, "sombrero": kurt_ropa_sombrero, "barba": kurt_ropa_barba},
+			kurt_pelo if kurt_pelo.a > 0.0 else BARBA_BASE.get(personaje_puesto, Color(0.2, 0.16, 0.13)))
 	_tenir_despues(modelo)
 	_kurt = modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	_animador = _kurt  # para lo que use modelo_persona (_accion)
@@ -128,7 +156,7 @@ func _armar_kurt() -> void:
 ## Los colores se ponen un par de cuadros después de armar el modelo: compilar los shaders de color justo en el
 ## mismo cuadro que los del personaje recién cargado dejaba a Godot trabado (visto al probar con Vulkan por software).
 func _tenir_despues(modelo: Node) -> void:
-	if kurt_polera.a == 0.0 and kurt_short.a == 0.0 and kurt_pelo.a == 0.0 and kurt_piel.a == 0.0:
+	if kurt_polera.a == 0.0 and kurt_short.a == 0.0 and kurt_pelo.a == 0.0 and kurt_piel.a == 0.0 and kurt_medias.a == 0.0:
 		return
 	modelo.visible = false  # [mixto] sin esto se ve un cuadro con la polera original (flashazo en Crea tu jugador)
 	for _i in 2:
@@ -138,10 +166,10 @@ func _tenir_despues(modelo: Node) -> void:
 		modelo.visible = true
 
 
-## [mixto-kurt] Le cambia el color a la polera, el short, el pelo y la piel (solo lo elegido en "Crea tu jugador").
+## [mixto-kurt] Le cambia el color a la polera, el short, las medias, el pelo y la piel (solo lo elegido en "Crea tu jugador").
 func _tenir(modelo: Node) -> void:
 	var original: Array = ORIGINALES.get(personaje_puesto, [])
-	if original.is_empty() or (kurt_polera.a == 0.0 and kurt_short.a == 0.0 and kurt_pelo.a == 0.0 and kurt_piel.a == 0.0):
+	if original.is_empty() or (kurt_polera.a == 0.0 and kurt_short.a == 0.0 and kurt_pelo.a == 0.0 and kurt_piel.a == 0.0 and kurt_medias.a == 0.0):
 		return
 	for n in modelo.find_children("*", "MeshInstance3D", true, false):
 		var mi := n as MeshInstance3D
@@ -163,6 +191,18 @@ func _tenir(modelo: Node) -> void:
 				kit.set_shader_parameter("short_original", _rgb(original[1]))
 				kit.set_shader_parameter("short_nuevo", kurt_short)
 				mi.set_surface_override_material(i, kit)
+			elif "sock" in nombre and kurt_medias.a > 0.0 and original.size() > 4:
+				var medias := ShaderMaterial.new()  # el mismo shader de la camiseta, con el mismo color arriba y abajo
+				medias.shader = KIT_TENIDO
+				medias.set_shader_parameter("textura", m.albedo_texture)
+				medias.set_shader_parameter("con_normal", m.normal_enabled and m.normal_texture != null)
+				medias.set_shader_parameter("textura_normal", m.normal_texture)
+				medias.set_shader_parameter("fuerza_normal", m.normal_scale)
+				medias.set_shader_parameter("rugosidad", m.roughness)
+				for parte in [["polera_original", "polera_nueva"], ["short_original", "short_nuevo"]]:
+					medias.set_shader_parameter(parte[0], _rgb(original[4]))
+					medias.set_shader_parameter(parte[1], kurt_medias)
+				mi.set_surface_override_material(i, medias)
 			elif ("hair" in nombre or "eyebrow" in nombre) and kurt_pelo.a > 0.0:
 				var pelo := ShaderMaterial.new()
 				pelo.shader = PELO_TENIDO
@@ -198,6 +238,7 @@ func _process(delta: float) -> void:
 		return
 	if cuerpo == null or _kurt == null:
 		return
+	_inclinarse(delta)
 	if _acostarse():
 		_lesion_antes = cuerpo.esta_lesionado()
 		return
@@ -243,6 +284,27 @@ func _process(delta: float) -> void:
 		else:
 			_kurt.play(animacion, mezcla)
 	_kurt.speed_scale = clampf(velocidad, 0.5, 1.6)
+
+
+## [mixto-kurt] Inclinación al correr (de player_visual.gd de Kurt): de lado según cuánto dobla a esa rapidez, y hacia
+## adelante al acelerar (atrás al frenar). Solo trotando o corriendo y sin una animación entera; si no, vuelve a 0.
+func _inclinarse(delta: float) -> void:
+	var giro_nodo := get_parent() as Node3D  # "Cuerpo": el que gira hacia donde mira el jugador
+	if delta <= 0.0 or giro_nodo == null:
+		return
+	var rapidez := Vector2(cuerpo.velocity.x, cuerpo.velocity.z).length()
+	var giro := wrapf(giro_nodo.rotation.y - _giro_antes, -PI, PI) / delta
+	var acelera := (rapidez - _rapidez_antes) / delta
+	_giro_antes = giro_nodo.rotation.y
+	_rapidez_antes = rapidez
+	var meta := Vector2.ZERO
+	var corriendo := _kurt.current_animation in ["jog", "run", "sprint"]
+	if inclinarse_al_correr and corriendo and Time.get_ticks_msec() >= _accion_hasta_ms and cuerpo.is_on_floor():
+		meta.x = -clampf(acelera * 0.9 + rapidez * 0.55, -inclinacion_max_acelerar, inclinacion_max_acelerar)
+		meta.y = clampf(rad_to_deg(giro * rapidez / 9.8) * 0.35, -inclinacion_max_curva, inclinacion_max_curva)
+	_inclinacion = _inclinacion.lerp(meta, 1.0 - exp(-rapidez_inclinacion * delta))
+	rotation_degrees.x = _inclinacion.x
+	rotation_degrees.z = _inclinacion.y
 
 
 ## Atropellado por el auto (metas que pone auto.gd: "tumbado_hasta_ms" y "tumbado_hacia", hacia dónde iba el auto):

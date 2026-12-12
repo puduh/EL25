@@ -15,6 +15,10 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--solo="):
 			solo = a.substr(7)
+	if solo == "ropa":
+		await _ropa()
+		get_tree().quit()
+		return
 	if solo == "colores":
 		await _colores()
 		get_tree().quit()
@@ -186,3 +190,18 @@ func _colores() -> void:
 		custom.call("_mostrar")
 		await _esperar(40)
 		await _foto("color_%d" % i)
+
+
+## Crea tu jugador con ropa distinta en cada personaje: [personaje, polera, pantalón, zapatos, sombrero, barba] (índices).
+func _ropa() -> void:
+	var custom: Node = load("res://ui/personajes_custom/personajes_custom.tscn").instantiate()
+	add_child(custom)
+	await _esperar(30)
+	var pruebas := [[0, 6, 2, 6, 1, 0], [1, 1, 3, 2, 0, 2], [2, 8, 0, 7, 0, 3], [3, 4, 5, 1, 0, 1], [4, 7, 0, 4, 2, 0], [5, 2, 1, 5, 0, 2]]
+	for i in pruebas.size():
+		var p: Array = pruebas[i]
+		var elegido: Dictionary = custom.get("_elegido")[0]
+		elegido.merge({"Personaje": p[0], "Polera": p[1], "Pantalón": p[2], "Zapatos": p[3], "Sombrero": p[4], "Barba": p[5]}, true)
+		custom.call("_mostrar")
+		await _esperar(40)
+		await _foto("ropa_%d" % i)

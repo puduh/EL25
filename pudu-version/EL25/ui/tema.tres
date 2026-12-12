@@ -75,6 +75,12 @@ bg_color = Color(0.96, 0.95, 0.93, 0.08)
 
 [sub_resource type="StyleBoxEmpty" id="vacio"]
 
+[sub_resource type="StyleBoxEmpty" id="panel_pestanas"]
+content_margin_left = 8.0
+content_margin_top = 28.0
+content_margin_right = 8.0
+content_margin_bottom = 8.0
+
 [resource]
 default_font = ExtResource("1_texto")
 default_font_size = 26
@@ -118,7 +124,7 @@ TabContainer/colors/font_selected_color = Color(0.071, 0.071, 0.078, 1)
 TabContainer/colors/font_unselected_color = Color(0.96, 0.95, 0.93, 0.7)
 TabContainer/colors/font_hovered_color = Color(0.96, 0.95, 0.93, 1)
 TabContainer/fonts/font = ExtResource("2_boton")
-TabContainer/styles/panel = SubResource("vacio")
+TabContainer/styles/panel = SubResource("panel_pestanas")
 TabContainer/styles/tab_selected = SubResource("pestana_elegida")
 TabContainer/styles/tab_unselected = SubResource("pestana")
 TabContainer/styles/tab_hovered = SubResource("pestana")

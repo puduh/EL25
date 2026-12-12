@@ -257,14 +257,28 @@ func _girar(delta: float) -> void:
 ## AL ARCO, saltar con una dirección hacia el lado = TIRARSE (estirada) hacia ese lado.
 func saltar() -> void:
 	if al_arco and is_on_floor() and not _estirandose and not tiene_pelota_en_manos():
-		var lado := direccion_deseada - mirando * direccion_deseada.dot(mirando)
+		# [mixto-kurt] El "lado" se mide respecto de la cancha (mirando desde el arco), no de hacia dónde mira el
+		# arquero: al moverse hacia un lado él se gira hacia ese lado y el salto nunca contaba como estirada.
+		var frente := _frente_al_campo()
+		var lado := direccion_deseada - frente * direccion_deseada.dot(frente)
 		lado.y = 0.0
 		if lado.length() > 0.5:
+			mirar_hacia(frente, true)  # se tira de frente a la cancha (así cae de costado, hacia ese lado)
 			_tirarse(lado.normalized())
 			return
 	if not is_on_floor():
 		return
 	_pedir_salto = true
+
+
+## [mixto-kurt] Hacia la cancha desde el arco (grupo "arco"): el frente del arquero. Sin arco, hacia donde mira.
+func _frente_al_campo() -> Vector3:
+	var arco := get_tree().get_first_node_in_group("arco") as Node3D
+	if arco == null:
+		return mirando
+	var hacia := -arco.global_position  # el centro de la media cancha está en el origen
+	hacia.y = 0.0
+	return hacia.normalized() if hacia.length() > 0.5 else mirando
 
 
 ## CHILENA (Golpes/Chilena, golpes/golpe_chilena.gd): mantener Remate + apretar Saltar. Solo desde el piso.

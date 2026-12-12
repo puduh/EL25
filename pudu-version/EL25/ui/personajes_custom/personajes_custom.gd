@@ -8,8 +8,10 @@
 # [mixto-kurt] Estilo "Barrio Pro" (CREA TU JUGADOR): opciones en una columna a la izquierda, el personaje grande al
 #   centro con su luz, su ficha a la derecha y la barra de botones abajo. Fila nueva "Personaje": elige uno de los 6
 #   de Kurt (va a la partida como "personaje_kurt"). Con los personajes de Kurt, Camiseta, Color de pelo y Piel
-#   les cambian el color (kurt_polera, kurt_short, kurt_pelo, kurt_piel en modelo_kurt.gd; "El suyo" = como viene);
-#   cuerpo, peinado, barba y guata todavía no cambian nada: se ven como "Próximamente".
+#   les cambian el color (kurt_polera, kurt_short, kurt_medias, kurt_pelo, kurt_piel en modelo_kurt.gd; "El suyo" = como viene);
+#   cuerpo, peinado y guata todavía no cambian nada: se ven como "Próximamente".
+#   Ropero (solo con los personajes de Kurt): filas Polera, Pantalón, Zapatos y Sombrero, y Barba con barbas de verdad
+#   (kurt_ropa_* en modelo_kurt.gd; lo viste kurt/scripts/visual/ropero_kurt.gd). "A wata pela" pasa de Camiseta a Polera.
 # Depende de: GameManager (autoload: nombre_puesto, APARIENCIA_POR_PUESTO, ir_a_dominadas), jugador.tscn (vista previa)
 #   y StreetUI (kurt/, colores y letras).
 extends Control
@@ -20,7 +22,22 @@ const MODELO_PERSONA := preload("res://escenas/pruebas/jugador/modelo/modelo_per
 const PERSONAJES := ["nico", "tomi", "benja", "coke", "fena", "pato"]
 const NOMBRES_PERSONAJES := ["Nico", "Tomi", "Benja", "Coke", "Feña", "Pato"]
 ## Filas de Pudú que los personajes de Kurt todavía no muestran.
-const SOLO_MUNECO := ["Cuerpo", "Peinado", "Barba", "Guata"]
+const SOLO_MUNECO := ["Cuerpo", "Peinado", "Guata"]
+## [mixto-kurt] Ropero de los personajes de Kurt: [valor para kurt_ropa_*, nombre en pantalla]. El primero = lo de siempre.
+const ROPA := {
+	"Polera": [["kit", "Camiseta de fútbol"], ["sin_polera", "A wata pela"], ["polera", "Polera"],
+		["polera_manga_larga", "Polera manga larga"], ["camisa_rayas", "Camisa a rayas"], ["chaqueta", "Chaqueta"],
+		["chaqueta_terno", "Terno"], ["tenida_mezclilla", "Tenida de mezclilla"], ["overol", "Overol"]],
+	"Pantalón": [["kit_short", "Short de fútbol"], ["jeans", "Jeans"], ["pantalon_terno", "Pantalón de tela"],
+		["short_mezclilla", "Short de mezclilla"], ["calzas", "Calzas"], ["falda", "Falda"]],
+	"Zapatos": [["zapatillas_blancas", "Zapatillas blancas"], ["botines", "Botines de fútbol"], ["descalzo", "A pata pela"],
+		["zapatillas_azules", "Zapatillas azules"], ["zapatillas_gastadas", "Zapatillas gastadas"],
+		["zapatos_cafe", "Zapatos café"], ["zapatos_terno", "Zapatos de terno"], ["botas_trabajo", "Botas de trabajo"]],
+	"Sombrero": [["", "No"], ["sombrero", "Sombrero"], ["sombrero_ladeado", "Sombrero ladeado"]],
+	"Barba": [["", "No"], ["bigote_vikingo", "Bigote"], ["barba_vikinga", "Barba vikinga"], ["barba_fauno", "Barba de chivo"]],
+}
+## Poleras que traen el pantalón puesto (con ellas la fila Pantalón no cambia nada).
+const CON_PANTALON := ["tenida_mezclilla", "overol"]
 ## [mixto-kurt] Tonos de piel para los personajes de Kurt (sRGB; el primero de la fila es "La suya", como viene).
 const PIELES_KURT := [Color(0.93, 0.72, 0.58), Color(0.8, 0.58, 0.42), Color(0.64, 0.42, 0.28), Color(0.44, 0.27, 0.17), Color(0.3, 0.18, 0.11)]
 
@@ -33,7 +50,8 @@ const PELOS := ["pelado", "corto", "moño", "calvo de arriba", "rastas", "mohica
 const NOMBRES_PELO := ["Pelao", "Corto", "Moño", "Calvo de arriba", "Rastas", "Mohicano", "Cola", "Partido", "Langüetiao"]
 const GUATAS := [0.0, 0.5, 1.0]
 const NOMBRES_GUATA := ["Plana", "Marcada", "Waton"]
-const FILAS := ["Jugador", "Personaje", "Camiseta", "Cuerpo", "Peinado", "Barba", "Color de pelo", "Piel", "Guata"]
+const FILAS := ["Jugador", "Personaje", "Camiseta", "Polera", "Pantalón", "Zapatos", "Sombrero", "Cuerpo", "Peinado", "Barba",
+		"Color de pelo", "Piel", "Guata"]
 
 ## Colores de camiseta propia, en orden. Los primeros cuatro son los de cada puesto al entrar.
 @export var colores: Array[Color] = [
@@ -76,7 +94,7 @@ func _ready() -> void:
 	for fila in FILAS:
 		if fila == "Piel" and not _con_piel:
 			continue
-		if fila == "Personaje" and not _con_kurt:
+		if (fila == "Personaje" or (ROPA.has(fila) and fila != "Barba")) and not _con_kurt:
 			continue
 		var boton := Button.new()
 		boton.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -116,10 +134,12 @@ func _inicial(puesto: int) -> Dictionary:
 	var inicial := {"Personaje": puesto % PERSONAJES.size(), "Camiseta": camiseta if camiseta >= 0 else puesto % colores.size(), "Cuerpo": 1 if base.get("mujer", false) else 0,
 			"Peinado": maxi(PELOS.find(base.get("pelo", "pelado")), 0), "Barba": 1 if base.get("barba", false) else 0,
 			"Color de pelo": maxi(colores_pelo.find(base.get("color_pelo", colores_pelo[1])), 0),
-			"Piel": maxi(colores_piel.find(base.get("color_piel", colores_piel[0])), 0), "Guata": 0}
+			"Piel": maxi(colores_piel.find(base.get("color_piel", colores_piel[0])), 0), "Guata": 0,
+			"Polera": 0, "Pantalón": 0, "Zapatos": 0, "Sombrero": 0}
 	if _con_kurt:  # [mixto-kurt] parte con el pelo y la piel del personaje ("El suyo" / "La suya")
 		inicial["Color de pelo"] = 0
 		inicial["Piel"] = 0
+		inicial["Barba"] = 0
 	return inicial
 
 
@@ -128,10 +148,12 @@ func _opciones(fila: String) -> Array:
 	match fila:
 		"Jugador": return range(_cuantos_juegan()).map(GameManager.nombre_puesto)
 		"Personaje": return NOMBRES_PERSONAJES
-		"Camiseta": return Array(nombres_colores) + EQUIPOS.map(func(e): return e[1])
+		"Camiseta":  # [mixto-kurt] con Kurt, "A wata pela" está en la fila Polera
+			return Array(nombres_colores) + EQUIPOS.slice(0, EQUIPOS.size() - (1 if _con_kurt else 0)).map(func(e): return e[1])
+		"Polera", "Pantalón", "Zapatos", "Sombrero": return ROPA[fila].map(func(o): return o[1])
 		"Cuerpo": return ["Hombre", "Mujer"]
 		"Peinado": return NOMBRES_PELO
-		"Barba": return ["No", "Sí"]
+		"Barba": return ROPA["Barba"].map(func(o): return o[1]) if _con_kurt else ["No", "Sí"]
 		"Color de pelo": return (["El suyo"] if _con_kurt else []) + Array(nombres_pelo)
 		"Piel": return (["La suya"] if _con_kurt else []) + Array(nombres_piel)
 		_: return NOMBRES_GUATA
@@ -184,6 +206,8 @@ func _mostrar() -> void:
 			boton.text = "%s   %s" % [fila, _opciones(fila)[0]]  # una sola opción: fija, sin flechas
 		else:
 			boton.text = "%s   ◀  %s  ▶" % [fila, _opciones(fila)[indice]]
+			if fila == "Pantalón" and ROPA["Polera"][_elegido[_puesto]["Polera"]][0] in CON_PANTALON:
+				boton.text = "%s   (va con la polera)" % fila
 	_vista_previa()
 	_pintar_ficha()
 
@@ -200,11 +224,14 @@ func apariencia(puesto: int) -> Dictionary:
 		var nada := Color(0, 0, 0, 0)
 		a["kurt_pelo"] = colores_pelo[e["Color de pelo"] - 1] if e["Color de pelo"] > 0 else nada
 		a["kurt_piel"] = PIELES_KURT[e["Piel"] - 1] if e["Piel"] > 0 else nada
+		for par in [["Polera", "kurt_ropa_polera"], ["Pantalón", "kurt_ropa_pantalon"], ["Zapatos", "kurt_ropa_zapatos"],
+				["Sombrero", "kurt_ropa_sombrero"], ["Barba", "kurt_ropa_barba"]]:
+			a[par[1]] = ROPA[par[0]][e[par[0]]][0]
 	var camiseta: int = e["Camiseta"]
 	if camiseta < colores.size():
 		a.merge({"camiseta": "propia", "color_polera": colores[camiseta]})
 		if _con_kurt:
-			a.merge({"kurt_polera": colores[camiseta], "kurt_short": Color(0, 0, 0, 0)})
+			a.merge({"kurt_polera": colores[camiseta], "kurt_short": Color(0, 0, 0, 0), "kurt_medias": colores[camiseta]})
 	else:
 		var equipo: String = EQUIPOS[camiseta - colores.size()][0]
 		if _con_kurt:  # [mixto-kurt] los colores del equipo (los de modelo_persona: polera, borde, short)
@@ -212,6 +239,7 @@ func apariencia(puesto: int) -> Dictionary:
 			var nada := Color(0, 0, 0, 0)
 			a["kurt_polera"] = del_equipo[0] if del_equipo.size() > 2 else nada
 			a["kurt_short"] = del_equipo[2] if del_equipo.size() > 2 else nada
+			a["kurt_medias"] = del_equipo[3] if del_equipo.size() > 3 else nada  # [mixto-kurt] medias del equipo
 		if equipo == "a wata pela":  # solo sin polera: la guata es la que se eligió arriba (no se agrega guata)
 			a.merge({"camiseta": "propia", "con_polera": false}, true)
 		else:
@@ -348,7 +376,7 @@ func _estilo_barrio() -> void:
 	col.add_child(_ficha_puesto)
 	_ficha_nombre = UI.title("", 44)
 	col.add_child(_ficha_nombre)
-	var nota := UI.label("Cuerpo, peinado, barba y guata llegan cuando los personajes tengan pelo y cuerpo por piezas.", 15, UI.TEXT_DIM)
+	var nota := UI.label("Cuerpo, peinado y guata llegan cuando los personajes tengan pelo y cuerpo por piezas.", 15, UI.TEXT_DIM)
 	nota.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	nota.custom_minimum_size.x = 220
 	nota.visible = _con_kurt

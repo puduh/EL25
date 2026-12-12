@@ -1,0 +1,18 @@
+Ropa de los personajes (mixto-kurt) — de dónde sale y su licencia
+
+Las prendas, zapatos, sombreros y barbas de esta carpeta (los <personaje>_ropa.glb y texturas/) salen de la
+biblioteca de MakeHuman que usa MPFB 2 (MakeHuman para Blender):
+
+- male_casualsuit01-05, male_elegantsuit01, male_worksuit01, female_casualsuit02, female_elegantsuit01,
+  female_sportsuit01, shoes01-04, shoes06, fedora01, fedora_cocked:
+  MakeHuman system assets, liberados como CC0 en septiembre de 2020
+  (Copyright Data Collection AB, https://www.datacollection.se). CC0 = dominio público, sin condiciones.
+- rehmanpolanski_beard_viking, rehmanpolanski_moustache_viking: CC0 (autor: rehmanpolanski).
+- culturalibre_faun_beard: CC0 (autor: culturalibre).
+- texturas/botines_diffuse.png: hecha para EL 25 a partir de shoes05 (CC0).
+
+No se usan las barbas grinsegold_beard_sigmund_wip ni wdg_scruffy_beard (licencia AGPL3).
+
+Cómo se arman: kurt/tools/ropero_hero.py (Blender como módulo de Python + MPFB), después de build_hero.py y
+dress_hero.py de la versión de Kurt (kurt-version/EL25/tools/hero/). Cada prenda se ajusta al cuerpo de cada
+personaje y usa su mismo esqueleto.
