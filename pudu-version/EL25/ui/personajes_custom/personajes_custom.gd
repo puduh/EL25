@@ -1,9 +1,9 @@
 # personajes_custom.gd — PARTIDA CUSTOM, después de unirse: se arma el PERSONAJE de cada puesto (humanos y CPU).
-# Fila "Jugador" elige a quién se arma; las demás filas cambian su camiseta (color o equipo: Colo-Colo, U de Chile,
+# Arriba dice a quién se arma (PLAYER 1, 2...: título, no botón); "Siguiente" pasa al que sigue. Las filas cambian su camiseta (color o equipo: Colo-Colo, U de Chile,
 # Cobreloa, a wata pela), cuerpo, peinado, barba, color de pelo, piel (si el modelo la tiene) y guata.
 # Las CAMISETAS NO SE REPITEN: al cambiar, se salta las que ya tiene otro. A la derecha se ve el personaje.
-# Las flechas (o la cruz) se mueven entre las opciones; izquierda/derecha (o A, o clic) cambia la opción. "Siguiente" pasa al minijuego de
-# dominadas. Esc o B vuelve al menú.
+# Las flechas (o la cruz) se mueven entre las opciones; izquierda/derecha (o A, o clic) cambia la opción. "Al azar" sortea
+# todo el personaje. "Siguiente" pasa al jugador que sigue y, con el último, al minijuego de dominadas. Esc o B vuelve al menú.
 # LARGO (~170 líneas): pantalla con muchas opciones. En la versión base: las listas de opciones en un .tres de data/.
 # [mixto-kurt] Estilo "Barrio Pro" (CREA TU JUGADOR): opciones en una columna a la izquierda, el personaje grande al
 #   centro con su luz, su ficha a la derecha y la barra de botones abajo. Fila nueva "Personaje": elige uno de los 6
@@ -50,7 +50,7 @@ const PELOS := ["pelado", "corto", "moño", "calvo de arriba", "rastas", "mohica
 const NOMBRES_PELO := ["Pelao", "Corto", "Moño", "Calvo de arriba", "Rastas", "Mohicano", "Cola", "Partido", "Langüetiao"]
 const GUATAS := [0.0, 0.5, 1.0]
 const NOMBRES_GUATA := ["Plana", "Marcada", "Waton"]
-const FILAS := ["Jugador", "Personaje", "Camiseta", "Polera", "Pantalón", "Zapatos", "Sombrero", "Cuerpo", "Peinado", "Barba",
+const FILAS := ["Personaje", "Camiseta", "Polera", "Pantalón", "Zapatos", "Sombrero", "Cuerpo", "Peinado", "Barba",
 		"Color de pelo", "Piel", "Guata"]
 
 ## Colores de camiseta propia, en orden. Los primeros cuatro son los de cada puesto al entrar.
@@ -116,6 +116,12 @@ func _ready() -> void:
 		_filas[i].focus_neighbor_bottom = _filas[i + 1].get_path() if i < _filas.size() - 1 else %Siguiente.get_path()
 	%Siguiente.focus_neighbor_top = _filas[-1].get_path()
 	%Siguiente.pressed.connect(_siguiente)
+	var azar := Button.new()  # [mixto-kurt] sortea todas las características del que se está armando
+	azar.text = "Al azar"
+	azar.add_theme_font_size_override("font_size", 24)
+	azar.pressed.connect(_al_azar)
+	%Siguiente.add_sibling(azar)
+	%Siguiente.get_parent().move_child(azar, %Siguiente.get_index())
 	%Volver.pressed.connect(GameManager.ir_al_menu)
 	_mostrar()
 	_filas[0].grab_focus()
@@ -146,7 +152,6 @@ func _inicial(puesto: int) -> Dictionary:
 ## Nombres de las opciones de una fila.
 func _opciones(fila: String) -> Array:
 	match fila:
-		"Jugador": return range(_cuantos_juegan()).map(GameManager.nombre_puesto)
 		"Personaje": return NOMBRES_PERSONAJES
 		"Camiseta":  # [mixto-kurt] con Kurt, "A wata pela" está en la fila Polera
 			return Array(nombres_colores) + EQUIPOS.slice(0, EQUIPOS.size() - (1 if _con_kurt else 0)).map(func(e): return e[1])
@@ -159,8 +164,8 @@ func _opciones(fila: String) -> Array:
 		_: return NOMBRES_GUATA
 
 
-## [mixto] La fila "Jugador" solo pasa por los que juegan ahora (los que se unieron, 1 a 4): con 1, queda fija en
-## PLAYER 1. Los puestos de la CPU parten con su personaje al azar.
+## [mixto] Se arma solo a los que juegan ahora (los que se unieron, 1 a 4). Los puestos de la CPU parten con su
+## personaje al azar.
 func _cuantos_juegan() -> int:
 	return clampi(GameManager.humanos.size(), 1, GameManager.PUESTOS)
 
@@ -176,16 +181,37 @@ func _flechas(evento: InputEvent, boton: Button) -> void:
 ## Pasa a la opción siguiente (paso = 1) o anterior (−1). En "Camiseta" se salta las que ya tiene otro.
 func _cambiar(fila: String, paso: int) -> void:
 	var cantidad := _opciones(fila).size()
-	if fila == "Jugador":
-		_puesto = posmod(_puesto + paso, cantidad)
-	else:
-		var indice: int = _elegido[_puesto][fila]
-		for _intento in cantidad:
-			indice = posmod(indice + paso, cantidad)
-			if fila != "Camiseta" or not _camiseta_tomada(indice, _puesto):
-				break
+	if cantidad < 2:
+		return  # una sola opción: no se vuelve a armar el personaje (si no, tiembla)
+	var indice: int = _elegido[_puesto][fila]
+	for _intento in cantidad:
+		indice = posmod(indice + paso, cantidad)
+		if fila != "Camiseta" or not _camiseta_tomada(indice, _puesto):
+			break
+	_elegido[_puesto][fila] = indice
+	_mostrar()
+
+
+## [mixto-kurt] "Al azar": cada fila que se puede cambiar toma una opción cualquiera (la camiseta, una libre).
+func _al_azar() -> void:
+	for boton in _filas:
+		var fila: String = boton.get_meta("fila")
+		var cantidad := _opciones(fila).size()
+		var indice := randi() % cantidad
+		while fila == "Camiseta" and _camiseta_tomada(indice, _puesto):
+			indice = randi() % cantidad
 		_elegido[_puesto][fila] = indice
 	_mostrar()
+
+
+## Pasa al jugador que sigue. Devuelve false si ya era el último.
+func _siguiente_jugador() -> bool:
+	if _puesto + 1 >= _cuantos_juegan():
+		return false
+	_puesto += 1
+	_mostrar()
+	_filas[0].grab_focus()
+	return true
 
 
 func _camiseta_tomada(indice: int, menos_puesto: int) -> bool:
@@ -201,7 +227,7 @@ func _mostrar() -> void:
 		if (boton as Button).disabled:
 			boton.text = "%s   ·   Próximamente" % fila
 			continue
-		var indice: int = _puesto if fila == "Jugador" else _elegido[_puesto][fila]
+		var indice: int = _elegido[_puesto][fila]
 		if _opciones(fila).size() == 1:
 			boton.text = "%s   %s" % [fila, _opciones(fila)[0]]  # una sola opción: fija, sin flechas
 		else:
@@ -280,8 +306,10 @@ func _sin_ayudas(vista: Node) -> void:
 			ayuda.visible = false
 
 
-## Personajes listos (camisetas todas distintas): al minijuego de dominadas.
+## Pasa al jugador que sigue; con el último (camisetas todas distintas), al minijuego de dominadas.
 func _siguiente() -> void:
+	if _siguiente_jugador():
+		return
 	var lista: Array = []
 	for puesto in _elegido.size():
 		lista.append(apariencia(puesto))
@@ -398,6 +426,10 @@ func _pintar_ficha() -> void:
 		return
 	var color: Color = UI.PLAYER_COLORS[_puesto % UI.PLAYER_COLORS.size()]
 	_ficha_puesto.text = GameManager.nombre_puesto(_puesto).to_upper()
+	$Panel/Columna/Titulo.text = "CREA TU JUGADOR · %s" % _ficha_puesto.text  # título, no botón
+	if not %Siguiente.has_meta("texto"):
+		%Siguiente.set_meta("texto", %Siguiente.text)
+	%Siguiente.text = "Siguiente jugador" if _puesto + 1 < _cuantos_juegan() else %Siguiente.get_meta("texto")
 	_ficha_puesto.label_settings.font_color = color
 	var nombre: String = NOMBRES_PERSONAJES[_elegido[_puesto]["Personaje"]] if _con_kurt else GameManager.nombre_puesto(_puesto)
 	_ficha_nombre.text = nombre.to_upper()
