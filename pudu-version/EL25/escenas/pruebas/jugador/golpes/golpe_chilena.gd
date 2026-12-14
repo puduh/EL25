@@ -14,7 +14,7 @@
 # Mientras dura, la pelota NO choca con el cuerpo físico del jugador (si no, rebotaba en su cabeza y salía hacia arriba).
 # Si NO le pegó (sin cargas o sin pelota) puede LESIONARSE: camina lento, no corre y no puede hacer chilenas
 # por "segundos_lesion" (jugador.lesionar()).
-# Depende de jugador.gd (tirar_al_suelo, lesionar, intentar_golpe). Señal propia: empezo (la escucha modelo_persona.gd).
+# Depende de jugador.gd (tirar_al_suelo, lesionar, intentar_golpe). Señal propia: empezo (la escucha modelo_kurt.gd).
 # El jugador avisa golpeo("chilena") al patear o sin_alcance si no le pegó.
 extends GolpeBase
 

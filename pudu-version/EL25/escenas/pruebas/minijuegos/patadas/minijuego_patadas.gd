@@ -10,7 +10,7 @@
 # Abierta directo con F6: pierde el puesto 4 y PLAYER 1 patea con teclado (J).
 # LARGO (~340 líneas): turnos + 2 fases + reacciones. En la versión base: cada fase y las reacciones en su propio nodo.
 # Depende de: GameManager (participantes, perdedor, humano_de, nombre_puesto, apariencia_de, vestir, empezar_con_arquero),
-#   jugador.tscn (se crean aquí; su Control queda apagado y la patada es el gesto "patadon" de gestos_modelo.gd) y Barras (barras_patada.gd).
+#   jugador.tscn (se crean aquí; su Control queda apagado y la patada es el golpe "patadon": modelo_kurt.gd hace el "shoot" de Kurt) y Barras (barras_patada.gd).
 # [mixto-kurt] Se juega en la cancha de Kurt de la partida (sin autos) y con animaciones de Kurt: el que perdió espera
 #   lamentándose, acusa el golpe ("hit") y el que pega una perfecta la festeja (modelo_kurt.gd: gesto, quieto_con).
 extends Node3D
@@ -58,7 +58,7 @@ const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 @export_range(0.0, 1.0) var ganas_cpu_minimo: float = 0.4
 
 @export_group("Animación de la patada y la caída")
-## Segundos desde que empieza el patadón hasta que el pie llega (= mitad de "duracion_patadon" en gestos_modelo.gd).
+## Segundos desde que empieza el patadón hasta que el pie llega (lo que tarda el "shoot" de Kurt en llegar a la pelota).
 @export var espera_impacto: float = 0.3
 ## PERFECTA: altura (m) y distancia hacia el arco (m) del vuelo, y segundos que dura el vuelo.
 @export var vuelo_alto: float = 0.6
@@ -224,7 +224,7 @@ func _una_patada(cuerpo: CharacterBody3D) -> void:
 	var destino := detras if certero else detras + Vector3(desvio_al_aire, 0, 0)
 	_caminar_a(cuerpo, destino, rapidez_carrera)
 	await _llegar()
-	cuerpo.golpeo.emit("patadon", fuerza)  # el modelo hace el patadón (gestos_modelo.gd): impulso atrás y golpe
+	cuerpo.golpeo.emit("patadon", fuerza)  # el modelo hace el patadón ("shoot" de Kurt, en modelo_kurt.gd)
 	await _esperar(espera_impacto)
 	luz.queue_free()
 	await _resultado(certero, fuerza)

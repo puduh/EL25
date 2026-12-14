@@ -1,11 +1,11 @@
-# convertir_mixamo_kurt.gd — HERRAMIENTA (no es parte del juego), rama mixto: igual que convertir_mixamo.gd, pero pasa
+# convertir_mixamo_kurt.gd — HERRAMIENTA (no es parte del juego), rama mixto: pasa
 # las animaciones de Mixamo a los personajes de KURT (kurt/assets/characters/players/*.glb, esqueleto "mixamorig_*",
 # el mismo de Mixamo, con otras medidas) y las guarda en animaciones_mixamo_kurt.res, que usa modelo_kurt.gd.
 # Son las que Kurt no tiene: la dominada con el pie (derecha e izquierda) y la chilena de Pudú (sus tiempos están
 # ajustados en golpe_chilena.gd para esta animación). Los .fbx de Mixamo van en esta carpeta y NO se suben (.gitignore).
 # Cómo correrla:
 #   Godot_v4.7.2-stable_win64.exe --headless --path <carpeta EL25> --script res://escenas/pruebas/jugador/modelo/mixamo/convertir_mixamo_kurt.gd
-# Método: el de convertir_mixamo.gd (cada hueso copia cuánto giró respecto a su pose T, corregido para que apunte igual).
+# Método (el del convertir_mixamo.gd de Pudú, borrado el 2026-12-13 con el muñeco Quaternius): cada hueso copia cuánto giró respecto a su pose T, corregido para que apunte igual).
 # No depende de nada del juego (solo del modelo de Nico; los 6 de Kurt comparten esqueleto). No emite señales.
 # LARGO (~150 líneas): es una herramienta suelta; no se divide.
 extends SceneTree

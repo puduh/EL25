@@ -17,7 +17,7 @@
 extends Control
 
 const UI := preload("res://kurt/scripts/ui/street_ui.gd")
-const MODELO_PERSONA := preload("res://escenas/pruebas/jugador/modelo/modelo_persona.gd")
+const MODELO_KURT := preload("res://escenas/pruebas/jugador/modelo/modelo_kurt.gd")
 ## Los 6 personajes de Kurt (kurt/assets/characters/players/<id>.glb) y sus nombres en pantalla.
 const PERSONAJES := ["nico", "tomi", "benja", "coke", "fena", "pato"]
 const NOMBRES_PERSONAJES := ["Nico", "Tomi", "Benja", "Coke", "Feña", "Pato"]
@@ -86,8 +86,8 @@ var _fondo_nombre: Label
 func _ready() -> void:
 	var prueba := JUGADOR.instantiate()
 	var modelo := prueba.get_node("Cuerpo/Modelo")
-	_con_piel = "color_piel" in modelo
-	_con_kurt = "personaje_kurt" in modelo and bool(modelo.get("usar_personajes_kurt"))
+	_con_piel = "kurt_piel" in modelo
+	_con_kurt = "personaje_kurt" in modelo
 	_plantilla_modelo = modelo.duplicate()
 	_plantilla_modelo.set("cuerpo", null)  # sin jugador: solo respira (no corre, no golpea)
 	prueba.free()
@@ -266,8 +266,8 @@ func apariencia(puesto: int) -> Dictionary:
 			a.merge({"kurt_polera": colores[camiseta], "kurt_short": Color(0, 0, 0, 0), "kurt_medias": colores[camiseta]})
 	else:
 		var equipo: String = EQUIPOS[camiseta - colores.size()][0]
-		if _con_kurt:  # [mixto-kurt] los colores del equipo (los de modelo_persona: polera, borde, short)
-			var del_equipo: Array = MODELO_PERSONA.EQUIPOS.get(equipo, [])
+		if _con_kurt:  # [mixto-kurt] los colores del equipo (los de modelo_kurt: polera, borde, short)
+			var del_equipo: Array = MODELO_KURT.EQUIPOS.get(equipo, [])
 			var nada := Color(0, 0, 0, 0)
 			a["kurt_polera"] = del_equipo[0] if del_equipo.size() > 2 else nada
 			a["kurt_short"] = del_equipo[2] if del_equipo.size() > 2 else nada

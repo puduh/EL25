@@ -60,9 +60,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.1, 0.5)
 nombre_jugador = "PLAYER 2"
 
 [node name="Modelo" parent="pj2/Cuerpo" parent_id_path=PackedInt32Array(1218966482, 1670943986) index="0" unique_id=212715619]
-mujer = true
-pelo = "moño"
-color_polera = Color(1, 0.5, 0.05, 1)
 
 [node name="Control" parent="pj2" index="4" unique_id=1433152875]
 prefijo = "p2_"
@@ -76,9 +73,6 @@ nombre_jugador = "PLAYER 3"
 al_arco = true
 
 [node name="Modelo" parent="pj3/Cuerpo" parent_id_path=PackedInt32Array(1592218960, 1670943986) index="0" unique_id=212715619]
-pelo = "corto"
-barba = true
-con_polera = false
 
 [node name="Control" parent="pj3" index="4" unique_id=1433152875]
 prefijo = "p3_"
@@ -91,9 +85,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.1, 0.5)
 nombre_jugador = "PLAYER 4"
 
 [node name="Modelo" parent="pj4/Cuerpo" parent_id_path=PackedInt32Array(587051927, 1670943986) index="0" unique_id=212715619]
-mujer = true
-pelo = "corto"
-color_polera = Color(0.1, 0.6, 0.25, 1)
 
 [node name="Control" parent="pj4" index="4" unique_id=1433152875]
 prefijo = "p4_"

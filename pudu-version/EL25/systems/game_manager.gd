@@ -43,8 +43,8 @@ const APARIENCIA_POR_PUESTO := [
 	{"mujer": false, "pelo": "pelado", "barba": true, "con_polera": false},
 	{"mujer": true, "pelo": "corto", "color_polera": Color(0.1, 0.6, 0.25)}]
 ## Lo que se copia del nodo Modelo de un personaje para vestir a otro igual (si el Modelo no lo tiene, se salta).
-const PROPIEDADES_APARIENCIA := ["mujer", "pelo", "barba", "color_pelo", "color_piel", "guata", "camiseta", "con_polera", "color_polera",
-		"color_medias", "color_short", "color_borde", "color_zapatillas"]
+const PROPIEDADES_APARIENCIA := ["personaje_kurt", "kurt_polera", "kurt_short", "kurt_pelo", "kurt_piel", "kurt_medias",
+		"kurt_ropa_polera", "kurt_ropa_pantalon", "kurt_ropa_zapatos", "kurt_ropa_sombrero", "kurt_ropa_barba"]
 ## Acciones de cada jugador (sin el prefijo p1_…p4_).
 const ACCIONES := ["adelante", "atras", "izquierda", "derecha", "correr", "saltar", "dominar", "pasar", "rematar", "atajar"]
 const BUSES := ["Master", "Musica", "Efectos"]
@@ -298,7 +298,7 @@ func apariencia_de(puesto: int) -> Dictionary:
 	return APARIENCIA_POR_PUESTO[puesto % APARIENCIA_POR_PUESTO.size()]
 
 
-## Viste un nodo Modelo (modelo_persona.gd) con una apariencia. Hay que llamarlo ANTES de que entre a la escena.
+## Viste un nodo Modelo (modelo_kurt.gd) con una apariencia. Hay que llamarlo ANTES de que entre a la escena.
 func vestir(modelo: Node, apariencia: Dictionary) -> void:
 	for propiedad in apariencia:
 		if propiedad in modelo:
@@ -311,6 +311,8 @@ func leer_apariencia(modelo: Node) -> Dictionary:
 	for propiedad in PROPIEDADES_APARIENCIA:
 		if propiedad in modelo:
 			apariencia[propiedad] = modelo.get(propiedad)
+	if "personaje_puesto" in modelo and modelo.personaje_puesto != "":  # [mixto] el de Kurt que le tocó (no "auto")
+		apariencia["personaje_kurt"] = modelo.personaje_puesto
 	return apariencia
 
 

@@ -1,7 +1,7 @@
 # modelo_kurt.gd — (rama mixto) El jugador con los PERSONAJES y ANIMACIONES de Kurt: solo se ve, no choca con nada.
 # LARGO (~200 líneas): se acepta porque es solo visual. En la versión base: separar la elección del personaje de las animaciones.
-# Va en el mismo nodo Modelo que modelo_persona.gd (lo extiende, así que tiene las mismas casillas de apariencia y el
-# menú puede "vestirlo" igual), pero en vez del muñeco Quaternius carga uno de los 6 de Kurt (Nico, Tomi, Benja, Coke,
+# Va en el nodo Modelo de jugador.tscn. [mixto 2026-12-13] El muñeco Quaternius de Pudú (modelo_persona.gd) se borró:
+# este script ya no lo extiende. Carga uno de los 6 de Kurt (Nico, Tomi, Benja, Coke,
 # Feña, Pato: kurt/assets/characters/players/) con sus animaciones de captura de movimiento:
 #   · moverse: quieto (RESPIRACIÓN armada aquí, cada uno a su ritmo; el idle de Kurt se estiraba), trote, carrera y sprint (según la rapidez y si está corriendo) · en el aire: pose de patear.
 #   · golpes (señal golpeo de jugador.gd): pase, tiro, volea, cabezazo, taco (skill), saque y quemar (lanzar).
@@ -11,10 +11,9 @@
 #     Pudú pasadas al esqueleto de Kurt (mixamo/animaciones_mixamo_kurt.res, con mixamo/convertir_mixamo_kurt.gd).
 # Cada golpe empieza en el cuadro de contacto que usaba Kurt (el golpe ya pasó cuando avisa jugador.gd).
 # Qué personaje: "personaje_kurt" (Inspector). "auto" = uno distinto para cada jugador de la partida (por orden).
-# Apagando "usar_personajes_kurt" vuelve al muñeco de Pudú (modelo_persona.gd), con su custom completa.
 # Depende de: jugador.gd (señal golpeo, estados del arquero), Golpes/Chilena (señal empezo), la pelota (señal golpeada),
 #   kurt/ (modelos de Kurt) y StreetLook (materiales de piel y pelo de Kurt). No emite señales.
-extends "res://escenas/pruebas/jugador/modelo/modelo_persona.gd"
+extends Node3D
 
 const KURT := "res://kurt/assets/characters/players/"
 const PERSONAJES_KURT := ["nico", "tomi", "benja", "coke", "fena", "pato"]
@@ -50,9 +49,34 @@ const EN_BUCLE :=["idle", "jog", "run", "sprint", "keeper_idle", "keeper_hold"]
 const CONTACTO := {"shoot": 8, "volley": 7, "skill": 4, "pass": 5, "header": 4, "throw": 6, "keeper_dive_l": 2,
 		"keeper_dive_r": 2, "hit": 1, "keeper_catch": 2}
 
+## Camisetas de equipos (solo colores, sin escudos): polera, borde, short y medias. Las usa Crea tu jugador.
+const EQUIPOS := {
+	"U": [Color(0.04, 0.13, 0.5), Color(0.8, 0.08, 0.1), Color(0.04, 0.13, 0.5), Color(0.04, 0.13, 0.5)],
+	"Colo": [Color(0.95, 0.95, 0.95), Color(0.05, 0.05, 0.05), Color(0.05, 0.05, 0.05), Color(0.95, 0.95, 0.95)],
+	"Cobreloa": [Color(1.0, 0.42, 0.02), Color(0.95, 0.95, 0.95), Color(0.95, 0.95, 0.95), Color(1.0, 0.42, 0.02)],
+}
+
+## El personaje que lo lleva: de él se lee la velocidad para elegir la animación. Vacío = solo se ve (Crea tu jugador).
+@export var cuerpo: CharacterBody3D
+## Alto de la persona (m). El modelo se escala a este alto.
+@export var altura: float = 1.70
+
+@export_group("Animación")
+## Desde esta rapidez (m/s) trota; más lento, se queda quieto.
+@export var rapidez_para_trotar: float = 0.3
+## Rapidez (m/s) a la que el trote se ve a velocidad normal: más rápido = piernas más rápidas.
+@export var rapidez_del_trote: float = 3.0
+## Segundos que tarda en pasar de una animación a otra.
+@export var mezcla: float = 0.2
+
+@export_group("Animaciones de Mixamo")
+## Encendido = dominada con el pie y chilena con las animaciones de Mixamo. Apagado = las de Kurt (skill y bicycle).
+@export var usar_mixamo: bool = true
+## Dominada: segundo de la animación desde el que empieza (el golpe ya pasó) y su velocidad (1 = normal).
+@export var inicio_dominada: float = 0.12
+@export var velocidad_dominada: float = 1.3
+
 @export_group("Personajes de Kurt")
-## Apagado = el muñeco de Pudú (Quaternius) con toda su apariencia.
-@export var usar_personajes_kurt: bool = true
 ## Qué personaje de Kurt. "auto" = uno distinto para cada jugador, según su orden en la partida.
 @export_enum("auto", "nico", "tomi", "benja", "coke", "fena", "pato") var personaje_kurt: String = "auto"
 ## Desde esta rapidez (m/s) corre en vez de trotar.
@@ -99,6 +123,8 @@ const CONTACTO := {"shoot": 8, "volley": 7, "skill": 4, "pass": 5, "header": 4, 
 @export var kurt_ropa_barba: String = ""
 
 var _kurt: AnimationPlayer
+# Hasta cuándo (ms) se está haciendo una animación entera (golpe, dominada, chilena): mientras, no se cambia.
+var _accion_hasta_ms: int = 0
 ## [mixto-kurt] El personaje de Kurt que quedó puesto ("nico", "tomi"...). Lo lee la presentación previa al partido.
 var personaje_puesto := ""
 var _estirada_antes: bool = false
@@ -114,9 +140,6 @@ var _atropello_hasta := 0
 
 
 func _ready() -> void:
-	if not usar_personajes_kurt:
-		super._ready()
-		return
 	_armar_kurt.call_deferred()  # espera a que el jugador entre al grupo "jugadores" (para elegir personaje)
 
 
@@ -135,7 +158,6 @@ func _armar_kurt() -> void:
 			kurt_pelo if kurt_pelo.a > 0.0 else BARBA_BASE.get(personaje_puesto, Color(0.2, 0.16, 0.13)))
 	_tenir_despues(modelo)
 	_kurt = modelo.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	_animador = _kurt  # para lo que use modelo_persona (_accion)
 	for nombre in EN_BUCLE:
 		if _kurt.has_animation(nombre):
 			_kurt.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
@@ -233,9 +255,6 @@ func _elegir_personaje() -> String:
 
 
 func _process(delta: float) -> void:
-	if not usar_personajes_kurt:
-		super._process(delta)
-		return
 	if cuerpo == null or _kurt == null:
 		return
 	_inclinarse(delta)
@@ -343,9 +362,6 @@ func _quieto_ya() -> void:
 
 ## Golpe con botón: la animación de Kurt que corresponde al golpe y a la zona donde estaba la pelota.
 func _al_golpear(golpe: String, calidad: float) -> void:
-	if not usar_personajes_kurt:
-		super._al_golpear(golpe, calidad)
-		return
 	if golpe == "saque" or golpe == "quemar":
 		_hacer("throw")
 		return
@@ -377,9 +393,7 @@ func _al_golpear(golpe: String, calidad: float) -> void:
 
 ## Empezó la chilena: la de Mixamo de Pudú (sus tiempos están ajustados en golpe_chilena.gd) o la de Kurt.
 func _al_empezar_chilena(desde: float, velocidad: float) -> void:
-	if not usar_personajes_kurt:
-		super._al_empezar_chilena(desde, velocidad)
-	elif usar_mixamo:
+	if usar_mixamo:
 		_accion("mixamo/chilena", desde, velocidad)
 	else:
 		_hacer("bicycle")
@@ -387,16 +401,13 @@ func _al_empezar_chilena(desde: float, velocidad: float) -> void:
 
 ## Toques sin botón: el taco tiene animación.
 func _al_tocar_pelota(por: Node, golpe: String) -> void:
-	if not usar_personajes_kurt:
-		super._al_tocar_pelota(por, golpe)
-	elif por == cuerpo and golpe == "taco":
+	if por == cuerpo and golpe == "taco":
 		_hacer("skill")
 
 
-## [mixto] Para los minijuegos: una animación de Kurt de una vez ("hit", "celebrate"…). Sin personaje de Kurt no hace nada.
+## [mixto] Para los minijuegos: una animación de Kurt de una vez ("hit", "celebrate"…).
 func gesto(nombre: String, velocidad := 1.0) -> void:
-	if usar_personajes_kurt:
-		_hacer(nombre, velocidad)
+	_hacer(nombre, velocidad)
 
 
 ## [mixto] Para los minijuegos: cambia la animación de "quieto" por otra de Kurt en bucle (ej. "lament", el que
@@ -417,6 +428,29 @@ func _hacer(nombre: String, velocidad := 1.0) -> void:
 	if _kurt == null or not _kurt.has_animation(nombre):
 		return
 	_accion(nombre, CONTACTO.get(nombre, 0) / 30.0, velocidad)
+
+
+## Una animación entera (golpe, dominada, chilena), empezando en "desde" segundos.
+func _accion(nombre: String, desde: float, velocidad: float) -> void:
+	_kurt.speed_scale = 1.0
+	_kurt.play(nombre, 0.08, velocidad)
+	if desde > 0.0:
+		_kurt.seek(desde, true)
+	_accion_hasta_ms = Time.get_ticks_msec() + int((_kurt.current_animation_length - desde) / velocidad * 1000.0)
+
+
+func _conectar_pelota() -> void:
+	var pelota: RigidBody3D = cuerpo.pelota()
+	if pelota != null:
+		pelota.golpeada.connect(_al_tocar_pelota)
+
+
+## La pelota está a la derecha del jugador (patea con la pierna derecha).
+func _pelota_a_la_derecha() -> bool:
+	var pelota: RigidBody3D = cuerpo.pelota()
+	if pelota == null:
+		return true
+	return (pelota.global_position - cuerpo.global_position).dot(cuerpo.mirando.cross(Vector3.UP)) >= 0.0
 
 
 # ---------------------------------------------------------------- quieto: respiración (en vez del "idle" de Kurt)

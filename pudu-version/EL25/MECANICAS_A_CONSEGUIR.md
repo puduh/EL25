@@ -282,7 +282,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 ---
 
 ## 15. Arte (para otro momento)
-- Hoy: modelos **Quaternius** (CC0) con colores por jugador y gestos simples. La dominada con el pie y la chilena ya usan **animaciones de Mixamo** pasadas al esqueleto Quaternius (`modelo/mixamo/`).
+- Hoy: los **6 personajes de Kurt** con sus animaciones; la dominada con el pie y la chilena usan **animaciones de Mixamo** pasadas a su esqueleto (`modelo/mixamo/`). El muñeco Quaternius se borró el 2026-12-13 (decisión de Pudú).
 - Investigación de estilo pendiente. Referencia de tono: juego colorido de pegarle a la pelota, estilo pelea (tipo *Lethal League*, en los referentes del GDD).
 
 ---
