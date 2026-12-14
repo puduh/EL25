@@ -97,6 +97,7 @@ var _ritmo_lesionado: float = 1.0
 # Dónde van las partes físicas respecto al centro del jugador (se lee de su posición en el editor).
 var _partes_fisicas: Array[Node3D] = []
 var _desfases: Array[Vector3] = []
+var _pelota: RigidBody3D = null  # la de la cancha, guardada la primera vez que se pide (pelota())
 
 @onready var _cuerpo: Node3D = $Cuerpo
 @onready var _golpes: Node = $Golpes
@@ -381,7 +382,9 @@ func tipo_de_toque(parte: Node, balon: Node3D) -> String:
 
 ## La pelota de la cancha (grupo "pelota"). Los nodos hijos del jugador la buscan aquí, en un solo lugar.
 func pelota() -> RigidBody3D:
-	return get_tree().get_first_node_in_group("pelota") as RigidBody3D
+	if not is_instance_valid(_pelota):  # [mixto] se busca una vez y queda guardada (es siempre la misma pelota)
+		_pelota = get_tree().get_first_node_in_group("pelota") as RigidBody3D
+	return _pelota
 
 
 ## Corriendo gasta estamina; sin correr se recarga (quieto, el doble). Vacía = no corre hasta minimo_para_volver.

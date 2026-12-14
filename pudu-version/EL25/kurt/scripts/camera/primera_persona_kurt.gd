@@ -91,7 +91,7 @@ func _process(delta: float) -> void:
 	if _manual <= 0.0 and sigue:
 		var meta_yaw := _yaw
 		var meta_pitch := deg_to_rad(-6.0)
-		var pelota := get_tree().get_first_node_in_group("pelota") as Node3D
+		var pelota := _la_pelota()
 		if jugador.has_method("tiene_pelota_en_manos") and jugador.tiene_pelota_en_manos():
 			meta_yaw = _yaw_de(_frente_al_campo(jugador))
 		elif pelota != null:
@@ -199,3 +199,13 @@ func _frente_al_campo(jugador: Node3D) -> Vector3:
 
 static func _yaw_de(direccion: Vector3) -> float:
 	return atan2(-direccion.x, -direccion.z)
+
+
+## [mixto] La pelota (grupo "pelota"): se busca una vez y queda guardada (antes se buscaba en cada cuadro).
+var _pelota_guardada: Node3D = null
+
+
+func _la_pelota() -> Node3D:
+	if not is_instance_valid(_pelota_guardada):
+		_pelota_guardada = get_tree().get_first_node_in_group("pelota") as Node3D
+	return _pelota_guardada

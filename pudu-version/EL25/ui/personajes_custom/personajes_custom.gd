@@ -18,7 +18,7 @@ extends Control
 
 const UI := preload("res://kurt/scripts/ui/street_ui.gd")
 const MODELO_PERSONA := preload("res://escenas/pruebas/jugador/modelo/modelo_persona.gd")
-## Los 6 personajes de Kurt (kurt/resources/characters/<id>.tres) y sus nombres en pantalla.
+## Los 6 personajes de Kurt (kurt/assets/characters/players/<id>.glb) y sus nombres en pantalla.
 const PERSONAJES := ["nico", "tomi", "benja", "coke", "fena", "pato"]
 const NOMBRES_PERSONAJES := ["Nico", "Tomi", "Benja", "Coke", "Feña", "Pato"]
 ## Filas de Pudú que los personajes de Kurt todavía no muestran.
@@ -74,6 +74,9 @@ var _elegido: Array = []  # por puesto: {"Camiseta": i, "Cuerpo": i, ...}
 var _filas: Array[Button] = []
 var _con_piel: bool = false
 var _vista: Node3D = null
+## [mixto] Copia del nodo Modelo del jugador, SOLO lo que se ve (sin física, IA, golpes ni zonas): la vista previa
+## se arma desde aquí en cada cambio, en vez de crear un jugador entero.
+var _plantilla_modelo: Node3D = null
 var _con_kurt: bool = false  # el nodo Modelo usa los personajes de Kurt (modelo_kurt.gd)
 var _ficha_nombre: Label
 var _ficha_puesto: Label
@@ -82,8 +85,11 @@ var _fondo_nombre: Label
 
 func _ready() -> void:
 	var prueba := JUGADOR.instantiate()
-	_con_piel = "color_piel" in prueba.get_node("Cuerpo/Modelo")
-	_con_kurt = "personaje_kurt" in prueba.get_node("Cuerpo/Modelo") and bool(prueba.get_node("Cuerpo/Modelo").get("usar_personajes_kurt"))
+	var modelo := prueba.get_node("Cuerpo/Modelo")
+	_con_piel = "color_piel" in modelo
+	_con_kurt = "personaje_kurt" in modelo and bool(modelo.get("usar_personajes_kurt"))
+	_plantilla_modelo = modelo.duplicate()
+	_plantilla_modelo.set("cuerpo", null)  # sin jugador: solo respira (no corre, no golpea)
 	prueba.free()
 	var total_camisetas: int = colores.size() + EQUIPOS.size()
 	for puesto in GameManager.PUESTOS:
@@ -282,14 +288,11 @@ func camiseta_de(puesto: int) -> int:
 func _vista_previa() -> void:
 	if _vista != null:  # [mixto] el anterior se queda unos cuadros, hasta que el nuevo ya tiene sus colores (sin flashazo)
 		_sacar_despues(_vista)
-	_vista = JUGADOR.instantiate()
-	GameManager.vestir(_vista.get_node("Cuerpo/Modelo"), apariencia(_puesto))
-	_vista.get_node("IA").activa = false
-	_vista.get_node("Control").process_mode = Node.PROCESS_MODE_DISABLED
+	_vista = _plantilla_modelo.duplicate()  # [mixto] solo el personaje que se ve (nada de física)
+	GameManager.vestir(_vista, apariencia(_puesto))
 	%Mundo.add_child(_vista)
-	_vista.colocar(Vector3(0, _vista.media_altura, 0))
-	_vista.mirar_hacia(Vector3.BACK, true)
-	_sin_ayudas.call_deferred(_vista)
+	_vista.position = Vector3.ZERO  # los pies en el piso
+	_vista.rotation.y = PI  # mirando a la cámara
 
 
 func _sacar_despues(vieja: Node) -> void:
@@ -299,11 +302,10 @@ func _sacar_despues(vieja: Node) -> void:
 		vieja.queue_free()
 
 
-## Sin las zonas de colores ni textos de depuración (grupo "ayudas_visuales") en la vista previa.
-func _sin_ayudas(vista: Node) -> void:
-	for ayuda in get_tree().get_nodes_in_group("ayudas_visuales"):
-		if is_instance_valid(vista) and vista.is_ancestor_of(ayuda):
-			ayuda.visible = false
+## La plantilla no está en la escena: se borra a mano al salir de la pantalla.
+func _exit_tree() -> void:
+	if is_instance_valid(_plantilla_modelo):
+		_plantilla_modelo.free()
 
 
 ## Pasa al jugador que sigue; con el último (camisetas todas distintas), al minijuego de dominadas.

@@ -47,7 +47,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if _camara == null or not _camara.current:
 		return
-	var pelota := get_tree().get_first_node_in_group("pelota") as Node3D
+	var pelota := _la_pelota()
 	if pelota == null:
 		return
 	# Ejes de la cámara en el piso: a lo ancho (derecha de la pantalla) y a lo hondo (hacia donde mira).
@@ -82,3 +82,13 @@ func _fuera_del_cuadro(punto: Vector3) -> bool:
 	var p := _camara.unproject_position(punto)
 	var m := tamano * margen_cuadro
 	return p.x < m.x or p.y < m.y or p.x > tamano.x - m.x or p.y > tamano.y - m.y
+
+
+## [mixto] La pelota (grupo "pelota"): se busca una vez y queda guardada (antes se buscaba en cada cuadro).
+var _pelota_guardada: Node3D = null
+
+
+func _la_pelota() -> Node3D:
+	if not is_instance_valid(_pelota_guardada):
+		_pelota_guardada = get_tree().get_first_node_in_group("pelota") as Node3D
+	return _pelota_guardada

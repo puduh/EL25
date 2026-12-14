@@ -130,6 +130,12 @@ var _reubicar_ms: int = -1
 var _margen_propio: float = 0.0
 var _distancia_propia: float = 0.0
 var _angulo_propio: float = 0.0
+# [mixto] Guardados al empezar (antes se buscaban en cada cuadro): el auto, la cancha y los jugadores de campo.
+var _auto: Node = null
+var _cancha: Node = null
+var _proxima_busqueda_ms: int = 0
+var _campo: Array = []
+var _campo_cuadro: int = -1
 
 
 func _ready() -> void:
@@ -236,7 +242,7 @@ func _jugar_campo() -> void:
 		jugador.direccion_deseada = Vector3.ZERO
 		return
 	# [mixto] Viene el auto (cancha Calle de Kurt) y está en la calle: lo primero es salirse, corriendo.
-	var auto := get_tree().get_first_node_in_group("auto")
+	var auto := _el_auto()
 	var salida: Vector3 = auto.salida_para(jugador) if auto != null else Vector3.ZERO
 	if salida != Vector3.ZERO:
 		_caminar(jugador.global_position + salida * 3.0)
@@ -596,7 +602,7 @@ func _sacar() -> void:
 
 func _caminar(destino: Vector3) -> void:
 	# [mixto] Pasa el auto y su camino cruza la calle: se queda QUIETO en la orilla (sin caminar en el lugar).
-	var auto := get_tree().get_first_node_in_group("auto")
+	var auto := _el_auto()
 	if auto != null and auto.cruzaria_la_calle(jugador, destino):
 		jugador.direccion_deseada = Vector3.ZERO
 		jugador.corriendo = false
@@ -639,7 +645,11 @@ func _pies() -> float:
 
 
 func _jugadores_de_campo() -> Array:
-	return get_tree().get_nodes_in_group("jugadores").filter(func(j): return not j.al_arco)
+	var cuadro := Engine.get_physics_frames()
+	if cuadro != _campo_cuadro:  # una vez por cuadro de física, aunque se pregunte varias veces
+		_campo_cuadro = cuadro
+		_campo = get_tree().get_nodes_in_group("jugadores").filter(func(j): return not j.al_arco)
+	return _campo
 
 
 ## No puede tocarla: fue el último y la pelota picó (sería doble toque).
@@ -702,7 +712,7 @@ func _medio_ancho() -> float:
 ## [mixto] Deja un lugar de apoyo dentro de la cancha: la que avisa su área (canchas de Kurt, grupo "cancha") o, si
 ## ninguna la avisa, el cuadrado de siempre (limite_apoyo).
 func _dentro_de_la_cancha(lugar: Vector3) -> Vector3:
-	var cancha := get_tree().get_first_node_in_group("cancha")
+	var cancha := _la_cancha()
 	var area: Rect2 = cancha.get("area_de_juego") if cancha != null and cancha.get("area_de_juego") is Rect2 else Rect2()
 	if area.size == Vector2.ZERO:
 		lugar.x = clampf(lugar.x, -limite_apoyo, limite_apoyo)
@@ -715,3 +725,26 @@ func _dentro_de_la_cancha(lugar: Vector3) -> Vector3:
 	lugar.x = clampf(lugar.x, area.position.x, area.end.x)
 	lugar.z = clampf(lugar.z, area.position.y, hasta_z)
 	return lugar
+
+
+## [mixto] El auto de la Calle (grupo "auto") y la cancha (grupo "cancha"): se buscan una vez y quedan guardados.
+## Si todavía no están (o la cancha no tiene auto), se vuelve a mirar como mucho una vez por segundo.
+func _buscar_auto_y_cancha() -> void:
+	var ahora := Time.get_ticks_msec()
+	if (is_instance_valid(_auto) and is_instance_valid(_cancha)) or ahora < _proxima_busqueda_ms:
+		return
+	_proxima_busqueda_ms = ahora + 1000
+	if not is_instance_valid(_auto):
+		_auto = get_tree().get_first_node_in_group("auto")
+	if not is_instance_valid(_cancha):
+		_cancha = get_tree().get_first_node_in_group("cancha")
+
+
+func _el_auto() -> Node:
+	_buscar_auto_y_cancha()
+	return _auto if is_instance_valid(_auto) else null
+
+
+func _la_cancha() -> Node:
+	_buscar_auto_y_cancha()
+	return _cancha if is_instance_valid(_cancha) else null

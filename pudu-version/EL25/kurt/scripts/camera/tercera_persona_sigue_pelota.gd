@@ -77,7 +77,7 @@ func _no_atravesar() -> void:
 ## Hacia dónde debería mirar (en el piso): la pelota, o lo que mira el jugador si está muy cerca.
 func _hacia_donde() -> Vector3:
 	var jugador := get_parent().get_parent() as Node3D
-	var pelota := get_tree().get_first_node_in_group("pelota") as Node3D
+	var pelota := _la_pelota()
 	if jugador == null or pelota == null:
 		return Vector3.ZERO
 	if jugador.has_method("tiene_pelota_en_manos") and jugador.tiene_pelota_en_manos():
@@ -91,3 +91,13 @@ func _hacia_donde() -> Vector3:
 	var mirando: Vector3 = jugador.get("mirando") if jugador.get("mirando") != null else Vector3.ZERO
 	mirando.y = 0.0
 	return mirando.normalized() if mirando.length() > 0.01 else Vector3.ZERO
+
+
+## [mixto] La pelota (grupo "pelota"): se busca una vez y queda guardada (antes se buscaba en cada cuadro).
+var _pelota_guardada: Node3D = null
+
+
+func _la_pelota() -> Node3D:
+	if not is_instance_valid(_pelota_guardada):
+		_pelota_guardada = get_tree().get_first_node_in_group("pelota") as Node3D
+	return _pelota_guardada
