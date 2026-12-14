@@ -945,7 +945,7 @@ func _partida_custom() -> bool:
 	GameManager.humanos = [{"prefijo": "p1_", "mando": -1}, {"prefijo": "p2_", "mando": -1}]  # juegan 2: la fila Jugador pasa por 2
 	var pantalla: Control = load(GameManager.PERSONAJES_CUSTOM).instantiate()
 	add_child(pantalla)
-	pantalla._cambiar("Jugador", 1)  # se arma el puesto 2
+	pantalla._siguiente_jugador()  # "Siguiente": se arma el puesto 2
 	for i in 15:
 		pantalla._cambiar("Camiseta", 1)  # recorre colores y equipos: nunca cae en una tomada
 	var distintos := true
