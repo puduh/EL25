@@ -5,6 +5,8 @@
 #     De jugador de campo la mueves tú (W va hacia donde mira: si girara sola, correrías hacia la pelota sin querer).
 #   · El mouse o el stick derecho la giran (lo hace control_teclado_mando.gd); al soltar, en "espera_manual" s vuelve a la pelota.
 #   · Al mirar hacia abajo la cámara pasa por delante del pecho: se ven los pies, no la polera.
+#   · [mixto-kurt] No atraviesa paredes: si los ojos (o la cámara delante del pecho) quedarían dentro de un muro, se
+#     corre hacia el centro del jugador.
 #   · "cambiar_sola": si vas en 3.ª persona y te toca ir al arco, pasa sola a 1.ª persona; al salir del arco vuelve a la 3.ª.
 # Solo se ve; no cambia el juego. Va como hijo de "Camara1a"; lo agrega partida_prueba.gd al empezar.
 # LARGO (~150 líneas): ojos, seguir la pelota, giro manual, pecho y cambio solo son la misma cámara; en la versión base
@@ -26,6 +28,8 @@ const OCULTAR_CABEZA := preload("res://kurt/scripts/camera/ocultar_cabeza.gd")
 ## Metros por delante de la cara (para no ver el pelo) y por delante del pecho al mirar abajo.
 @export var delante_cara: float = 0.13
 @export var delante_pecho: float = 0.45
+## [mixto-kurt] Metros que deja entre la cámara y un muro (capa mundo) que tenga delante.
+@export var margen_muro: float = 0.15
 ## Encendido = la vista sigue a la pelota solo estando al arco (como en la versión de Kurt). Apagado = también de campo.
 @export var seguir_solo_al_arco: bool = true
 ## Pasa sola a 1.ª persona cuando tu jugador va al arco (si venías en 3.ª persona) y vuelve al salir.
@@ -110,10 +114,19 @@ func _process(delta: float) -> void:
 		if pecho != Vector3.INF:
 			var falta := (pecho - jugador.global_position).dot(plano) + delante_pecho - _ojos_rel.dot(plano)
 			delante = lerpf(delante_cara, maxf(delante_cara, falta), abajo)
-	_camara.global_position = jugador.global_position + _ojos_rel + plano * delante
+	_camara.global_position = _sin_atravesar(jugador.global_position + Vector3.UP * _ojos_rel.y, jugador.global_position + _ojos_rel + plano * delante)
 	var mirar := Vector3(-sin(_yaw) * cos(_pitch), sin(_pitch), -cos(_yaw) * cos(_pitch))
 	_camara.look_at(_camara.global_position + mirar, Vector3.UP)
 	_ultima = _camara.global_basis
+
+
+## [mixto-kurt] De "desde" (el centro del jugador a la altura de los ojos) a "hasta": si hay un muro entremedio, queda delante de él.
+func _sin_atravesar(desde: Vector3, hasta: Vector3) -> Vector3:
+	var rayo := PhysicsRayQueryParameters3D.create(desde, hasta + (hasta - desde).normalized() * margen_muro, 1)  # capa 1 = mundo
+	var choque := _camara.get_world_3d().direct_space_state.intersect_ray(rayo)
+	if choque.is_empty():
+		return hasta
+	return desde + (hasta - desde).limit_length(maxf(desde.distance_to(choque.position) - margen_muro, 0.0))
 
 
 ## Vas en 3.ª persona y te toca el arco → 1.ª persona; sales del arco → vuelve a la 3.ª (solo si la puso ella).

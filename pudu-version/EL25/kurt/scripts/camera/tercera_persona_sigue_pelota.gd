@@ -6,6 +6,8 @@
 #     segundos y después vuelve a seguir la pelota.
 #   · Solo trabaja cuando esa cámara es la que se ve (F2 / Select la eligen). No cambia la inclinación (la del editor
 #     o la que pongas con el mouse) ni nada del juego.
+#   · [mixto-kurt] No atraviesa paredes: si entre tu jugador y la cámara hay un muro (capa mundo), se acerca hasta delante
+#     de él; sin muro vuelve a su distancia.
 # Va como hijo del rig "Camara3aPersona" (Rig → Pivot → Camera3D); lo agrega partida_prueba.gd al empezar.
 extends Node
 
@@ -17,12 +19,16 @@ extends Node
 @export var pelota_cerca: float = 2.2
 ## Apagado = la cámara queda como antes (solo la giras tú).
 @export var activa: bool = true
+## [mixto-kurt] Metros que deja entre la cámara y el muro que tiene detrás (y lo más cerca que llega del jugador).
+@export var margen_muro: float = 0.3
+@export var lo_mas_cerca: float = 0.8
 
 var _pivot: Node3D
 var _camara: Camera3D
 var _ultimo_yaw := INF
 var _ultimo_pitch := INF
 var _manual := 0.0
+var _distancia := 0.0  # la del editor (Camera3D en z del Pivot)
 
 
 func _ready() -> void:
@@ -33,12 +39,15 @@ func _ready() -> void:
 			for hijo in _pivot.get_children():
 				if hijo is Camera3D:
 					_camara = hijo
+	if _camara != null:
+		_distancia = _camara.position.z
 
 
 func _process(delta: float) -> void:
 	if not activa or _pivot == null or _camara == null or not _camara.current:
 		_ultimo_yaw = INF
 		return
+	_no_atravesar()
 	# ¿Lo giró alguien más (mouse o stick) desde el cuadro anterior? Entonces es a mano: se respeta un rato.
 	if _ultimo_yaw != INF and (absf(angle_difference(_pivot.rotation.y, _ultimo_yaw)) > 0.0001 or absf(_pivot.rotation.x - _ultimo_pitch) > 0.0001):
 		_manual = espera_manual
@@ -51,6 +60,18 @@ func _process(delta: float) -> void:
 			_pivot.rotation.y = lerp_angle(_pivot.rotation.y, meta, 1.0 - exp(-rapidez_giro * delta))
 	_ultimo_yaw = _pivot.rotation.y
 	_ultimo_pitch = _pivot.rotation.x
+
+
+## [mixto-kurt] Rayo del Pivot (la cabeza del jugador) a donde va la cámara: si choca con un muro, la cámara queda delante.
+func _no_atravesar() -> void:
+	var desde := _pivot.global_position
+	var hasta := _pivot.global_transform * Vector3(0.0, 0.0, _distancia)
+	var rayo := PhysicsRayQueryParameters3D.create(desde, hasta, 1)  # capa 1 = mundo (piso, muros, autos)
+	var choque := _camara.get_world_3d().direct_space_state.intersect_ray(rayo)
+	var largo := _distancia
+	if not choque.is_empty():
+		largo = maxf(desde.distance_to(choque.position) - margen_muro, lo_mas_cerca)
+	_camara.position.z = largo
 
 
 ## Hacia dónde debería mirar (en el piso): la pelota, o lo que mira el jugador si está muy cerca.
