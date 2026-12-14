@@ -957,8 +957,8 @@ func _partida_custom() -> bool:
 	GameManager.partida_lista = true
 	GameManager.modo_custom = true
 	GameManager.humanos = [{"prefijo": "p1_", "mando": -1}]
-	GameManager.apariencias = [{"color_polera": Color.RED}, {"camiseta": "propia", "color_polera": Color.YELLOW, "mujer": false},
-			{"color_polera": Color.GREEN}, {"color_polera": Color.BLUE}]
+	GameManager.apariencias = [{"kurt_polera": Color.RED}, {"personaje_kurt": "coke", "kurt_polera": Color.YELLOW},  # [mixto] personajes de Kurt
+			{"kurt_polera": Color.GREEN}, {"kurt_polera": Color.BLUE}]
 	GameManager.empieza_al_arco = 1  # puesto 2 = pj2 (en la custom no se sortean)
 	var nivel := ESCENA.instantiate()
 	nivel.get_node("PantallaFinal").activa = false
@@ -967,10 +967,10 @@ func _partida_custom() -> bool:
 	var pj2: Node3D = nivel.get_node("pj2")
 	var modelo: Node = pj2.get_node("Cuerpo/Modelo")
 	var bien: bool = distintos and pj2.al_arco and not nivel.get_node("pj3").al_arco and pj2.position.is_equal_approx(lugar_arco) \
-			and modelo.color_polera == Color.YELLOW and not modelo.mujer and pj2.get_meta("puesto") == 1 \
-			and GameManager.participantes.size() == 4 and GameManager.participantes[1].apariencia.color_polera == Color.YELLOW
+			and modelo.kurt_polera == Color.YELLOW and modelo.personaje_kurt == "coke" and pj2.get_meta("puesto") == 1 \
+			and GameManager.participantes.size() == 4 and GameManager.participantes[1].apariencia.kurt_polera == Color.YELLOW
 	if not bien:
-		_anotar("   (custom: distintos %s, pj2 al arco %s en su lugar %s, color %s)" % [distintos, pj2.al_arco, pj2.position, modelo.color_polera])
+		_anotar("   (custom: distintos %s, pj2 al arco %s en su lugar %s, color %s)" % [distintos, pj2.al_arco, pj2.position, modelo.kurt_polera])
 	nivel.free()
 	GameManager.limpiar_partida()
 	GameManager.humanos = []
