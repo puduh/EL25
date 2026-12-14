@@ -16,6 +16,11 @@ const AUTOS := "res://kurt/assets/environments/calle/autos.glb"
 const TIPOS := ["Car_Sedan", "Car_Hatch", "Car_Colectivo", "Car_Furgon"]
 const PINTURAS := [Color(0.62, 0.05, 0.05), Color(0.85, 0.85, 0.82), Color(0.12, 0.2, 0.45), Color(0.45, 0.47, 0.5),
 		Color(0.08, 0.08, 0.09), Color(0.2, 0.36, 0.25), Color(0.55, 0.45, 0.3), Color(0.25, 0.55, 0.7)]
+## [mixto-kurt] El modelo trae todas las piezas en gris: cada material (por nombre) toma su color. "Car_Paint" no va aquí:
+## es la pintura al azar de cada pasada (PINTURAS). Car_Paint_Black + Car_Paint_Yellow = el colectivo (negro con techo amarillo).
+const COLORES_PIEZAS := {"Car_Black": Color(0.05, 0.05, 0.055), "Car_Glass": Color(0.1, 0.13, 0.17), "Car_Light_F": Color(1, 0.95, 0.8),
+		"Car_Light_R": Color(0.75, 0.05, 0.05), "Car_Paint_Black": Color(0.06, 0.06, 0.07), "Car_Paint_Yellow": Color(0.95, 0.75, 0.05),
+		"Car_Plate": Color(0.92, 0.92, 0.88), "Car_Rim": Color(0.62, 0.63, 0.65), "Car_Signs": Color(0.95, 0.75, 0.05), "Car_Tire": Color(0.03, 0.03, 0.03)}
 
 @export_group("Cuándo pasa")
 ## Segundos hasta el primer auto (al azar entre x e y) y entre un auto y el siguiente.
@@ -51,6 +56,7 @@ var _auto: Node3D
 var _cuerpo: AnimatableBody3D
 var _choque: CollisionShape3D
 var _pintura: StandardMaterial3D
+var _piezas := {}  # nombre del material → su StandardMaterial3D (COLORES_PIEZAS)
 var _franjas: MeshInstance3D
 var _aviso: Label3D
 var _bocina: AudioStreamPlayer3D
@@ -221,10 +227,26 @@ func _armar_autos() -> void:
 				var m := malla.mesh.surface_get_material(i)
 				if m != null and m.resource_name == "Car_Paint":
 					malla.set_surface_override_material(i, _pintura)
+				elif m != null and COLORES_PIEZAS.has(m.resource_name):
+					malla.set_surface_override_material(i, _pieza(m.resource_name))
 		_autos[tipo] = auto
 	todos.queue_free()
 	_bocina = _sonido("res://kurt/assets/audio/bocina.wav")
 	_pasa = _sonido("res://kurt/assets/audio/auto_pasa.wav")
+
+
+## Material de una pieza del auto (uno por nombre, compartido por los 4 autos).
+func _pieza(nombre: String) -> StandardMaterial3D:
+	if not _piezas.has(nombre):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = COLORES_PIEZAS[nombre]
+		mat.roughness = 0.15 if nombre in ["Car_Glass", "Car_Paint_Black", "Car_Paint_Yellow"] else 0.6
+		if nombre.begins_with("Car_Light"):  # las luces brillan un poco
+			mat.emission_enabled = true
+			mat.emission = COLORES_PIEZAS[nombre]
+			mat.emission_energy_multiplier = 0.6
+		_piezas[nombre] = mat
+	return _piezas[nombre]
 
 
 func _sonido(ruta: String) -> AudioStreamPlayer3D:
