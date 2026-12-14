@@ -6,6 +6,7 @@
 # Falta con "reiniciar_en_falta": todos a su lugar de inicio, el culpable va al arco con la pelota en las manos.
 # Después de un gol o una salida, la pelota vuelve a las manos del arquero. Si el ARQUERO la tira fuera del arco
 # (saque o quemar), no hay falta ni reinicio: el juego sigue con el rebote. [mixto] El arquero nunca hace faltas.
+# [mixto] Sin nadie al arco, uno pasa al arco solo (_arquero_seguro): el juego nunca se cae por eso.
 extends Node
 
 ## Un jugador tocó la pelota ("remate pies", "pecho", "saque manos"...).
@@ -28,6 +29,8 @@ signal evento(texto: String)
 ## Encendido: la falta reinicia el nivel y el que la hizo va al arco. Apagado: solo se avisa y la pelota
 ## sigue en juego (para probar muchos toques).
 @export var reiniciar_en_falta: bool = true
+## [mixto] Si en algún momento no hay nadie al arco, uno va al arco y se para a estos metros delante de la línea.
+@export var distancia_arquero_respaldo: float = 1.0
 
 # Cadena de toques (el panel las lee): quién tocó último, con qué, cuántos seguidos y si picó después.
 var ultimo_toque: Node = null
@@ -59,7 +62,9 @@ func _ready() -> void:
 		_inicio[jugador] = jugador.global_position
 		jugador.sin_alcance.connect(func(golpe): _anotar("Sin alcance para " + golpe))
 		jugador.atajada.connect(func(_p): _al_atajar(jugador))
-	get_tree().get_first_node_in_group("arquero").dar_pelota(_pelota)  # el juego empieza con la pelota en las manos del arquero
+	var arquero := _arquero_seguro()
+	if arquero != null:
+		arquero.dar_pelota(_pelota)  # el juego empieza con la pelota en las manos del arquero
 
 
 func _physics_process(_delta: float) -> void:
@@ -193,7 +198,7 @@ func _reiniciar_nivel(culpable: Node) -> void:
 		jugador.colocar(_inicio[jugador])
 	_pelota.reiniciar()
 	_quemando_por = null
-	var nuevo_arquero := get_tree().get_first_node_in_group("arquero")
+	var nuevo_arquero := _arquero_seguro(culpable)
 	if nuevo_arquero != null:
 		nuevo_arquero.dar_pelota(_pelota)
 	_reiniciando = false
@@ -207,6 +212,26 @@ func _anotar(texto: String, reiniciar_pelota: bool = false) -> void:
 		_reiniciando = true
 		await get_tree().create_timer(espera_reinicio).timeout
 		_pelota.reiniciar()  # corta la cadena de toques
-		get_tree().get_first_node_in_group("arquero").dar_pelota(_pelota)  # la pelota vuelve a las manos del arquero, no al centro
+		var arquero := _arquero_seguro()
+		if arquero != null:
+			arquero.dar_pelota(_pelota)  # la pelota vuelve a las manos del arquero, no al centro
 		_quemando_por = null
 		_reiniciando = false
+
+
+## [mixto] Opción A de Pudú (2026-12-13): la cancha nunca queda sin arquero. Si no hay nadie al arco, va "preferido"
+## (si no, el primer jugador) delante del arco y el juego sigue normal. Devuelve el arquero (null = no hay jugadores).
+func _arquero_seguro(preferido: Node = null) -> Node:
+	var arquero := get_tree().get_first_node_in_group("arquero")
+	if arquero != null or _inicio.is_empty():
+		return arquero
+	arquero = preferido if _inicio.has(preferido) else _inicio.keys()[0]
+	arquero.poner_al_arco(true)
+	var arco := get_tree().get_first_node_in_group("arco") as Node3D
+	if arco != null:
+		var lugar := arco.global_position + arco.global_basis.z * distancia_arquero_respaldo
+		lugar.y = arquero.global_position.y
+		_inicio[arquero] = lugar
+	arquero.colocar(_inicio[arquero])
+	_anotar("No había nadie al arco: %s va al arco" % nombre(arquero))
+	return arquero
