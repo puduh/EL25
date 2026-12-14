@@ -248,6 +248,11 @@ func _pagina_jugar(ui: Control) -> Control:
 	_al_azar = GameManager.cancha == ""
 	_rotar_en = rotar_cada
 	columna.add_child(_fila_cancha)
+	# [Pudú++] Modo de juego: "Clásico" (el de siempre) o "Pudú++" (escenas/pruebas/modos/modo_pudu_mas_mas.gd).
+	var fila_modo := FILA.make("Modo", GameManager.MODOS, maxi(GameManager.MODOS.find(GameManager.modo), 0), ANCHO_PANEL)
+	fila_modo.add_theme_font_size_override("font_size", 20)
+	fila_modo.changed.connect(func(i: int): GameManager.modo = GameManager.MODOS[i])
+	columna.add_child(fila_modo)
 	var ayuda := UI.label("Juego rápido: se unen los que juegan y a la cancha.\nElige tu jugador: armas tu personaje y las dominadas deciden quién parte al arco.", 15, UI.TEXT_DIM)
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ayuda.custom_minimum_size.x = ANCHO_PANEL

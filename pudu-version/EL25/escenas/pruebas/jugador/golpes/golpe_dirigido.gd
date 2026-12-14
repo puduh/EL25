@@ -44,6 +44,15 @@ extends GolpeBase
 ## y un poco adelante: al tirar atrás el jugador vuelve sobre la pelota y puede quedar a su lado o algo pasada).
 @export_range(0.0, 180.0) var angulo_lado_taco: float = 135.0
 
+@export_group("En el aire (modo Pudú++)")
+## Encendido = también se le pega a la pelota a la altura del PECHO y de VOLEA (más lejos, a media altura): más fácil
+## golpear la pelota en el aire. Apagado = solo pies, taco, rodilla y cabeza (Clásico; el Remate igual acepta volea).
+@export var acepta_en_el_aire: bool = false
+## Punto dulce en el aire: altura del pecho (m desde los pies) y distancia de la volea (m delante).
+@export var altura_ideal_pecho: float = 1.1
+@export var distancia_ideal_aire: float = 1.1
+@export var altura_ideal_aire: float = 0.5
+
 
 func intentar(jugador: CharacterBody3D) -> bool:
 	var zona: String = _zona_para(jugador)
@@ -58,7 +67,7 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	ultima_zona = zona
 	hacia = direccion_de_tiro(jugador)  # la ayuda a apuntar va DESPUÉS de medir el punto dulce
 	var falla := 1.0 - calidad_ultimo_toque
-	var desvio := desvio_maximo * falla + error_carga * carga
+	var desvio := 0.0 if _exacto() else desvio_maximo * falla + error_carga * carga
 	hacia = hacia.rotated(Vector3.UP, deg_to_rad(randf_range(-1.0, 1.0) * desvio))
 	var salida := _salida(zona)  # x = rapidez, y = ángulo
 	var rapidez := salida.x * lerpf(fuerza_sin_carga, 1.0, carga) * lerpf(1.0, fuerza_minima, falla) * _fuerza_extra(jugador)
@@ -114,6 +123,8 @@ func _fuerza_extra(_jugador: CharacterBody3D) -> float:
 func _acepta(zona: String) -> bool:
 	if variante == "taco":
 		return zona == "taco"
+	if acepta_en_el_aire and zona in ["pecho", "volea"]:
+		return true  # [Pudú++] más fácil en el aire
 	return zona in ["pies", "taco", "rodilla", "frente"]
 
 
@@ -129,9 +140,18 @@ func _punto_ideal(zona: String) -> Vector2:
 			return Vector2(distancia_ideal, altura_ideal_rodilla)
 		"frente":
 			return Vector2(distancia_ideal_cabeza, altura_ideal_cabeza)
+		"pecho":
+			return Vector2(distancia_ideal, altura_ideal_pecho)
+		"volea":
+			return Vector2(distancia_ideal_aire, altura_ideal_aire)
 	return Vector2(distancia_ideal, altura_ideal)
 
 
 ## Ayuda a apuntar (antes del error del punto dulce). Aquí no cambia nada; el Pase la reemplaza.
 func _asistir(_jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 	return hacia
+
+
+## Este golpe sale EXACTO (sin desvío al azar). Lo cambia golpe_pase.gd para el globo apuntado del Pudú++.
+func _exacto() -> bool:
+	return false

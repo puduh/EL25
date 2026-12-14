@@ -11,6 +11,8 @@
 # CHILENA: desde el piso, mantener Remate + apretar Saltar (chilena() → Golpes/Chilena). Después queda tirado (tirar_al_suelo) y, si falló, quizás lesionado (lesionar: lento y sin correr).
 extends CharacterBody3D
 
+const MODO := preload("res://escenas/pruebas/modos/modo_pudu_mas_mas.gd")  # [Pudú++] valores del modo
+
 ## El jugador le pegó a la pelota con este golpe ("dominar", "pase", "remate", "saque", "quemar") y su calidad
 ## (0 a 1, punto dulce = 1; −1 = sin calidad: saque y quemar). Así el destello, la vibración y los textos no la buscan.
 signal golpeo(golpe: String, calidad: float)
@@ -62,6 +64,16 @@ signal atajada(pelota: Node3D)
 ## Cuánto se inclina el cuerpo hacia el lado al tirarse (grados).
 @export var inclinacion_estirada: float = 70.0
 
+@export_group("Atajar (apretar justo)")
+## [mixto 2026-12-14] Al arco, apretar Atajar abre las manos esta cantidad de segundos: si la pelota entra a las manos
+## en ese rato, la toma. Más corto = más difícil (hay que apretar justo cuando llega).
+@export var ventana_atajada: float = 0.15
+## Segundos después de la ventana en que apretar no hace nada (no se puede spamear). Más largo = más difícil.
+@export var enfriamiento_atajada: float = 0.8
+## Encendido = al tirarse (estirada), las manos toman solas la pelota que alcanzan (Clásico). Apagado (Pudú++): al
+## tirarse solo la RECHAZA (adivinar la esquina), salvo que apriete Atajar justo.
+@export var estirada_ataja_sola: bool = true
+
 @export_group("Cuerpo")
 ## Distancia del centro del jugador a sus pies (mitad de la altura del cuerpo: 1,70 / 2).
 @export var media_altura: float = 0.85
@@ -91,6 +103,8 @@ var _quieto_hasta_ms: int = 0
 var _agotado: bool = false
 var _corriendo_ahora: bool = false
 var _ultimo_atajar_ms: int = -1000
+var _manos_abiertas_hasta_ms: int = 0  # ventana de atajar (intentar_atajar)
+var _atajar_de_nuevo_ms: int = 0  # desde cuándo se puede volver a apretar
 var _en_el_suelo_hasta_ms: int = 0  # tirado tras una chilena
 var _lesionado_hasta_ms: int = 0
 var _ritmo_lesionado: float = 1.0
@@ -103,6 +117,11 @@ var _pelota: RigidBody3D = null  # la de la cancha, guardada la primera vez que 
 @onready var _golpes: Node = $Golpes
 @onready var _zonas: Node3D = $Cuerpo/Zonas
 @onready var _manos: Area3D = $ZonaAtajada
+
+
+## [Pudú++] Antes que los hijos estén listos (así el indicador de cargas ya ve el máximo del modo): los valores del modo.
+func _enter_tree() -> void:
+	MODO.aplicar(self, MODO.JUGADOR)
 
 
 func _ready() -> void:
@@ -131,11 +150,28 @@ func poner_al_arco(si: bool) -> void:
 		mirar_hacia(Vector3.FORWARD, true)
 
 
-## Al arco: intenta tomar la pelota con las manos (el Control lo llama mientras se mantiene el botón).
+## Al arco: intenta tomar la pelota con las manos ahora (la IA y la estirada lo llaman; el humano, con intentar_atajar).
 func atajar() -> void:
 	if al_arco:
 		_ultimo_atajar_ms = Time.get_ticks_msec()
 		_manos.tomar()
+
+
+## Al arco: APRETAR Atajar (el Control humano lo llama al apretar). Abre las manos "ventana_atajada" segundos; después,
+## "enfriamiento_atajada" segundos sin poder volver a apretar. Devuelve true si abrió las manos.
+func intentar_atajar() -> bool:
+	var ahora := Time.get_ticks_msec()
+	if not al_arco or ahora < _atajar_de_nuevo_ms:
+		return false
+	_manos_abiertas_hasta_ms = ahora + int(ventana_atajada * 1000.0)
+	_atajar_de_nuevo_ms = _manos_abiertas_hasta_ms + int(enfriamiento_atajada * 1000.0)
+	atajar()
+	return true
+
+
+## La ventana de atajar está abierta ahora (apretó Atajar hace un instante).
+func manos_abiertas() -> bool:
+	return Time.get_ticks_msec() < _manos_abiertas_hasta_ms
 
 
 ## Está al arco y manteniendo atajar ahora mismo (el modelo estira los brazos).
@@ -174,6 +210,8 @@ func colocar(lugar: Vector3) -> void:
 
 func _physics_process(delta: float) -> void:
 	_corriendo_ahora = false  # lo prende _caminar si de verdad corre
+	if Time.get_ticks_msec() < _manos_abiertas_hasta_ms:
+		atajar()  # ventana de atajar abierta (intentar_atajar)
 	if not is_on_floor():
 		velocity += get_gravity() * delta
 	if _estirandose:
@@ -231,7 +269,8 @@ func _tirarse(lado: Vector3) -> void:
 
 
 func _estirada(delta: float) -> void:
-	atajar()  # en el aire las manos toman la pelota sola
+	if estirada_ataja_sola:
+		atajar()  # en el aire las manos toman la pelota sola
 	var inclinacion := -_lado_estirada * deg_to_rad(inclinacion_estirada)
 	_cuerpo.rotation.z = move_toward(_cuerpo.rotation.z, inclinacion, delta * 8.0)
 	if is_on_floor() and Time.get_ticks_msec() > _quieto_hasta_ms:

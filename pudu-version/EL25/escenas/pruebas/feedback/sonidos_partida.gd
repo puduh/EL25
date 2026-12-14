@@ -28,6 +28,8 @@ extends Node
 @export_range(0.0, 1.0) var probabilidad_karate: float = 0.1
 ## Chilena que no le pegó a la pelota: el jugador bota el aire al caer.
 @export var chilena_fallida: AudioStream = preload("res://audio/efectos/chilena_fallida.wav")
+## [Pudú++] Silbido de "flotar" del globo apuntado (suena solo si el Pase tiene "Globo Apuntado").
+@export var globo_flotar: AudioStream = preload("res://audio/efectos/globo_flotar.wav")
 
 @export_group("Pelota")
 @export var bote: Array[AudioStream] = [preload("res://audio/efectos/bote_1.wav"), preload("res://audio/efectos/bote_2.wav"), preload("res://audio/efectos/bote_3.wav")]
@@ -84,6 +86,7 @@ func _ready() -> void:
 	_pelota = get_tree().get_first_node_in_group("pelota") as RigidBody3D
 	if _pelota != null:
 		_pelota.body_entered.connect(_al_chocar_pelota)
+		_pelota.golpeada.connect(_al_golpear_pelota)
 	var arco := get_tree().get_first_node_in_group("arco")
 	if arco != null:
 		arco.fuera.connect(func(_p): _al_salir_fuera.call_deferred())
@@ -176,3 +179,12 @@ func _sonar_ambiente() -> void:
 	add_child(reproductor)
 	reproductor.finished.connect(reproductor.play)
 	reproductor.play()
+
+
+## [Pudú++] Globo apuntado: además del pase, suena el silbido de flotar.
+func _al_golpear_pelota(por: Node, golpe: String) -> void:
+	if por == null or not golpe.begins_with("pase") or not por.has_node("Golpes/Pase"):
+		return
+	var pase: Node = por.get_node("Golpes/Pase")
+	if pase.get("globo_apuntado") and pase.variante == "globo":
+		_sonar(globo_flotar, -2.0)

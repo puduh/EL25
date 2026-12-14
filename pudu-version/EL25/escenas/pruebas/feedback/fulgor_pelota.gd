@@ -3,16 +3,24 @@
 # por "duracion" segundos. La chilena brilla con su propio color. Sin las 4 cargas, el remate no brilla.
 # Es parte del juego (no ayuda visual). Va en pelota.tscn como hijo de la pelota y escucha su señal golpeada.
 # Si otro la toca antes de que se apague, el fulgor se corta.
+# [Pudú++] Con "volea_o_carga_maxima" (lo prende el modo Pudú++): también brillan el REMATE y el PASE a una pelota en el aire
+# (volea) o con carga máxima: remate naranja, pase azul (color_pase), chilena rosa.
 extends Node3D
 
 @export_group("Cuándo")
 ## Segundos que dura el fulgor después del tiro.
 @export var duracion: float = 0.9
+## [Pudú++] Encendido: remate y pase brillan también de volea (pelota a más de "altura_volea" m de los pies) o con
+## carga máxima (desde "carga_maxima"). Apagado = solo con las 4 cargas (Clásico).
+@export var volea_o_carga_maxima: bool = false
+@export var altura_volea: float = 0.35
+@export_range(0.0, 1.0) var carga_maxima: float = 0.95
 
 @export_group("Cómo se ve")
-## Color del remate y de la chilena.
+## Color del remate, de la chilena y del pase (el pase solo brilla en Pudú++).
 @export var color_remate: Color = Color(1.0, 0.55, 0.1)
 @export var color_chilena: Color = Color(1.0, 0.2, 0.9)
+@export var color_pase: Color = Color(0.2, 0.55, 1.0)
 ## Tamaño del brillo alrededor de la pelota (m de diámetro; la pelota mide 0,22).
 @export var tamano: float = 0.45
 ## Cuántas chispas deja la estela por segundo, aproximadamente.
@@ -48,13 +56,26 @@ func _ready() -> void:
 
 
 func _al_golpear(por: Node, golpe: String) -> void:
-	if golpe.begins_with("remate") and (golpe.ends_with("chilena") or _con_cargas(por)):
-		_color = color_chilena if golpe.ends_with("chilena") else color_remate
+	var brilla := golpe.begins_with("remate") and (golpe.ends_with("chilena") or _con_cargas(por))
+	if not brilla and volea_o_carga_maxima and (golpe.begins_with("remate") or golpe.begins_with("pase")):
+		brilla = _de_volea_o_cargado(por, golpe)
+	if brilla:
+		_color = color_chilena if golpe.ends_with("chilena") else (color_pase if golpe.begins_with("pase") else color_remate)
 		_hasta_ms = Time.get_ticks_msec() + int(duracion * 1000.0)
 		_estela.color = _color
 		_estela.emitting = true
 	elif _hasta_ms > 0:
 		_apagar()  # la tocó otro (o él mismo de nuevo): se corta
+
+
+## [Pudú++] ¿Fue de volea (pelota en el aire, o la zona "volea") o con carga máxima? ("pase pies" → nodo Golpes/Pase)
+func _de_volea_o_cargado(por: Node, golpe: String) -> bool:
+	if por == null or not por.has_method("altura_sobre_pies"):
+		return false
+	if golpe.ends_with("volea") or por.altura_sobre_pies(_pelota) > altura_volea:
+		return true
+	var nodo: Node = por.get_node_or_null("Golpes/" + golpe.get_slice(" ", 0).capitalize())
+	return nodo != null and nodo.get("carga") != null and nodo.carga >= carga_maxima
 
 
 ## ¿El que tiró tiene las 4 cargas? (el remate avisa a la pelota antes de que se gasten)

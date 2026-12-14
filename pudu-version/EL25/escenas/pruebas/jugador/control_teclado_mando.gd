@@ -3,7 +3,7 @@
 # Mover → dirección según la cámara activa; mantener Correr (Shift izq. / Shift der. / X) = correr; saltar. Dominar, pase y remate golpean al SOLTAR;
 # mantener = carga (dominar sube más; pase y remate salen más fuertes). Acciones con prefijo (p1_, p2_, p3_, p4_):
 # p1 WASD, Espacio, K dominar, L pase, J remate, I atajar · p2 flechas, Num0, Num1/2/3, Num5 atajar
-# · p3 TFGH, Y, V/B/N, C atajar · p4 solo mando · MANDO (P1 = mando 0…): stick o cruz mover, A dominar, X pase, B remate, Y saltar, LT o LB atajar, RT o RB correr. Atajar: al arco toma la pelota (se mantiene); fuera del arco, mantenerlo = caminar sin girar.
+# · p3 TFGH, Y, V/B/N, C atajar · p4 solo mando · MANDO (P1 = mando 0…): stick o cruz mover, A dominar, X pase, B remate, Y saltar, LT o LB atajar, RT o RB correr. Atajar: al arco, APRETARLO justo cuando llega la pelota (ventana corta + enfriamiento); fuera del arco, mantenerlo = caminar sin girar.
 # Al arco, salto + un lado = tirarse (estirada, la hace jugador.saltar()).
 # BUFFER (generoso): si sueltas un golpe y la pelota todavía no llega, el apretón queda guardado unos
 # instantes y sale solo apenas la pelota entra a la zona (jugador.golpe_listo()). Así no se frena el juego.
@@ -36,6 +36,9 @@ signal carga_cambio(golpe: String, fraccion: float)
 @export var tiempo_carga_max: float = 0.5
 ## Pase y remate: segundos manteniendo L o J para llegar a la fuerza máxima.
 @export var tiempo_carga_tiro: float = 0.8
+## [Pudú++] APUNTAR CARGANDO: mientras mantienes Pase o Remate, te mueves a esta parte de tu rapidez (y sin correr),
+## pero giras igual: así diriges el tiro sin desplazarte tanto. 1 = te mueves normal (Clásico).
+@export_range(0.0, 1.0) var rapidez_al_cargar: float = 1.0
 
 @export_group("Giro y taco")
 ## Teclado o cruz del mando (solo 8 direcciones): grados por segundo que gira el jugador hacia donde apuntas.
@@ -54,6 +57,8 @@ signal carga_cambio(golpe: String, fraccion: float)
 @export_group("Buffer (apretar antes de tiempo)")
 ## Segundos que un golpe apretado antes de tiempo espera a la pelota. 0 = sin buffer.
 @export var buffer: float = 0.4
+## [Pudú++] Buffer solo de Dominar (s). −1 = el mismo de arriba.
+@export var buffer_dominar: float = -1.0
 
 @export_group("Mirar en primera persona (stick derecho o mouse)")
 ## Grados por segundo con el stick derecho a fondo.
@@ -119,6 +124,9 @@ func _physics_process(delta: float) -> void:
 	var direccion := _direccion_segun_camara(entrada)
 	jugador.direccion_deseada = direccion
 	jugador.corriendo = InputMap.has_action(prefijo + "correr") and Input.is_action_pressed(prefijo + "correr")
+	if rapidez_al_cargar < 1.0 and (_inicio_carga_ms.has("pasar") or _inicio_carga_ms.has("rematar")):
+		jugador.direccion_deseada = direccion * rapidez_al_cargar  # [Pudú++] apuntar cargando: gira igual, se mueve poco
+		jugador.corriendo = false
 	if Input.is_action_just_pressed(prefijo + "saltar"):
 		if _inicio_carga_ms.has("rematar"):
 			# CHILENA: mantener remate + saltar. El remate que se estaba cargando se cancela.
@@ -127,11 +135,11 @@ func _physics_process(delta: float) -> void:
 			jugador.chilena()
 		else:
 			jugador.saltar()
-	# Atajar: AL ARCO, mientras se mantiene, toma la pelota apenas entra a las manos.
-	# FUERA del arco, mantenerlo = FIJAR MIRADA: camina sin girar (acomodarse).
+	# Atajar: AL ARCO, APRETARLO justo cuando llega la pelota (jugador.intentar_atajar: ventana corta y después
+	# enfriamiento, sin spam; pedido de Pudú 2026-12-14: antes se mantenía). FUERA del arco, mantenerlo = FIJAR MIRADA.
 	var atajar_apretado := InputMap.has_action(prefijo + "atajar") and Input.is_action_pressed(prefijo + "atajar")
-	if atajar_apretado:
-		jugador.atajar()
+	if InputMap.has_action(prefijo + "atajar") and Input.is_action_just_pressed(prefijo + "atajar"):
+		jugador.intentar_atajar()
 	_recordar(direccion)
 	for accion in GOLPES:
 		if not InputMap.has_action(prefijo + accion):
@@ -150,6 +158,8 @@ func _physics_process(delta: float) -> void:
 			_guardados.erase(GOLPES[accion])
 			if not jugador.intentar_golpe(GOLPES[accion], carga, variante, hacia_taco):
 				var espera := buffer_taco if variante == "taco" else buffer
+				if accion == "dominar" and buffer_dominar >= 0.0:
+					espera = buffer_dominar  # [Pudú++] buffer propio de Dominar
 				if espera > 0.0:
 					_guardados[GOLPES[accion]] = [carga, Time.get_ticks_msec() + int(espera * 1000.0), variante, hacia_taco]
 	jugador.fijar_mirada = atajar_apretado and not jugador.al_arco

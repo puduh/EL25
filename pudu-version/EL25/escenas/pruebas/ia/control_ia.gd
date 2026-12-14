@@ -99,6 +99,9 @@ const PERFILES := [
 @export_range(0.0, 1.0) var cobertura: float = 0.7
 ## Distancia (m) a la que un tiro que viene al arco le hace estirar las manos.
 @export var distancia_atajar: float = 3.0
+## [mixto 2026-12-14] Atajar es APRETAR justo (como el humano): la IA aprieta cuando la pelota está a menos de esto (m).
+## Más grande = aprieta antes y la ataja menos (la rechaza más).
+@export var distancia_apretar_atajar: float = 1.1
 ## Si un tiro que viene va a pasar a más de esto (m) a su costado, se tira (salto + lado, como un humano).
 @export var distancia_estirada: float = 1.0
 
@@ -571,7 +574,8 @@ func _jugar_arquero() -> void:
 	jugador.mirar_hacia(p - jugador.global_position)
 	jugador.fijar_mirada = true  # se corre de lado mirando la pelota
 	if viene and p.distance_to(jugador.global_position) < distancia_atajar:
-		jugador.atajar()
+		if p.distance_to(jugador.global_position) < distancia_apretar_atajar:
+			jugador.intentar_atajar()  # ventana corta + enfriamiento, como el humano
 		# Si no alcanza caminando, se tira hacia ese lado (salto + lado, igual que un humano).
 		var falta := _objetivo - jugador.global_position
 		falta.y = 0.0

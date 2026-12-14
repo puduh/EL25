@@ -31,3 +31,4 @@ grito_esfuerzo.wav  <-  Mixkit n.º 2174 Voice from effort to punch (grito en re
 grito_karate.wav  <-  Mixkit n.º 2147 Karate fighter hitting (grito en remates, menos seguido)
 chilena_fallida.wav  <-  Mixkit n.º 2054 Boxer punch exhaling
 hinchada_final.wav  <-  Mixkit n.º 2110 Crowd yelling at stadium (pantalla final)
+globo_flotar.wav  <-  hecho en Godot por Claude (silbido + aire, sin licencia externa): globo del modo Pudú++

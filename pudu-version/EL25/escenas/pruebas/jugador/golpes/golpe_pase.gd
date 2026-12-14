@@ -20,6 +20,13 @@ extends GolpeDirigido
 ## Dónde cae (m desde el que lo tira): sin carga y con carga máxima. La carga elige la distancia, no la altura.
 @export var distancia_globo_corta: float = 3.0
 @export var distancia_globo_larga: float = 9.0
+## [Pudú++] GLOBO APUNTADO: encendido = el globo va justo a los pies del compañero al que apuntas (dentro de
+## "angulo_globo"); si apuntas al arco, cae dentro del arco pasando sobre el arquero. Si no hay a quién, usa la carga.
+## Apagado = el globo de siempre (Clásico).
+@export var globo_apuntado: bool = false
+@export_range(0.0, 90.0) var angulo_globo: float = 45.0
+## Metros detrás de la línea del arco donde cae el globo al arco (dentro del arco, pasado el arquero).
+@export var fondo_globo_arco: float = 0.6
 
 @export_group("Asistencia (no es automática)")
 ## Si un compañero de cancha (no el arquero) está a menos de estos grados de donde apuntas, el pase se corrige
@@ -27,6 +34,8 @@ extends GolpeDirigido
 @export_range(0.0, 90.0) var angulo_asistencia: float = 35.0
 ## Cuánto se corrige hacia el compañero: 0 = nada, 1 = justo a él. Lo que falla el punto dulce se suma igual.
 @export_range(0.0, 1.0) var fuerza_asistencia: float = 0.85
+
+var _distancia_globo: float = -1.0  # [Pudú++] distancia del globo apuntado (−1 = la elige la carga)
 
 
 func _salida(zona: String) -> Vector2:
@@ -38,14 +47,21 @@ func _salida(zona: String) -> Vector2:
 		# rapidez por la carga (fuerza_sin_carga…1): aquí se divide por lo mismo para que no cambie la altura.
 		var g := gravedad_de(get_tree().get_first_node_in_group("pelota") as RigidBody3D)
 		var subida := sqrt(2.0 * g * altura_globo)
-		var avance := lerpf(distancia_globo_corta, distancia_globo_larga, carga) / (2.0 * subida / g)
-		salida = Vector2(Vector2(avance, subida).length() / lerpf(fuerza_sin_carga, 1.0, carga), rad_to_deg(atan2(subida, avance)))
+		var distancia := _distancia_globo if _distancia_globo > 0.0 else lerpf(distancia_globo_corta, distancia_globo_larga, carga)
+		var avance := distancia / (2.0 * subida / g)
+		var compensar := lerpf(fuerza_sin_carga, 1.0, carga)
+		if _exacto():
+			compensar *= lerpf(1.0, fuerza_minima, 1.0 - calidad_ultimo_toque)  # apuntado: cae justo donde va
+		salida = Vector2(Vector2(avance, subida).length() / compensar, rad_to_deg(atan2(subida, avance)))
 	return salida
 
 
 ## ASISTENCIA: busca el compañero de cancha (grupo "jugadores", no el arquero) más cerca de donde apuntas,
 ## dentro de angulo_asistencia, y gira el pase una parte (fuerza_asistencia) hacia él.
 func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
+	_distancia_globo = -1.0
+	if variante == "globo" and globo_apuntado:
+		return _apuntar_globo(jugador, hacia)
 	if angulo_asistencia <= 0.0 or fuerza_asistencia <= 0.0:
 		return hacia
 	var mejor_angulo := deg_to_rad(angulo_asistencia)
@@ -62,3 +78,37 @@ func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 			mejor_angulo = absf(angulo)
 			corregido = hacia.rotated(Vector3.UP, angulo * fuerza_asistencia)
 	return corregido
+
+
+## [Pudú++] GLOBO APUNTADO: el compañero de cancha más cerca de donde apuntas (dentro de angulo_globo) → justo a él;
+## si no hay y apuntas al arco → dentro del arco, sobre el arquero. Anota la distancia (_distancia_globo).
+func _apuntar_globo(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
+	var mejor_angulo := deg_to_rad(angulo_globo)
+	var destino := Vector3.INF
+	for otro in jugador.get_tree().get_nodes_in_group("jugadores"):
+		if otro == jugador or otro.al_arco:
+			continue
+		var a_el: Vector3 = otro.global_position - jugador.global_position
+		a_el.y = 0.0
+		if a_el.length() > 1.5 and absf(hacia.signed_angle_to(a_el, Vector3.UP)) < mejor_angulo:
+			mejor_angulo = absf(hacia.signed_angle_to(a_el, Vector3.UP))
+			destino = otro.global_position
+	if destino == Vector3.INF:
+		var arco := jugador.get_tree().get_first_node_in_group("arco") as Node3D
+		if arco != null:
+			var al_arco: Vector3 = arco.global_position - jugador.global_position
+			al_arco.y = 0.0
+			if al_arco.length() > 1.5 and absf(hacia.signed_angle_to(al_arco, Vector3.UP)) < deg_to_rad(angulo_globo):
+				destino = arco.global_position + al_arco.normalized() * fondo_globo_arco
+	if destino == Vector3.INF:
+		return hacia
+	var desde: Vector3 = jugador.pelota().global_position if jugador.pelota() != null else jugador.global_position
+	var plano := destino - desde
+	plano.y = 0.0
+	_distancia_globo = plano.length()
+	return plano.normalized()
+
+
+## [Pudú++] El globo apuntado sale exacto: sin desvío al azar y a la distancia justa.
+func _exacto() -> bool:
+	return variante == "globo" and _distancia_globo > 0.0

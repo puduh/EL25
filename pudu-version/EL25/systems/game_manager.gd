@@ -35,6 +35,8 @@ const CANCHAS := {
 }
 ## Cuántos personajes hay en la partida (Testing3d tiene 4: los que no son humanos los juega la IA).
 const PUESTOS := 4
+## [Pudú++] Modos de juego que se eligen en ARMA TU PARTIDO (fila "Modo").
+const MODOS := ["Clásico", "Pudú++"]
 ## Lo que se copia del nodo Modelo de un personaje para vestir a otro igual (si el Modelo no lo tiene, se salta).
 const PROPIEDADES_APARIENCIA := ["personaje_kurt", "kurt_polera", "kurt_short", "kurt_pelo", "kurt_piel", "kurt_medias",
 		"kurt_ropa_polera", "kurt_ropa_pantalon", "kurt_ropa_zapatos", "kurt_ropa_sombrero", "kurt_ropa_barba"]
@@ -69,6 +71,8 @@ var camara_inicial: String = "CamaraLateralTV"  # la "3/4" de Pudú: la lateral 
 var cancha: String = ""
 ## [mixto] La cancha que se sorteó para la partida que se está cargando (la pantalla de carga muestra su nombre).
 var cancha_de_esta_partida: String = ""
+## [Pudú++] Modo de juego (MODOS): "Clásico" = el de siempre; "Pudú++" = escenas/pruebas/modos/modo_pudu_mas_mas.gd.
+var modo: String = "Clásico"
 ## true = a cada humano le toca un personaje al azar.
 var personajes_al_azar: bool = true
 ## true = se armó con Partida custom (después de unirse vienen los personajes y el minijuego de dominadas).

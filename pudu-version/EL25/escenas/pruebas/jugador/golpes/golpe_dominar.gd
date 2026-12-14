@@ -49,6 +49,11 @@ extends GolpeBase
 ## Encendido = apretar en falso (sin pelota en una zona válida) también activa el enfriamiento.
 @export var castigar_apretar_en_falso: bool = false
 
+@export_group("Levantar de cerca (modo Pudú++)")
+## [Pudú++] Con la pelota en el piso a menos de estos metros (en cualquier lado), apretar la levanta aunque no esté
+## en la zona de los pies. 0 = apagado (Clásico). La prende el modo Pudú++ (modo_pudu_mas_mas.gd).
+@export var radio_levantar: float = 0.0
+
 @export_group("Calidad del toque y control")
 ## Altura ideal del centro de la pelota (desde los pies) en cada zona (m).
 @export var altura_ideal_pies: float = 0.2
@@ -79,16 +84,19 @@ func intentar(jugador: CharacterBody3D) -> bool:
 		motivo_fallo = " (muy seguido)"
 		return false
 	var zona: String = jugador.zona_de_la_pelota()
+	var de_cerca := _levanta_de_cerca(jugador, zona)
+	if de_cerca:
+		zona = "pies"
 	if zona != "pies" and zona != "rodilla" and zona != "cabeza":
 		motivo_fallo = " (%s: ahí no se domina)" % zona if zona != "" else ""
 		if castigar_apretar_en_falso:
 			_ultimo_apreton_ms = ahora
 		return false
 	_ultimo_apreton_ms = ahora
-	var pelota: RigidBody3D = jugador.pelota_en_zona()
+	var pelota: RigidBody3D = jugador.pelota() if de_cerca else jugador.pelota_en_zona()
 
-	var en_el_piso: bool = zona == "pies" and jugador.altura_sobre_pies(pelota) <= altura_maxima_piso \
-			and absf(pelota.linear_velocity.y) < 1.5
+	var en_el_piso: bool = de_cerca or (zona == "pies" and jugador.altura_sobre_pies(pelota) <= altura_maxima_piso \
+			and absf(pelota.linear_velocity.y) < 1.5)
 	var altura := altura_desde_piso
 	var avance := avance_desde_piso
 	var desvio := Vector3.ZERO
@@ -126,8 +134,21 @@ func intentar(jugador: CharacterBody3D) -> bool:
 
 ## Para el buffer del Control: ¿saldría ahora? (sin enfriamiento y con la pelota en una zona de dominar).
 func se_puede(jugador: CharacterBody3D) -> bool:
+	var zona: String = jugador.zona_de_la_pelota()
 	return Time.get_ticks_msec() - _ultimo_apreton_ms >= int(enfriamiento * 1000.0) \
-			and jugador.zona_de_la_pelota() in ["pies", "rodilla", "cabeza"]
+			and (zona in ["pies", "rodilla", "cabeza"] or _levanta_de_cerca(jugador, zona))
+
+
+## [Pudú++] La pelota está en el piso, quieta en vertical, a menos de "radio_levantar" m y fuera de las zonas de dominar.
+func _levanta_de_cerca(jugador: CharacterBody3D, zona: String) -> bool:
+	if radio_levantar <= 0.0 or zona in ["pies", "rodilla", "cabeza"]:
+		return false
+	var pelota: RigidBody3D = jugador.pelota()
+	if pelota == null or jugador.altura_sobre_pies(pelota) > altura_maxima_piso or absf(pelota.linear_velocity.y) >= 1.5:
+		return false
+	var lejos := pelota.global_position - jugador.global_position
+	lejos.y = 0.0
+	return lejos.length() <= radio_levantar
 
 
 func _calidad(jugador: CharacterBody3D, pelota: RigidBody3D, zona: String) -> float:

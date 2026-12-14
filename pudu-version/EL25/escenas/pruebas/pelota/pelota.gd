@@ -4,6 +4,8 @@
 # el pecho amortigua más. Los pisos deben estar en el grupo "piso". R = reiniciar. Sensación: MECANICAS_A_CONSEGUIR.md §7.
 extends RigidBody3D
 
+const MODO := preload("res://escenas/pruebas/modos/modo_pudu_mas_mas.gd")  # [Pudú++] valores del modo
+
 ## Avisa cada vez que la pelota toca un piso (base de la regla del doble toque).
 signal toco_piso
 ## Avisa cuando la pelota toca algo que no es piso (muro, bloque, arquero...).
@@ -53,6 +55,7 @@ var ultimo_golpe: String = ""
 
 func _ready() -> void:
 	add_to_group("pelota")
+	MODO.aplicar(self, MODO.PELOTA)  # [Pudú++] valores del modo, solo si es el elegido
 	# Detección continua: evita que una pelota rápida atraviese paredes delgadas.
 	continuous_cd = true
 	# Aviso de contactos: sin esto, la señal body_entered nunca se dispara.

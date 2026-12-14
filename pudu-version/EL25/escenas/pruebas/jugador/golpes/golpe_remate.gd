@@ -26,6 +26,12 @@ extends GolpeDirigido
 ## Con las 4 cargas (4 dominadas seguidas), el remate sale con esta fuerza extra (1,25 = 25 % más rápido) y con fulgor.
 @export var fuerza_con_cargas: float = 1.25
 
+@export_group("Pelota en el aire (modo Pudú++)")
+## [Pudú++] Remate a una pelota en el aire (levantada: su centro a más de "altura_en_el_aire" m de los pies): sale con
+## esta fuerza extra (1,3 = 30 % más rápido). 1 = nada (Clásico). La pone el modo Pudú++ (modo_pudu_mas_mas.gd).
+@export var fuerza_en_el_aire: float = 1.0
+@export var altura_en_el_aire: float = 0.35
+
 @export_group("Asistencia al arco")
 ## De frente (pie, rodilla, volea, cabeza): si el arco está a menos de estos grados de donde apuntas, se corrige
 ## "fuerza_asistencia_frente" hacia él (0 = nada, 1 = justo al centro). Leve: apuntar sigue importando.
@@ -34,6 +40,9 @@ extends GolpeDirigido
 ## De taco (de espaldas): mucho más ancho y fuerte, porque apuntar de espaldas es difícil.
 @export_range(0.0, 180.0) var angulo_asistencia_taco: float = 75.0
 @export_range(0.0, 1.0) var fuerza_asistencia_taco: float = 0.9
+## [Pudú++] Hacia dónde del arco corrige la asistencia: 0 = al centro (Clásico); 1 = justo al palo. Va a la ESQUINA
+## del lado al que apuntas; si apuntas al centro, a la que deja libre el arquero.
+@export_range(0.0, 1.0) var hacia_la_esquina: float = 0.0
 
 
 func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
@@ -43,7 +52,7 @@ func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 	var arco := jugador.get_tree().get_first_node_in_group("arco") as Node3D
 	if arco == null:
 		return hacia
-	var al_arco: Vector3 = arco.global_position - jugador.global_position
+	var al_arco: Vector3 = _mira_en_el_arco(jugador, arco, hacia) - jugador.global_position
 	al_arco.y = 0.0
 	if al_arco.length() < 0.5:
 		return hacia
@@ -58,7 +67,11 @@ func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 
 func _fuerza_extra(jugador: CharacterBody3D) -> float:
 	var cargas := jugador.get_node_or_null("Cargas")
-	return fuerza_con_cargas if cargas != null and cargas.tiene_4_cargas else 1.0
+	var extra := fuerza_con_cargas if cargas != null and cargas.tiene_4_cargas else 1.0
+	var pelota: RigidBody3D = jugador.pelota()
+	if pelota != null and jugador.altura_sobre_pies(pelota) > altura_en_el_aire:
+		extra *= fuerza_en_el_aire  # [Pudú++] remate levantado: más rápido
+	return extra
 
 
 func _acepta(zona: String) -> bool:
@@ -78,3 +91,26 @@ func _punto_ideal(zona: String) -> Vector2:
 	if zona == "volea":
 		return Vector2(distancia_ideal_volea, altura_ideal_volea)
 	return super(zona)
+
+
+## [Pudú++] Punto del arco al que ayuda la asistencia: el centro, o hacia la esquina (hacia_la_esquina) del lado al que
+## apuntas; si apuntas casi al centro, la esquina lejos del arquero. El arco mira hacia +Z: su ancho va en X.
+func _mira_en_el_arco(jugador: CharacterBody3D, arco: Node3D, hacia: Vector3) -> Vector3:
+	var mira := arco.global_position
+	if hacia_la_esquina <= 0.0:
+		return mira
+	var ancho: float = arco.get("ancho") if arco.get("ancho") != null else 3.0
+	var lado := 0.0
+	var dz: float = mira.z - jugador.global_position.z
+	if absf(hacia.z) > 0.05 and signf(hacia.z) == signf(dz):
+		var cruce: float = jugador.global_position.x + hacia.x * dz / hacia.z - mira.x  # dónde cruza la línea del arco
+		if absf(cruce) > ancho * 0.1:
+			lado = signf(cruce)
+	if lado == 0.0:
+		var arquero := jugador.get_tree().get_first_node_in_group("arquero") as Node3D
+		if arquero != null and arquero != jugador and absf(arquero.global_position.x - mira.x) > 0.15:
+			lado = -signf(arquero.global_position.x - mira.x)
+		else:
+			lado = -1.0 if jugador.global_position.x < mira.x else 1.0  # sin azar: la mira no parpadea
+	mira.x += lado * ancho * 0.5 * hacia_la_esquina
+	return mira
