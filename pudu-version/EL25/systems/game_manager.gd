@@ -17,7 +17,7 @@ extends Node
 signal opciones_cambiaron
 
 const ARCHIVO := "user://opciones.cfg"
-const MENU := "res://ui/menu_kurt/menu_kurt.tscn"  # [mixto] menú de Kurt; el de Pudú sigue en ui/menu_inicio/
+const MENU := "res://ui/menu_kurt/menu_kurt.tscn"  # [mixto] menú de Kurt (el viejo de Pudú se borró el 2026-12-13)
 const PANTALLA_CARGA := preload("res://ui/pantalla_carga/pantalla_carga.gd")  # [mixto] la de Kurt
 const PARTIDA := "res://Testing3d.tscn"
 const ELEGIR_JUGADORES := "res://ui/elegir_jugadores/elegir_jugadores.tscn"
@@ -62,9 +62,6 @@ const SONIDO_MENU_ELEGIR := preload("res://audio/efectos/menu_elegir.mp3")
 const RESOLUCIONES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 ## Calidad: 0 baja, 1 media, 2 alta. Cada una: [antialiasing, escala 3D, tamaño de sombras].
 const CALIDADES := [[Viewport.MSAA_DISABLED, 0.75, 1024], [Viewport.MSAA_2X, 1.0, 2048], [Viewport.MSAA_2X, 1.0, 4096]]  # [mixto] Alta con MSAA 2x, como Kurt (antes 4x)
-const NOMBRES_CALIDAD := ["Baja", "Media", "Alta"]  # [mixto] para el aviso de F3
-## [mixto] Tecla que cambia la calidad gráfica en cualquier momento (como en el juego de Kurt).
-const TECLA_CALIDAD := KEY_F3
 ## [mixto] Los efectos de sonido suenan más bajo que antes (pedido de Pudú), además del volumen de Opciones (dB).
 const AJUSTE_EFECTOS_DB := -6.0
 
@@ -373,40 +370,6 @@ func cambiar_volumen(bus: String, valor: float) -> void:
 	_aplicar()
 
 
-## [mixto] F3, como en el juego de Kurt: Alta → Media → Baja → Alta, en cualquier pantalla (también en partida, sin
-## reiniciarla). Se guarda igual que la calidad del menú de Opciones.
-func _unhandled_input(evento: InputEvent) -> void:
-	if evento is InputEventKey and evento.pressed and not evento.echo and evento.keycode == TECLA_CALIDAD:
-		calidad = (calidad + CALIDADES.size() - 1) % CALIDADES.size()
-		_aplicar()
-		guardar()
-		for cancha_actual in get_tree().get_nodes_in_group("cancha"):
-			if cancha_actual.has_method("aplicar_calidad"):
-				cancha_actual.aplicar_calidad()
-		_aviso("Calidad gráfica: " + NOMBRES_CALIDAD[calidad])
-
-
-## Texto grande abajo al centro que se borra solo en ~1,5 s (estilo de los avisos de Kurt).
-func _aviso(texto: String) -> void:
-	var capa := CanvasLayer.new()
-	capa.layer = 110
-	add_child(capa)
-	var etiqueta := Label.new()
-	etiqueta.text = texto
-	etiqueta.add_theme_font_size_override("font_size", 34)
-	etiqueta.add_theme_color_override("font_color", Color(1.0, 0.82, 0.1))
-	etiqueta.add_theme_constant_override("outline_size", 10)
-	etiqueta.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
-	etiqueta.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	etiqueta.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	etiqueta.position.y -= 140
-	capa.add_child(etiqueta)
-	var t := capa.create_tween()
-	t.tween_interval(1.0)
-	t.tween_property(etiqueta, "modulate:a", 0.0, 0.5)
-	t.tween_callback(capa.queue_free)
-
-
 func cambiar_video(nueva_resolucion: int, completa: bool, nueva_calidad: int) -> void:
 	resolucion = clampi(nueva_resolucion, 0, RESOLUCIONES.size() - 1)
 	pantalla_completa = completa
@@ -446,7 +409,7 @@ func cambiar_control(accion: String, nuevo: InputEvent) -> void:
 	if es_mando:
 		nuevo.device = int(accion.substr(1, 1)) - 1
 	InputMap.action_add_event(accion, nuevo)
-	guardar()
+	_guardar_controles()
 
 
 ## Vuelve todos los controles a los del proyecto.
@@ -462,6 +425,7 @@ func restablecer_controles() -> void:
 
 # ---------------------------------------------------------------- Guardar y cargar
 
+## Guarda el sonido y el video (los controles, en _guardar_controles).
 func guardar() -> void:
 	var archivo := ConfigFile.new()
 	archivo.load(ARCHIVO)  # conserva los controles ya guardados
@@ -470,6 +434,14 @@ func guardar() -> void:
 	archivo.set_value("video", "resolucion", resolucion)
 	archivo.set_value("video", "pantalla_completa", pantalla_completa)
 	archivo.set_value("video", "calidad", calidad)
+	archivo.save(ARCHIVO)
+
+
+## Los controles se guardan aparte y SOLO al cambiar uno (Opciones → Controles). Una acción sin botones no se guarda:
+## así un minijuego que los apaga por un rato (dominadas: pase y remate) nunca los borra del archivo.
+func _guardar_controles() -> void:
+	var archivo := ConfigFile.new()
+	archivo.load(ARCHIVO)  # conserva el sonido y el video
 	for numero in range(1, 5):
 		for accion in ACCIONES:
 			var nombre := "p%d_%s" % [numero, accion]
@@ -479,7 +451,8 @@ func guardar() -> void:
 				if not copia is InputEventKey:
 					copia.device = numero - 1  # se guarda con el mando "de siempre" del jugador
 				eventos.append(copia)
-			archivo.set_value("controles", nombre, eventos)
+			if not eventos.is_empty():
+				archivo.set_value("controles", nombre, eventos)
 	archivo.save(ARCHIVO)
 
 
@@ -493,9 +466,10 @@ func cargar() -> void:
 		calidad = archivo.get_value("video", "calidad", calidad)
 		if archivo.has_section("controles"):
 			for accion in archivo.get_section_keys("controles"):
-				if InputMap.has_action(accion):
+				var guardados: Array = archivo.get_value("controles", accion, [])
+				if InputMap.has_action(accion) and not guardados.is_empty():  # vacía = borrada sin querer: quedan los de siempre
 					InputMap.action_erase_events(accion)
-					for evento in archivo.get_value("controles", accion, []):
+					for evento in guardados:
 						InputMap.action_add_event(accion, evento)
 	_aplicar.call_deferred()
 

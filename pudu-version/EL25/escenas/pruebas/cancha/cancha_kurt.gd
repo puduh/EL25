@@ -194,29 +194,3 @@ func _acomodar_arco() -> void:
 	var palos := arco.get_node_or_null("Palos") as Node3D
 	if palos:
 		palos.visible = false
-
-
-## F3 (GameManager): la calidad cambió en plena partida. Se rehacen el cielo, la luz y la luz rebotada horneada (solo
-## en Alta) con la calidad nueva, sin reiniciar la partida. Los materiales de la cancha quedan como estaban.
-func aplicar_calidad() -> void:
-	var vieja := get_node_or_null("LuzKurt")
-	if vieja != null:
-		remove_child(vieja)
-		vieja.queue_free()
-	var luz := Node3D.new()
-	luz.name = "LuzKurt"
-	luz.set_script(LUZ)
-	luz.set("court_id", court_id)
-	# Girada y corrida igual que el modelo de Kurt: el sol entra por donde él lo puso (si no, Valparaíso quedaba a la
-	# sombra del cerro, "de noche") y los focos y faroles caen en su lugar.
-	luz.rotation_degrees.y = 90.0
-	luz.position = Vector3(0.0, altura_piso, linea_de_gol_z + LINEA_GOL_KURT)
-	add_child(luz)
-	var visual := get_node_or_null("VisualKurt")
-	if visual == null:
-		return
-	var gi := visual.get_node_or_null("LuzRebotada")
-	if gi != null:
-		visual.remove_child(gi)
-		gi.queue_free()
-	visual.call("_add_baked_gi", String(COURT.info(court_id).get("gi", "")))
