@@ -4,6 +4,8 @@
 # Saltar todo: Start del mando o Esc. En la última página, "siguiente" también empieza la partida.
 # Las páginas (título, imagen y texto) se cambian en el Inspector del nodo raíz; las imágenes están en ui/tutorial/imagenes/.
 # [mixto-kurt] Con el estilo de los menús de Kurt (StreetUI) y las imágenes con el gráfico actual.
+# [mixto-kurt] "Pantalla de carga" (prendida): en vez de pasar todas las páginas, muestra UNA al azar con una barra de
+#   carga y la partida empieza sola (A, Dominar o Start la empiezan antes). Apagada = el tutorial de antes, página por página.
 # Depende de: GameManager (autoload: empieza_al_arco, empezar_con_arquero) y StreetUI (kurt/). Señales: ninguna.
 extends Control
 
@@ -17,14 +19,23 @@ const UI := preload("res://kurt/scripts/ui/street_ui.gd")
 @export var textos: PackedStringArray = []
 ## Segundos al empezar en que no se escuchan botones (que el último toque de las dominadas no pase de página).
 @export var espera_inicio: float = 0.5
+## [mixto-kurt] Prendido: una página al azar, como pantalla de carga, y la partida empieza sola. Apagado = todas las páginas.
+@export var pantalla_de_carga: bool = true
+## Segundos que dura la pantalla de carga.
+@export var segundos_carga: float = 4.0
 
 var _pagina: int = 0
 var _escuchando: bool = false
+var _terminado: bool = false
 
 
 func _ready() -> void:
 	_estilo_barrio()
+	if pantalla_de_carga and not titulos.is_empty():
+		_pagina = randi() % titulos.size()
 	_mostrar()
+	if pantalla_de_carga:
+		_cargar()
 	await get_tree().create_timer(espera_inicio).timeout
 	_escuchando = true
 
@@ -42,8 +53,10 @@ func _unhandled_input(evento: InputEvent) -> void:
 	if paso == 0:
 		return
 	get_viewport().set_input_as_handled()  # antes de cambiar de escena
-	if paso == 99:
+	if paso == 99 or (pantalla_de_carga and paso == 1):
 		_terminar()
+	elif pantalla_de_carga:
+		return  # en la pantalla de carga no se cambia de página
 	else:
 		_cambiar(paso)
 
@@ -109,6 +122,23 @@ func _estilo_barrio() -> void:
 		etiqueta.label_settings = letra
 
 
+## [mixto-kurt] Barra de carga (simulada) bajo la imagen; al llenarse, empieza la partida.
+func _cargar() -> void:
+	%Pagina.visible = false
+	$Columna/Abajo/Ayuda.text = "Cargando…   ·   A o Dominar: empezar ya"
+	var barra := ProgressBar.new()
+	barra.show_percentage = false
+	barra.custom_minimum_size.y = 10
+	$Columna.add_child(barra)
+	$Columna.move_child(barra, $Columna/Abajo.get_index())
+	var t := create_tween()
+	t.tween_property(barra, "value", barra.max_value, segundos_carga)
+	t.tween_callback(_terminar)
+
+
 func _terminar() -> void:
+	if _terminado:
+		return  # la barra y un botón no la empiezan dos veces
+	_terminado = true
 	_escuchando = false
 	GameManager.empezar_con_arquero(GameManager.empieza_al_arco)
