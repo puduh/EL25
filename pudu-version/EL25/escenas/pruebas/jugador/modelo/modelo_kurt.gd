@@ -106,6 +106,18 @@ const EQUIPOS := {
 @export var inclinacion_max_acelerar: float = 7.0
 ## Qué tan rápido llega a la inclinación (más = más rápido).
 @export var rapidez_inclinacion: float = 6.0
+@export_group("Remate intenso (solo se ve)")
+## [2026-12-14] Mientras MANTIENES Remate, el personaje se queda en la PREPARACIÓN de la patada (pierna atrás, cuadro
+## "cuadro_preparacion" del "shoot" de Kurt) y se echa hacia atrás según la carga; al soltar patea más rápido y se tira
+## hacia adelante con todo (latigazo). Apagado = el remate de siempre.
+@export var remate_intenso: bool = true
+@export var cuadro_preparacion: int = 7
+## Grados hacia atrás con la carga máxima, y grados hacia adelante del latigazo al patear.
+@export var echarse_atras: float = 8.0
+@export var latigazo: float = 22.0
+## Rapidez de la patada al soltar (1 = la de Kurt).
+@export var rapidez_patada: float = 1.4
+
 @export_group("Colores sobre el personaje de Kurt")
 ## [mixto-kurt] Los pone "Crea tu jugador" (GameManager.vestir). Alfa 0 = como viene el personaje.
 @export var kurt_polera: Color = Color(0, 0, 0, 0)
@@ -133,6 +145,8 @@ var _quieto := "idle"  # la animación de estar quieto (la respiración)
 var _con_pelota_trotando := ""  # arquero moviéndose con la pelota en las manos ("" = no se pudo armar)
 var _ritmo := 1.0
 var _inclinacion := Vector2.ZERO  # x = adelante/atrás, y = de lado (grados)
+var _carga_remate: float = 0.0  # 0 = no está cargando Remate; si no, la carga (0 a 1)
+var _extra_x: float = 0.0  # grados extra hacia atrás (+) o adelante (−) del remate intenso
 var _giro_antes := 0.0
 var _rapidez_antes := 0.0
 var _fase_atropello := 0  # 0 = nada · 1 = cayendo / en el suelo · 2 = levantándose
@@ -169,6 +183,9 @@ func _armar_kurt() -> void:
 	_quieto_ya()
 	if cuerpo != null:
 		cuerpo.golpeo.connect(_al_golpear)
+		var control := cuerpo.get_node_or_null("Control")
+		if control != null and control.has_signal("carga_cambio"):
+			control.carga_cambio.connect(func(golpe: String, fraccion: float): _carga_remate = fraccion if golpe == "Remate" else 0.0)
 		var chilena := cuerpo.get_node_or_null("Golpes/Chilena")
 		if chilena != null:
 			chilena.empezo.connect(_al_empezar_chilena)
@@ -258,6 +275,8 @@ func _process(delta: float) -> void:
 	if cuerpo == null or _kurt == null:
 		return
 	_inclinarse(delta)
+	if _preparar_remate(delta):
+		return
 	if _acostarse():
 		_lesion_antes = cuerpo.esta_lesionado()
 		return
@@ -324,6 +343,7 @@ func _inclinarse(delta: float) -> void:
 	_inclinacion = _inclinacion.lerp(meta, 1.0 - exp(-rapidez_inclinacion * delta))
 	rotation_degrees.x = _inclinacion.x
 	rotation_degrees.z = _inclinacion.y
+	rotation_degrees.x += _extra_x
 
 
 ## Atropellado por el auto (metas que pone auto.gd: "tumbado_hasta_ms" y "tumbado_hacia", hacia dónde iba el auto):
@@ -388,7 +408,9 @@ func _al_golpear(golpe: String, calidad: float) -> void:
 	elif golpe == "pase":
 		_hacer("pass")
 	else:
-		_hacer("shoot")  # remate y el patadón del minijuego
+		_hacer("shoot", rapidez_patada if remate_intenso else 1.0)  # remate y el patadón del minijuego
+		if remate_intenso:
+			_latigazo()
 
 
 ## Empezó la chilena: la de Mixamo de Pudú (sus tiempos están ajustados en golpe_chilena.gd) o la de Kurt.
@@ -600,3 +622,26 @@ static func arquero_trotando_con_pelota(animador: AnimationPlayer, pose_brazos :
 				a.scale_track_insert_key(t, 0.0, brazos.scale_track_interpolate(b, pose))
 	_libreria_el25(animador).add_animation("arquero_trota_con_pelota", a)
 	return "el25/arquero_trota_con_pelota"
+
+
+## [2026-12-14] REMATE INTENSO, mientras se carga: pierna atrás (preparación del "shoot") y echado hacia atrás según
+## la carga. Devuelve true si está en esa pose (entonces no se elige otra animación este cuadro).
+func _preparar_remate(delta: float) -> bool:
+	if not remate_intenso or _carga_remate <= 0.0 or cuerpo == null or Time.get_ticks_msec() < _accion_hasta_ms:
+		if _carga_remate <= 0.0 and _extra_x > 0.0:
+			_extra_x = move_toward(_extra_x, 0.0, delta * 60.0)  # soltó sin patear: se endereza
+		return false
+	if _kurt.current_animation != "shoot":
+		_kurt.play("shoot", 0.12)
+	_kurt.speed_scale = 1.0  # (con 0 la mezcla no avanza); se vuelve a poner el cuadro cada vez: queda quieto ahí
+	_kurt.seek(lerpf(cuadro_preparacion - 3, cuadro_preparacion, _carga_remate) / 30.0, true)
+	_extra_x = echarse_atras * _carga_remate
+	return true
+
+
+## Latigazo al patear: del echado hacia atrás a tirarse hacia adelante con todo, y vuelve.
+func _latigazo() -> void:
+	var desde := _extra_x
+	var t := create_tween()
+	t.tween_method(func(v: float): _extra_x = v, desde, -latigazo, 0.12).set_ease(Tween.EASE_OUT)
+	t.tween_method(func(v: float): _extra_x = v, -latigazo, 0.0, 0.45).set_trans(Tween.TRANS_SINE)

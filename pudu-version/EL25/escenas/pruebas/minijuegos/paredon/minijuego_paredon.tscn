@@ -1,0 +1,113 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://escenas/pruebas/minijuegos/paredon/minijuego_paredon.gd" id="1_script"]
+[ext_resource type="PackedScene" uid="uid://crf14tb2ts0hx" path="res://escenas/pruebas/cancha/cancha_baby.tscn" id="2_cancha"]
+[ext_resource type="PackedScene" uid="uid://dclddg7yspc6w" path="res://escenas/pruebas/arco/arco.tscn" id="3_arco"]
+[ext_resource type="Theme" path="res://ui/tema.tres" id="4_tema"]
+[ext_resource type="PackedScene" uid="uid://dov6ar6e21xrr" path="res://escenas/pruebas/pelota/pelota.tscn" id="5_pelota"]
+
+[sub_resource type="ProceduralSkyMaterial" id="cielo_material"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="cielo"]
+sky_material = SubResource("cielo_material")
+
+[sub_resource type="Environment" id="ambiente"]
+background_mode = 2
+sky = SubResource("cielo")
+
+[sub_resource type="StandardMaterial3D" id="marca_material"]
+shading_mode = 0
+albedo_color = Color(1, 0.1, 0.1, 0.85)
+transparency = 1
+no_depth_test = true
+
+[sub_resource type="CylinderMesh" id="marca_malla"]
+material = SubResource("marca_material")
+top_radius = 0.25
+bottom_radius = 0.25
+height = 0.04
+
+[node name="MinijuegoParedon" type="Node3D"]
+script = ExtResource("1_script")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+light_color = Color(0.9954249, 0.7859128, 0.57360566, 1)
+shadow_enabled = true
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("ambiente")
+
+[node name="Cancha" parent="." instance=ExtResource("2_cancha")]
+
+[node name="Arco" parent="." instance=ExtResource("3_arco")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, -7)
+ancho = 5.0
+alto = 2.1
+
+[node name="Camara" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.971, 0.239, 0, -0.239, 0.971, 0, 4.2, 6.5)
+current = true
+fov = 50.0
+
+[node name="Pelota" parent="." instance=ExtResource("5_pelota")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0)
+reinicio_con_r = false
+
+[node name="Marca" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 1, -6.95)
+mesh = SubResource("marca_malla")
+
+[node name="Hud" type="CanvasLayer" parent="."]
+
+[node name="Pantalla" type="Control" parent="Hud"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme = ExtResource("4_tema")
+
+[node name="Aviso" type="Label" parent="Hud/Pantalla"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 40.0
+offset_bottom = 120.0
+grow_horizontal = 2
+theme_override_font_sizes/font_size = 50
+theme_override_constants/outline_size = 12
+horizontal_alignment = 1
+
+[node name="Botones" type="HBoxContainer" parent="Hud/Pantalla"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -140.0
+offset_right = 330.0
+offset_bottom = -60.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_constants/separation = 30
+alignment = 1
+
+[node name="OtraPartida" type="Button" parent="Hud/Pantalla/Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Otra partida"
+
+[node name="VolverMenu" type="Button" parent="Hud/Pantalla/Botones"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Volver al menú"

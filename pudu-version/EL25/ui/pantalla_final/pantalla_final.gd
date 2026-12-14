@@ -2,7 +2,7 @@
 # congela, entran franjas negras arriba y abajo, una cámara se acerca despacio al que quedó AL ARCO y aparece:
 #   "PLAYER 3, TE GANASTE 3 PATADAS EN LA RAJA"  (patadas = cantidad de jugadores − 1).
 # Mientras se anuncia, suena la hinchada gritando (hinchada_final.wav).
-# Después: ¡A las patadas! (minijuego de patadas, escena aparte), Revancha (misma partida) o Volver al menú.
+# Después: ¡A las patadas! o Al paredón (dos castigos a elegir, escenas aparte), Revancha (misma partida) o Volver al menú.
 # Depende de: Puntos (puntos_25.gd), grupos "arquero" y "jugadores", GameManager (autoload).
 extends CanvasLayer
 
@@ -35,11 +35,18 @@ extends CanvasLayer
 
 var _camara: Camera3D
 var _puesto_perdedor: int = -1  # puesto del que quedó al arco (lo anota partida_prueba.gd en cada jugador)
+var _al_paredon: Button  # [2026-12-14] botón "Al paredón" (copia de APatadas, hecha aquí: otro castigo a elegir)
 
 
 func _ready() -> void:
 	%Fondo.visible = false
 	%APatadas.pressed.connect(func(): GameManager.ir_a_patadas(_puesto_perdedor))
+	_al_paredon = %APatadas.duplicate() as Button
+	_al_paredon.unique_name_in_owner = false
+	_al_paredon.name = "AlParedon"
+	_al_paredon.text = "Al paredón"
+	%APatadas.add_sibling(_al_paredon)
+	_al_paredon.pressed.connect(func(): GameManager.ir_al_paredon(_puesto_perdedor))
 	%Revancha.pressed.connect(GameManager.reiniciar_partida)
 	%VolverMenu.pressed.connect(GameManager.ir_al_menu)
 	if puntos != null:
@@ -56,6 +63,7 @@ func _al_terminar() -> void:
 	_puesto_perdedor = arquero.get_meta("puesto", -1)
 	GameManager.perdedor = _puesto_perdedor  # en la revancha juega con la etiqueta de perdedor
 	%APatadas.visible = _puesto_perdedor >= 0
+	_al_paredon.visible = _puesto_perdedor >= 0
 	var patadas: int = get_tree().get_nodes_in_group("jugadores").size() - 1
 	var nombre: String = str(arquero.get("nombre_jugador")).get_slice(" (", 0)
 	%Texto.text = "%s\nTE GANASTE %d %s EN LA RAJA" % [nombre, patadas, "PATADA" if patadas == 1 else "PATADAS"]

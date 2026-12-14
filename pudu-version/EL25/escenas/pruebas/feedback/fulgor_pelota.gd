@@ -3,6 +3,7 @@
 # por "duracion" segundos. La chilena brilla con su propio color. Sin las 4 cargas, el remate no brilla.
 # Es parte del juego (no ayuda visual). Va en pelota.tscn como hijo de la pelota y escucha su señal golpeada.
 # Si otro la toca antes de que se apague, el fulgor se corta.
+# También lo prende desde afuera encender() (el paredón: pelotazo bien pateado).
 # [Pudú++] Con "volea_o_carga_maxima" (lo prende el modo Pudú++): también brillan el REMATE y el PASE a una pelota en el aire
 # (volea) o con carga máxima: remate naranja, pase azul (color_pase), chilena rosa.
 extends Node3D
@@ -67,6 +68,14 @@ func _al_golpear(por: Node, golpe: String) -> void:
 	elif _hasta_ms > 0:
 		_apagar()  # la tocó otro (o él mismo de nuevo): se corta
 
+
+
+## Prende el fulgor desde afuera (el minijuego del paredón, en un pelotazo bien pateado). Color vacío = el del remate.
+func encender(color: Color = Color(0, 0, 0, 0)) -> void:
+	_color = color if color.a > 0.0 else color_remate
+	_hasta_ms = Time.get_ticks_msec() + int(duracion * 1000.0)
+	_estela.color = _color
+	_estela.emitting = true
 
 ## [Pudú++] ¿Fue de volea (pelota en el aire, o la zona "volea") o con carga máxima? ("pase pies" → nodo Golpes/Pase)
 func _de_volea_o_cargado(por: Node, golpe: String) -> bool:

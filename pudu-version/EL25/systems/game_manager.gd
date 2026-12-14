@@ -24,6 +24,7 @@ const ELEGIR_JUGADORES := "res://ui/elegir_jugadores/elegir_jugadores.tscn"
 const PERSONAJES_CUSTOM := "res://ui/personajes_custom/personajes_custom.tscn"
 const MINIJUEGO_DOMINADAS := "res://escenas/pruebas/minijuegos/dominadas/minijuego_dominadas.tscn"
 const MINIJUEGO_PATADAS := "res://escenas/pruebas/minijuegos/patadas/minijuego_patadas.tscn"
+const MINIJUEGO_PAREDON := "res://escenas/pruebas/minijuegos/paredon/minijuego_paredon.tscn"
 const TUTORIAL := "res://ui/tutorial/tutorial.tscn"
 ## Canchas para elegir: nombre que se ve en el menú → escena (todas con el mismo marco que cancha_baby).
 ## Las que todavía no existen en la carpeta se saltan solas.
@@ -255,6 +256,12 @@ func empezar_con_arquero(puesto_al_arco: int) -> void:
 func ir_a_patadas(puesto_perdedor: int) -> void:
 	perdedor = puesto_perdedor
 	_cambiar_escena(MINIJUEGO_PATADAS)
+
+
+## Castigo al final, otra opción: el paredón (pelotazos al que perdió). Se elige en la pantalla final.
+func ir_al_paredon(puesto_perdedor: int) -> void:
+	perdedor = puesto_perdedor
+	_cambiar_escena(MINIJUEGO_PAREDON)
 
 
 ## [mixto-kurt] La cancha de esta partida: la elegida en el menú, o la ya sorteada (en las dominadas), o una al azar.
