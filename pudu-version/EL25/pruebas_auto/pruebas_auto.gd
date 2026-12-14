@@ -530,6 +530,7 @@ func _ia_levanta_y_pasa() -> bool:
 func _ia_arquero() -> bool:
 	var ia := _nivel.get_node("pj3/IA")
 	ia.perfil = load("res://escenas/pruebas/ia/perfiles/bueno.tres")
+	ia.probabilidad_atajar = 1.0  # [2026-12-14] la IA ataja solo a veces; aquí se prueba que SABE atajar
 	if not _arquero.al_arco:
 		_arquero.poner_al_arco(true)
 	_pj.colocar(Vector3(3, _pj.global_position.y, -4))  # alguien a quien sacarle
