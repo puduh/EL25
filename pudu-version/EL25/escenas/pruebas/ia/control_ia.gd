@@ -102,6 +102,9 @@ const PERFILES := [
 ## [mixto 2026-12-14] Atajar es APRETAR justo (como el humano): la IA aprieta cuando la pelota está a menos de esto (m).
 ## Más grande = aprieta antes y la ataja menos (la rechaza más).
 @export var distancia_apretar_atajar: float = 1.1
+## [mixto 2026-12-14] Probabilidad (0 a 1) de que la IA apriete a tiempo en cada tiro. Si no, la pelota le pega y la
+## rechaza lejos (o entra). Más bajo = ataja menos directo.
+@export_range(0.0, 1.0) var probabilidad_atajar: float = 0.4
 ## Si un tiro que viene va a pasar a más de esto (m) a su costado, se tira (salto + lado, como un humano).
 @export var distancia_estirada: float = 1.0
 
@@ -121,6 +124,8 @@ var _dominadas: int = 0
 var _dominadas_meta: int = 0
 var _objetivo: Vector3 = Vector3.ZERO
 var _reaccion_hasta_ms: int = 0
+var _venia: bool = false  # el tiro venía al arco en el ciclo anterior
+var _atajara: bool = true  # en este tiro, ¿aprieta a tiempo? (se sortea al empezar a venir)
 var _lugar_espera: Vector3 = Vector3.ZERO
 var _con_pelota_desde_ms: int = -1
 var _lujo: String = ""  # gol de lujo que busca en esta jugada: "", "cabeza" o "chilena"
@@ -556,6 +561,9 @@ func _jugar_arquero() -> void:
 	var v := _pelota.linear_velocity
 	var al_arco_z := (base - p).dot(_arco.global_basis.z)  # > 0: la pelota está delante del arco
 	var viene := v.dot(-_arco.global_basis.z) > 1.5 and al_arco_z < 0.0
+	if viene and not _venia:
+		_atajara = randf() < probabilidad_atajar  # un sorteo por tiro
+	_venia = viene
 	if Time.get_ticks_msec() >= _reaccion_hasta_ms:
 		var destino: Vector3
 		if viene:
@@ -574,7 +582,7 @@ func _jugar_arquero() -> void:
 	jugador.mirar_hacia(p - jugador.global_position)
 	jugador.fijar_mirada = true  # se corre de lado mirando la pelota
 	if viene and p.distance_to(jugador.global_position) < distancia_atajar:
-		if p.distance_to(jugador.global_position) < distancia_apretar_atajar:
+		if _atajara and p.distance_to(jugador.global_position) < distancia_apretar_atajar:
 			jugador.intentar_atajar()  # ventana corta + enfriamiento, como el humano
 		# Si no alcanza caminando, se tira hacia ese lado (salto + lado, igual que un humano).
 		var falta := _objetivo - jugador.global_position

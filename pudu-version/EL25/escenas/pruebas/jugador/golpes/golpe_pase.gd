@@ -27,6 +27,10 @@ extends GolpeDirigido
 @export_range(0.0, 90.0) var angulo_globo: float = 45.0
 ## Metros detrás de la línea del arco donde cae el globo al arco (dentro del arco, pasado el arquero).
 @export var fondo_globo_arco: float = 0.6
+## [Pudú++] GLOBO LISTO PARA PATEAR: al compañero, el globo baja a esta distancia DELANTE de él (m, del lado del que
+## tira) y llega a esta altura (m sobre el piso): justo en su zona de volea para rematar o pasar. 0 y 0 = a sus pies.
+@export var distancia_recepcion: float = 0.0
+@export var altura_recepcion: float = 0.0
 
 @export_group("Asistencia (no es automática)")
 ## Si un compañero de cancha (no el arquero) está a menos de estos grados de donde apuntas, el pase se corrige
@@ -36,6 +40,7 @@ extends GolpeDirigido
 @export_range(0.0, 1.0) var fuerza_asistencia: float = 0.85
 
 var _distancia_globo: float = -1.0  # [Pudú++] distancia del globo apuntado (−1 = la elige la carga)
+var _llegada_globo: float = 0.0  # [Pudú++] altura de llegada del globo apuntado respecto de donde se le pega (m)
 
 
 func _salida(zona: String) -> Vector2:
@@ -45,10 +50,15 @@ func _salida(zona: String) -> Vector2:
 	if variante == "globo":
 		# Subida fija (altura_globo) y la carga elige la distancia. golpe_dirigido después multiplica la
 		# rapidez por la carga (fuerza_sin_carga…1): aquí se divide por lo mismo para que no cambie la altura.
-		var g := gravedad_de(get_tree().get_first_node_in_group("pelota") as RigidBody3D)
+		var la_pelota := get_tree().get_first_node_in_group("pelota") as RigidBody3D
+		var g := gravedad_de(la_pelota)
 		var subida := sqrt(2.0 * g * altura_globo)
 		var distancia := _distancia_globo if _distancia_globo > 0.0 else lerpf(distancia_globo_corta, distancia_globo_larga, carga)
-		var avance := distancia / (2.0 * subida / g)
+		# Tiempo de vuelo hasta llegar a la altura pedida (_llegada_globo; 0 = la misma de donde salió).
+		var vuelo := (subida + sqrt(maxf(subida * subida - 2.0 * g * _llegada_globo, 0.0))) / g
+		var avance := distancia / vuelo
+		if _exacto() and la_pelota.linear_damp > 0.0:
+			avance = _avance_con_freno(subida, g, la_pelota.linear_damp, distancia)  # apuntado: cuenta el freno del aire
 		var compensar := lerpf(fuerza_sin_carga, 1.0, carga)
 		if _exacto():
 			compensar *= lerpf(1.0, fuerza_minima, 1.0 - calidad_ultimo_toque)  # apuntado: cae justo donde va
@@ -60,6 +70,7 @@ func _salida(zona: String) -> Vector2:
 ## dentro de angulo_asistencia, y gira el pase una parte (fuerza_asistencia) hacia él.
 func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 	_distancia_globo = -1.0
+	_llegada_globo = 0.0
 	if variante == "globo" and globo_apuntado:
 		return _apuntar_globo(jugador, hacia)
 	if angulo_asistencia <= 0.0 or fuerza_asistencia <= 0.0:
@@ -92,7 +103,11 @@ func _apuntar_globo(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 		a_el.y = 0.0
 		if a_el.length() > 1.5 and absf(hacia.signed_angle_to(a_el, Vector3.UP)) < mejor_angulo:
 			mejor_angulo = absf(hacia.signed_angle_to(a_el, Vector3.UP))
-			destino = otro.global_position
+			var al_que_tira: Vector3 = -a_el.normalized()
+			destino = otro.global_position + al_que_tira * distancia_recepcion
+			var pelota: RigidBody3D = jugador.pelota()
+			if altura_recepcion > 0.0 and pelota != null:
+				_llegada_globo = altura_recepcion - jugador.altura_sobre_pies(pelota)
 	if destino == Vector3.INF:
 		var arco := jugador.get_tree().get_first_node_in_group("arco") as Node3D
 		if arco != null:
@@ -100,6 +115,7 @@ func _apuntar_globo(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 			al_arco.y = 0.0
 			if al_arco.length() > 1.5 and absf(hacia.signed_angle_to(al_arco, Vector3.UP)) < deg_to_rad(angulo_globo):
 				destino = arco.global_position + al_arco.normalized() * fondo_globo_arco
+				_llegada_globo = 0.0
 	if destino == Vector3.INF:
 		return hacia
 	var desde: Vector3 = jugador.pelota().global_position if jugador.pelota() != null else jugador.global_position
@@ -112,3 +128,19 @@ func _apuntar_globo(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 ## [Pudú++] El globo apuntado sale exacto: sin desvío al azar y a la distancia justa.
 func _exacto() -> bool:
 	return variante == "globo" and _distancia_globo > 0.0
+
+
+## [Pudú++] Rapidez horizontal para que el globo, frenado por el aire (linear_damp de la pelota: la velocidad se achica
+## como e^(−k·t)), llegue a "distancia" justo cuando baja a la altura pedida (_llegada_globo). Se simula el vuelo.
+func _avance_con_freno(subida: float, g: float, k: float, distancia: float) -> float:
+	var paso := 1.0 / 120.0
+	var t := 0.0
+	var y := 0.0
+	var vy := subida
+	while t < 10.0:
+		vy = (vy - g * paso) * (1.0 - k * paso)
+		y += vy * paso
+		t += paso
+		if vy < 0.0 and y <= _llegada_globo:
+			break
+	return distancia * k / (1.0 - exp(-k * t))

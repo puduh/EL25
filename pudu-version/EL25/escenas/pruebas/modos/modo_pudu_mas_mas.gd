@@ -74,23 +74,25 @@ const JUGADOR := {
 		"angulo_globo": 50.0,  # (45) a cuántos grados de donde apuntas busca al compañero o el arco
 		"fondo_globo_arco": 0.3,  # (0,6) cae justo pasada la línea del arco
 		"acepta_en_el_aire": true,  # (false) pase de pecho y de volea
+		"distancia_recepcion": 1.4,  # (0) el globo baja delante del compañero...
+		"altura_recepcion": 0.6,  # (0) ...a la altura de volea: listo para rematar o pasar
 	},
 	"Golpes/Remate": {
 		"rapidez_remate": 26.0,  # (21)
 		"rapidez_volea": 27.0,  # (22)
 		"rapidez_cabezazo": 15.0,  # (12,5)
 		"fuerza_en_el_aire": 1.15,  # (1) remate levantado más rápido
-		"angulo_asistencia_frente": 65.0,  # (25)
-		"hacia_la_esquina": 0.8,  # (0 = al centro) la asistencia apunta a la esquina
+		"angulo_asistencia_frente": 80.0,  # (25)
+		"hacia_la_esquina": 0.85,  # (0 = al centro) la asistencia apunta a la esquina, nunca al lado del arquero
 		"acepta_en_el_aire": true,  # (false) remate de pecho y volea más lejos
-		"fuerza_asistencia_frente": 0.95,  # (0,35)
+		"fuerza_asistencia_frente": 1.0,  # (0,35)
 		"angulo_asistencia_taco": 90.0,  # (75)
 		"fuerza_asistencia_taco": 1.0,  # (0,9)
 		"tolerancia_distancia": 0.4,  # (0,25)
 		"tolerancia_altura": 0.5,  # (0,35)
 		"fuerza_minima": 0.9,  # (0,75)
-		"desvio_maximo": 12.0,  # (40)
-		"error_carga": 4.0,  # (12)
+		"desvio_maximo": 5.0,  # (40) casi sin azar: no se desvía hacia el arquero
+		"error_carga": 2.0,  # (12)
 	},
 	"Golpes/Chilena": {
 		"rapidez_chilena": 24.0,  # (17) espectacular

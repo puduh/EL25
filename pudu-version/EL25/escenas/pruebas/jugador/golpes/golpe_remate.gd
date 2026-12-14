@@ -43,6 +43,9 @@ extends GolpeDirigido
 ## [Pudú++] Hacia dónde del arco corrige la asistencia: 0 = al centro (Clásico); 1 = justo al palo. Va a la ESQUINA
 ## del lado al que apuntas; si apuntas al centro, a la que deja libre el arquero.
 @export_range(0.0, 1.0) var hacia_la_esquina: float = 0.0
+## [Pudú++] Si el arquero está corrido más de esto (m) hacia un lado, la asistencia va SIEMPRE a la otra esquina
+## (nunca directo al arquero), aunque apuntes a su lado.
+@export var lado_arquero: float = 0.3
 
 
 func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
@@ -94,7 +97,7 @@ func _punto_ideal(zona: String) -> Vector2:
 
 
 ## [Pudú++] Punto del arco al que ayuda la asistencia: el centro, o hacia la esquina (hacia_la_esquina) del lado al que
-## apuntas; si apuntas casi al centro, la esquina lejos del arquero. El arco mira hacia +Z: su ancho va en X.
+## apuntas; si el arquero está corrido a un lado, SIEMPRE la otra esquina. El arco mira hacia +Z: su ancho va en X.
 func _mira_en_el_arco(jugador: CharacterBody3D, arco: Node3D, hacia: Vector3) -> Vector3:
 	var mira := arco.global_position
 	if hacia_la_esquina <= 0.0:
@@ -106,11 +109,11 @@ func _mira_en_el_arco(jugador: CharacterBody3D, arco: Node3D, hacia: Vector3) ->
 		var cruce: float = jugador.global_position.x + hacia.x * dz / hacia.z - mira.x  # dónde cruza la línea del arco
 		if absf(cruce) > ancho * 0.1:
 			lado = signf(cruce)
-	if lado == 0.0:
-		var arquero := jugador.get_tree().get_first_node_in_group("arquero") as Node3D
-		if arquero != null and arquero != jugador and absf(arquero.global_position.x - mira.x) > 0.15:
-			lado = -signf(arquero.global_position.x - mira.x)
-		else:
-			lado = -1.0 if jugador.global_position.x < mira.x else 1.0  # sin azar: la mira no parpadea
+	var arquero := jugador.get_tree().get_first_node_in_group("arquero") as Node3D
+	var del_arquero: float = arquero.global_position.x - mira.x if arquero != null and arquero != jugador else 0.0
+	if absf(del_arquero) > lado_arquero:
+		lado = -signf(del_arquero)  # NUNCA al arquero: a la esquina que deja libre (2026-12-14)
+	elif lado == 0.0:
+		lado = -1.0 if jugador.global_position.x < mira.x else 1.0  # sin azar: la mira no parpadea
 	mira.x += lado * ancho * 0.5 * hacia_la_esquina
 	return mira
