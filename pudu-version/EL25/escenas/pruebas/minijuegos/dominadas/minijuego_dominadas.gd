@@ -1,7 +1,8 @@
 # minijuego_dominadas.gd — MINIJUEGO DE DOMINADAS (partida custom, antes de jugar): decide QUIÉN EMPIEZA AL ARCO.
 # LARGO (~185 líneas): turnos + pelota difícil van juntos. En la versión base: la "pelota difícil" en su propio nodo.
 # Por turnos, cada jugador pasa al centro con la pelota en el piso: la levanta con Dominar y domina lo más que pueda.
-# El turno termina cuando la pelota toca el piso (o se acaba el tiempo). Cuenta cada toque, incluido el que la levanta.
+# El turno termina cuando la pelota toca el piso (o se acaba el tiempo). Solo cuenta las dominadas (apretar Dominar y
+#   pegarle, incluida la que la levanta): los roces con el cuerpo no cuentan. Cámara en 3/4, para ver la profundidad.
 # El que hizo MENOS toques va al arco. Si empatan, repiten solo los empatados. Los CPU dominan DE VERDAD (con sus animaciones):
 # se acomodan bajo la pelota y la dominan hasta un número al azar de toques; ahí la dejan caer.
 # SOLO AQUÍ la pelota es más difícil: después de cada dominada se desvía un poco al azar (costados, adelante o atrás),
@@ -90,7 +91,6 @@ func _ready() -> void:
 		_cuerpos.append(cuerpo)
 		_toques.append(0)
 		_gestos_mientras_espera(cuerpo)
-	pelota.golpeada.connect(_al_tocar)
 	pelota.toco_piso.connect(_al_picar)
 	pelota.reinicio_con_r = false
 	_apagar_ayudas.call_deferred()
@@ -205,15 +205,12 @@ func _un_turno(puesto: int) -> void:
 	cuerpo.mirar_hacia(Vector3.FORWARD, true)
 
 
-func _al_tocar(por: Node, _golpe: String) -> void:
-	if _turno >= 0 and por == _cuerpos[_turno]:
-		_toques[_turno] += 1
-		%Aviso.text = str(_toques[_turno])
-
-
-## Dominada del que tiene el turno: la pelota se desvía según qué tan bueno fue el toque (calidad 0 a 1).
+## Dominada del que tiene el turno (apretó Dominar y le pegó; los roces con el cuerpo no cuentan): suma un toque y
+## la pelota se desvía según qué tan bueno fue (calidad 0 a 1).
 func _al_golpear(golpe: String, calidad: float, cuerpo: Node) -> void:
 	if _turno >= 0 and cuerpo == _cuerpos[_turno] and golpe == "dominar":
+		_toques[_turno] += 1
+		%Aviso.text = str(_toques[_turno])
 		_desviar(lerpf(desvio_toque_malo, desvio_toque_bueno, clampf(calidad, 0.0, 1.0)))
 
 

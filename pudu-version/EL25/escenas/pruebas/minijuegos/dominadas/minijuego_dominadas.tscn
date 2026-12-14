@@ -34,7 +34,7 @@ environment = SubResource("ambiente")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0.5)
 
 [node name="Camara" type="Camera3D" parent="."]
-transform = Transform3D(-1, 0, 0, 0, 0.9396926, 0.34202015, 0, 0.34202015, -0.9396926, 0, 3.2, -5.5)
+transform = Transform3D(-0.766, -0.337, 0.547, 0, 0.851, 0.524, -0.643, 0.401, -0.652, 3.34, 4.1, -2.98)
 current = true
 fov = 55.0
 
