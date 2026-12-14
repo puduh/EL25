@@ -12,7 +12,7 @@
 #   cuerpo, peinado y guata todavía no cambian nada: se ven como "Próximamente".
 #   Ropero (solo con los personajes de Kurt): filas Polera, Pantalón, Zapatos y Sombrero, y Barba con barbas de verdad
 #   (kurt_ropa_* en modelo_kurt.gd; lo viste kurt/scripts/visual/ropero_kurt.gd). "A wata pela" pasa de Camiseta a Polera.
-# Depende de: GameManager (autoload: nombre_puesto, APARIENCIA_POR_PUESTO, ir_a_dominadas), jugador.tscn (vista previa)
+# Depende de: GameManager (autoload: nombre_puesto, apariencia_de, ir_a_dominadas), jugador.tscn (vista previa)
 #   y StreetUI (kurt/, colores y letras).
 extends Control
 

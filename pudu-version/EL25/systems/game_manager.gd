@@ -35,13 +35,6 @@ const CANCHAS := {
 }
 ## Cuántos personajes hay en la partida (Testing3d tiene 4: los que no son humanos los juega la IA).
 const PUESTOS := 4
-## Cómo se ve cada puesto en el minijuego de dominadas: igual que pj, pj2, pj3 y pj4 de Testing3d
-## (en la partida custom los personajes no se sortean: el puesto 1 es pj, el 2 es pj2…).
-const APARIENCIA_POR_PUESTO := [
-	{"mujer": false, "pelo": "pelado", "color_polera": Color(0.1, 0.3, 0.9)},
-	{"mujer": true, "pelo": "moño", "color_polera": Color(1, 0.5, 0.05)},
-	{"mujer": false, "pelo": "pelado", "barba": true, "con_polera": false},
-	{"mujer": true, "pelo": "corto", "color_polera": Color(0.1, 0.6, 0.25)}]
 ## Lo que se copia del nodo Modelo de un personaje para vestir a otro igual (si el Modelo no lo tiene, se salta).
 const PROPIEDADES_APARIENCIA := ["personaje_kurt", "kurt_polera", "kurt_short", "kurt_pelo", "kurt_piel", "kurt_medias",
 		"kurt_ropa_polera", "kurt_ropa_pantalon", "kurt_ropa_zapatos", "kurt_ropa_sombrero", "kurt_ropa_barba"]
@@ -81,14 +74,12 @@ var personajes_al_azar: bool = true
 ## true = se armó con Partida custom (después de unirse vienen los personajes y el minijuego de dominadas).
 var modo_custom: bool = false
 ## Personaje armado de cada puesto (0 a 3; los humanos primero, en el orden en que se unieron): un diccionario para
-## vestir() (camiseta, mujer, pelo…). Vacío = los de la escena.
+## vestir() (personaje_kurt, kurt_polera…). Vacío = los de la escena.
 var apariencias: Array = []
-## Nombre de cada puesto cuando lo juega la máquina (sorteado según su cuerpo; "" = "CPU n").
-var nombres_cpu: Array = []
 ## Puesto que empieza al arco (lo decide el minijuego de dominadas). −1 = el que está al arco en la escena.
 var empieza_al_arco: int = -1
 ## Lo llena la partida al empezar: un diccionario por personaje, en orden de puesto:
-## {"nombre": "PLAYER 1", "prefijo": "p1_", "mando": n, "cpu": false, "apariencia": {mujer, pelo, color_polera…}}.
+## {"nombre": "PLAYER 1", "prefijo": "p1_", "mando": n, "cpu": false, "apariencia": {personaje_kurt, kurt_polera…}}.
 var participantes: Array = []
 ## Puesto que perdió (quedó al arco al llegar a 25). Lo usa el minijuego de patadas.
 var perdedor: int = -1
@@ -203,15 +194,9 @@ func empezar_partida(lista_humanos: Array) -> void:
 	humanos = lista_humanos
 	partida_lista = true
 	if personajes_al_azar and not modo_custom:
-		_sortear_personajes()
+		apariencias = []  # [mixto] cada uno, su personaje de Kurt por orden ("auto")
 	_asignar_mandos()
 	_cambiar_escena(PARTIDA)
-
-
-## Personajes al azar para los 4 puestos (SorteoPersonajes: hombre o mujer, peinado, colores) y sus nombres.
-func _sortear_personajes() -> void:
-	apariencias = SorteoPersonajes.personajes(PUESTOS)
-	nombres_cpu = SorteoPersonajes.nombres(apariencias)
 
 
 func ir_al_menu() -> void:
@@ -224,7 +209,6 @@ func limpiar_partida() -> void:
 	modo_custom = false
 	cancha = ""
 	apariencias = []
-	nombres_cpu = []
 	participantes = []
 	empieza_al_arco = -1
 	perdedor = -1
@@ -234,7 +218,6 @@ func limpiar_partida() -> void:
 func empezar_custom() -> void:
 	limpiar_partida()
 	modo_custom = true
-	_sortear_personajes()  # cada puesto parte con un personaje al azar; en personajes_custom se puede cambiar
 	_cambiar_escena(ELEGIR_JUGADORES)
 
 
@@ -248,7 +231,6 @@ func armar_personajes(lista_humanos: Array) -> void:
 ## Personajes armados (uno por puesto, camisetas sin repetir): pasa al minijuego de dominadas.
 func ir_a_dominadas(lista_apariencias: Array) -> void:
 	apariencias = lista_apariencias
-	nombres_cpu = SorteoPersonajes.nombres(apariencias)  # de nuevo: pudo cambiar de hombre a mujer o al revés
 	_cambiar_escena(MINIJUEGO_DOMINADAS)
 
 
@@ -289,13 +271,13 @@ func canchas_disponibles() -> Array:
 	return lista
 
 
-## Cómo se ve un puesto: lo que se anotó en la partida, o el personaje armado en la custom, o el de la lista.
+## Cómo se ve un puesto: lo que se anotó en la partida, o el personaje armado en la custom, o nada (el de la escena).
 func apariencia_de(puesto: int) -> Dictionary:
 	if puesto < participantes.size():
 		return participantes[puesto].apariencia
 	if puesto < apariencias.size():
 		return apariencias[puesto]
-	return APARIENCIA_POR_PUESTO[puesto % APARIENCIA_POR_PUESTO.size()]
+	return {}  # el de la escena (personaje de Kurt según su orden)
 
 
 ## Viste un nodo Modelo (modelo_kurt.gd) con una apariencia. Hay que llamarlo ANTES de que entre a la escena.
@@ -325,7 +307,7 @@ func humano_de(puesto: int) -> Dictionary:
 
 
 ## Nombre de un puesto: [mixto] TODOS se llaman "PLAYER n" por su puesto (humanos y CPU; pedido de Pudú 2026-12-10).
-## Antes los de la CPU tenían nombres sorteados (nombres_cpu: Kurt, Dani, Naya…), que ya no se muestran.
+## (Los nombres sorteados de la CPU y el sorteo de personajes del muñeco se borraron el 2026-12-13.)
 func nombre_puesto(puesto: int) -> String:
 	return "PLAYER %d" % (puesto + 1)
 
