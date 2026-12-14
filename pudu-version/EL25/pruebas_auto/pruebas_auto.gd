@@ -237,9 +237,10 @@ func _saque_sin_volver() -> bool:
 	_arquero.dar_pelota(_pelota)
 	await _esperar(10)
 	_arquero.intentar_golpe("Pase")
-	for _i in 20:
+	for _i in 90:  # 1,5 s: más que la gracia tras lanzar
 		_arquero.atajar()
 		await _esperar(1)
+	_anotar("   (saque: pelota a %.2f m del arquero, en sus manos %s)" % [_pelota.global_position.distance_to(_arquero.global_position), _arquero.tiene_pelota_en_manos()])
 	return not _arquero.tiene_pelota_en_manos()
 
 
