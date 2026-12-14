@@ -137,7 +137,7 @@
 
 ## 7. Pelota y sensación ("feeling") ✅
 - Pelota de **0,22 m** de diámetro (radio 0,11; solo se cambia en `pelota.tscn`). Física a **120 ciclos por segundo** (más precisión, casi sin costo; se puede volver a 60 sin romper nada).
-- Canchas de barrio, sin pasto: cemento de calle, cancha de cemento y de tierra, cada una con su material físico. **Hoy: cancha de baby fútbol** (`cancha_baby.tscn`, cemento pintado con rejas y casas; texturas CC0 de ambientCG): se juega en la **mitad del arco (16 × 14 m)**, para **hasta 4 jugadores** (3 + el que va al arco), y la cámara muestra toda esa media cancha. **`prueba_rebote.tscn` se guarda:** de ahí sale la cancha de cemento (su piso con `cemento.tres`) y después se hace una de **tierra** a partir de ella.
+- Canchas de barrio, sin pasto: cemento de calle, cancha de cemento y de tierra, cada una con su material físico. **Hoy: cancha de baby fútbol** (`cancha_baby.tscn`, cemento pintado con rejas y casas; texturas CC0 de ambientCG): se juega en la **mitad del arco (16 × 14 m)**, para **hasta 4 jugadores** (3 + el que va al arco), y la cámara muestra toda esa media cancha. (`prueba_rebote.tscn`, `cancha_potrero` y `cancha_pasaje` se borraron el 2026-12-13: Pudú pidió sacar lo que el juego no usa; hoy se juega en las 4 canchas de Kurt.)
 
 **Qué queremos sentir**
 1. **La pelota solo se mueve fuerte cuando YO le pego con un botón.** Un roce sin querer con el pie o el cuerpo la mueve poco y la deja cerca (el cuerpo **amortigua**, no es una pared).
