@@ -134,6 +134,10 @@ func _physics_process(delta: float) -> void:
 			_guardados.erase("Remate")
 			jugador.chilena()
 		else:
+			if jugador.al_arco:
+				var tirarse := _direccion_estirada(entrada, direccion)  # [mixto-kurt]
+				if tirarse != Vector3.ZERO:
+					jugador.direccion_deseada = tirarse
 			jugador.saltar()
 	# Atajar: AL ARCO, APRETARLO justo cuando llega la pelota (jugador.intentar_atajar: ventana corta y después
 	# enfriamiento, sin spam; pedido de Pudú 2026-12-14: antes se mantenía). FUERA del arco, mantenerlo = FIJAR MIRADA.
@@ -273,6 +277,27 @@ func _direccion_segun_camara(entrada: Vector2) -> Vector3:
 		frente = camara.global_basis.y
 		frente.y = 0.0
 	return (derecha.normalized() * entrada.x - frente.normalized() * entrada.y).limit_length(1.0)
+
+
+## [mixto-kurt] AL ARCO: hacia dónde se tira con Saltar. Si la flecha ya va a lo largo del arco (como antes), esa.
+## Si no, IZQUIERDA/DERECHA de la pantalla (A/D, stick a los lados) se pasan al lado del arco que queda a la izquierda
+## o a la derecha en pantalla; en las cámaras que miran el arco de costado (Lateral TV, FIFA), D = hacia el fondo de
+## la pantalla y A = hacia la cámara. Así, Saltar + A/D siempre tira al arquero, con cualquier cámara.
+## Devuelve ZERO si no hay que tirarse (sin flecha, o solo hacia la cancha o el arco).
+func _direccion_estirada(entrada: Vector2, direccion: Vector3) -> Vector3:
+	var frente: Vector3 = jugador._frente_al_campo()
+	var linea := frente.cross(Vector3.UP).normalized()  # a lo largo del arco
+	if absf(direccion.dot(linea)) > 0.5:
+		return Vector3.ZERO  # ya va de lado: saltar() lo tira como siempre
+	if absf(entrada.x) < 0.3:
+		return Vector3.ZERO
+	var camara := get_viewport().get_camera_3d()
+	if camara == null:
+		return linea * signf(entrada.x)
+	var signo := camara.global_basis.x.dot(linea)  # ¿la derecha de la pantalla va hacia +linea?
+	if absf(signo) < 0.3:
+		signo = (-camara.global_basis.z).dot(linea)  # arco de costado: derecha = hacia el fondo de la pantalla
+	return linea * signf(signo) * signf(entrada.x)
 
 
 # ---------------------------------------------------------------- Mirar en primera persona
