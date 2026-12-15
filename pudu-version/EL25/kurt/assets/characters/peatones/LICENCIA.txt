@@ -1,0 +1,3 @@
+Peatones de la cancha Calle (kurt/tools/peatones/build_peaton.py + peatones.json).
+Cuerpos, pieles, pelo, ropa y zapatos: biblioteca de MakeHuman / MPFB 2, assets publicados como CC0
+(dominio público). Animaciones (idle, walk, phone): hechas a mano en el script, originales de EL 25.

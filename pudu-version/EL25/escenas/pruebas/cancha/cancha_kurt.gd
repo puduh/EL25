@@ -10,6 +10,8 @@
 #   · EfectosKurt: polvo al correr, estela de la pelota y la red que se infla (kurt/scripts/visual/street_vfx.gd).
 #   · AmbienteKurt: el sonido de fondo de la cancha (mar, gaviotas, ascensores, grillos...; ambiente_cancha.gd).
 #   · AUTOS: en la Calle ("traffic" en court.gd) cruza un auto cada cierto rato (escenas/pruebas/auto/auto.tscn).
+#     [mixto-kurt] Con autos_en_ambos_sentidos: dos, uno por pista y en sentidos contrarios, cada uno con su reloj.
+#   · [mixto-kurt] PEATONES: en la Calle, gente del barrio (escenas/pruebas/peatones/peatones.gd).
 #   · Al Arbitro de la partida le agranda su "limite_cancha" para que la cancha larga no cuente como salida.
 #   · El nodo Arco de la partida (grupo "arco", arco.gd de Pudú) se acomoda al arco de Kurt: mismo ancho y alto, su área
 #     de gol justo detrás de la línea de gol, y sus palos blancos se esconden. Así el árbitro, la IA y los remates de
@@ -24,6 +26,7 @@ const LUZ := preload("res://kurt/scripts/visual/street_lighting.gd")
 const VFX := preload("res://kurt/scripts/visual/street_vfx.gd")  # polvo, estela y red (de Kurt)
 const AMBIENTE := preload("res://kurt/scripts/audio/ambiente_cancha.gd")  # sonido de fondo de cada cancha (de Kurt)
 const AUTO := preload("res://escenas/pruebas/auto/auto.tscn")
+const PEATONES := preload("res://escenas/pruebas/peatones/peatones.gd")  # [mixto-kurt]
 ## En el modelo de Kurt la línea de gol está en x = 9,6 (ver court.gd).
 const LINEA_GOL_KURT := 9.6
 
@@ -54,6 +57,12 @@ const LINEA_GOL_KURT := 9.6
 @export var con_autos: bool = true
 ## Dónde cruza la calle, en las medidas de Kurt (su x; ver traffic.gd de Kurt: LANE_X = −3).
 @export var calle_x_kurt: float = -3.0
+## [mixto-kurt] true = pasan autos por las dos pistas, en sentidos contrarios (cada uno con su reloj; a veces juntos).
+@export var autos_en_ambos_sentidos: bool = true
+## [mixto-kurt] Cuánto se corre cada pista del centro de la calle (m). La calle mide 7 m de ancho.
+@export var carril_autos: float = 1.6
+## [mixto-kurt] En la Calle: gente que camina, espera micro y cruza el pasaje (la pelota rebota en ellos).
+@export var con_peatones: bool = true
 
 ## Rectángulo donde se juega, visto desde arriba (x = ancho, y = z de la partida). Se llena al armar los muros.
 ## Lo leen las IA (control_ia.gd) para ubicarse sin medidas fijas. Vacío = todavía no se arma.
@@ -103,7 +112,24 @@ func _ready() -> void:
 	if con_autos and COURT.info(court_id).get("traffic", false):
 		var auto := AUTO.instantiate()
 		auto.position = Vector3(calle_x_kurt, 0.0, 0.0)  # dentro del modelo girado: su calle
+		if autos_en_ambos_sentidos:  # [mixto-kurt] cada uno por su pista (a la derecha, como en Chile)
+			auto.set("carril_x", -carril_autos)
 		visual.add_child(auto)
+		if autos_en_ambos_sentidos:
+			var otro := AUTO.instantiate()
+			otro.name = "AutoVuelta"
+			otro.position = Vector3(calle_x_kurt, 0.0, 0.0)
+			otro.rotation.y = PI  # viene en el otro sentido
+			otro.set("carril_x", -carril_autos)
+			otro.set("tramo_cancha", Vector2(-7.35, 7.6))  # el mismo tramo, visto desde el otro lado
+			otro.set("primer_auto", Vector2(16.0, 30.0))
+			otro.set("entre_autos", Vector2(20.0, 38.0))
+			visual.add_child(otro)
+	if con_peatones and COURT.info(court_id).get("traffic", false):
+		var gente := Node3D.new()
+		gente.name = "Peatones"
+		gente.set_script(PEATONES)
+		visual.add_child(gente)
 	if apagar_luz_de_la_partida:
 		_apagar_luz_de_la_partida()
 	_acomodar_arco.call_deferred()

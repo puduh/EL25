@@ -1,0 +1,236 @@
+{
+ "_info": "Gente del barrio para la Calle (assets CC0 de MakeHuman/MPFB). age: 0.1 = niño de ~6, 0.5 = 25 años, 0.85 = ~75. tint = color de la ropa (multiplica la textura; 1 = sin cambio).",
+ "mama": {
+  "macros": {
+   "gender": 0.0,
+   "age": 0.42,
+   "muscle": 0.45,
+   "weight": 0.62,
+   "height": 0.42,
+   "proportions": 0.6,
+   "race": {
+    "caucasian": 0.55,
+    "african": 0.05,
+    "asian": 0.4
+   }
+  },
+  "skin": "middleage_caucasian_female",
+  "hair": "ponytail01",
+  "hair_tint": [
+   0.16,
+   0.11,
+   0.08
+  ],
+  "eyebrows": "eyebrow010",
+  "clothes": [
+   "female_casualsuit01"
+  ],
+  "shoes": "shoes02",
+  "tint": {
+   "female_casualsuit01": [
+    0.75,
+    0.55,
+    0.85
+   ]
+  }
+ },
+ "hijo": {
+  "macros": {
+   "gender": 1.0,
+   "age": 0.1,
+   "muscle": 0.5,
+   "weight": 0.5,
+   "height": 0.5,
+   "proportions": 0.5,
+   "race": {
+    "caucasian": 0.55,
+    "african": 0.05,
+    "asian": 0.4
+   }
+  },
+  "skin": "young_caucasian_male",
+  "hair": "short01",
+  "hair_tint": [
+   0.14,
+   0.1,
+   0.07
+  ],
+  "eyebrows": "eyebrow001",
+  "clothes": [
+   "male_casualsuit03"
+  ],
+  "shoes": "shoes05",
+  "tint": {
+   "male_casualsuit03": [
+    0.55,
+    0.75,
+    1.0
+   ]
+  }
+ },
+ "hija": {
+  "macros": {
+   "gender": 0.0,
+   "age": 0.13,
+   "muscle": 0.5,
+   "weight": 0.45,
+   "height": 0.5,
+   "proportions": 0.5,
+   "race": {
+    "caucasian": 0.5,
+    "african": 0.05,
+    "asian": 0.45
+   }
+  },
+  "skin": "young_caucasian_female",
+  "hair": "braid01",
+  "hair_tint": [
+   0.12,
+   0.08,
+   0.05
+  ],
+  "eyebrows": "eyebrow010",
+  "clothes": [
+   "female_casualsuit01"
+  ],
+  "shoes": "shoes05",
+  "tint": {
+   "female_casualsuit01": [
+    1.0,
+    0.62,
+    0.72
+   ]
+  }
+ },
+ "abuela": {
+  "macros": {
+   "gender": 0.0,
+   "age": 0.86,
+   "muscle": 0.3,
+   "weight": 0.72,
+   "height": 0.3,
+   "proportions": 0.4,
+   "race": {
+    "caucasian": 0.6,
+    "african": 0.0,
+    "asian": 0.4
+   }
+  },
+  "skin": "old_caucasian_female",
+  "hair": "bob02",
+  "hair_tint": [
+   0.72,
+   0.7,
+   0.68
+  ],
+  "eyebrows": "eyebrow011",
+  "clothes": [
+   "female_elegantsuit01"
+  ],
+  "shoes": "shoes02",
+  "tint": {
+   "female_elegantsuit01": [
+    0.55,
+    0.42,
+    0.5
+   ]
+  }
+ },
+ "maestro": {
+  "macros": {
+   "gender": 1.0,
+   "age": 0.5,
+   "muscle": 0.6,
+   "weight": 0.62,
+   "height": 0.5,
+   "proportions": 0.6,
+   "race": {
+    "caucasian": 0.5,
+    "african": 0.05,
+    "asian": 0.45
+   }
+  },
+  "skin": "middleage_caucasian_male",
+  "hair": "short03",
+  "hair_tint": [
+   0.1,
+   0.08,
+   0.06
+  ],
+  "eyebrows": "eyebrow004",
+  "clothes": [
+   "male_worksuit01"
+  ],
+  "shoes": "shoes03",
+  "tint": {
+   "male_worksuit01": [
+    1.0,
+    0.95,
+    0.9
+   ]
+  }
+ },
+ "estudiante": {
+  "macros": {
+   "gender": 0.0,
+   "age": 0.3,
+   "muscle": 0.5,
+   "weight": 0.45,
+   "height": 0.55,
+   "proportions": 0.75,
+   "race": {
+    "caucasian": 0.5,
+    "african": 0.1,
+    "asian": 0.4
+   }
+  },
+  "skin": "young_caucasian_female2",
+  "hair": "long01",
+  "hair_tint": [
+   0.2,
+   0.13,
+   0.08
+  ],
+  "eyebrows": "eyebrow010",
+  "clothes": [
+   "female_sportsuit01"
+  ],
+  "shoes": "shoes05",
+  "tint": {}
+ },
+ "caballero": {
+  "macros": {
+   "gender": 1.0,
+   "age": 0.78,
+   "muscle": 0.4,
+   "weight": 0.55,
+   "height": 0.45,
+   "proportions": 0.5,
+   "race": {
+    "caucasian": 0.6,
+    "african": 0.0,
+    "asian": 0.4
+   }
+  },
+  "skin": "old_caucasian_male",
+  "hair": "short02",
+  "hair_tint": [
+   0.75,
+   0.74,
+   0.72
+  ],
+  "eyebrows": "eyebrow007",
+  "clothes": [
+   "male_elegantsuit01",
+   "fedora01"
+  ],
+  "shoes": "shoes03",
+  "tint": {
+   "male_elegantsuit01": [
+    0.6,
+    0.55,
+    0.5
+   ]
+  }
+ }
+}

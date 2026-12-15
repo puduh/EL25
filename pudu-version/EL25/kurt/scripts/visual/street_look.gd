@@ -113,6 +113,21 @@ static func make_environment(q := -1) -> Environment:
 	return env
 
 
+## [mixto-kurt] La Calle sobre el ambiente de día (el de Barrio, que no cambia): tarde clara de Santiago.
+## Neblina más baja y gris azulada (lejos se ve aire, cerca los colores no se lavan), sol algo más cálido.
+static func tune_calle(env: Environment, sun: DirectionalLight3D) -> void:
+	env.fog_light_color = Color(0.7, 0.76, 0.84)
+	env.fog_density = 0.0013
+	env.fog_aerial_perspective = 0.7
+	env.tonemap_exposure = 1.05
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.06
+	if sun:
+		sun.light_color = Color(1.0, 0.86, 0.7)
+		sun.light_energy = 2.6
+
+
 # ---------------------------------------------------------------- atardecer (cancha "Valparaíso", Fase 5)
 ## El mismo cielo de atardecer de siempre, pero con el sol bajo sobre el mar (al costado del arco, +X),
 ## más naranjo, con bruma marina. Solo lo usa Valparaíso: las otras canchas no cambian.
@@ -509,6 +524,70 @@ static func material_for(name: String, level_dir: String) -> Material:
 			ry.albedo_color = Color(0.92, 0.72, 0.15)
 			ry.roughness = 0.7
 			return ry
+		# ---- [mixto-kurt] renovación visual de la Calle (tools/court/build_court_calle.py, texturas CC0 de
+		# Poly Haven en pbr/). Nombres "Calle_*" propios: así Valparaíso (Roof_Tiles, Sidewalk...) no cambia.
+		"Calle_Sidewalk":
+			return _pbr("pavers", 1.25)  # pastelones de vereda
+		"Calle_Tiles":
+			var ct := _pbr("roof_clay", 1.4)
+			ct.cull_mode = BaseMaterial3D.CULL_DISABLED
+			return ct
+		"Calle_Zinc":
+			var cz := _pbr("corrugated", 1.0)
+			cz.cull_mode = BaseMaterial3D.CULL_DISABLED
+			cz.metallic = 1.0  # el canal azul del ORM dice dónde es metal
+			return cz
+		"Calle_Brick":
+			return _pbr("brick", 1.0)
+		"Calle_Bloque":
+			return _pbr("red_plaster", 0.5)
+		"Calle_Planks":
+			return _pbr("planks", 1.0)
+		"Calle_Shutter":
+			return _pbr("shutter", 2.0)
+		"Calle_Paradero":
+			return _pbr("green_metal", 2.0)
+		"Calle_Bin":
+			return _flat(Color(0.12, 0.36, 0.2), 0.55)
+		"Calle_Extras":
+			var ce := StandardMaterial3D.new()
+			ce.albedo_texture = load(level_dir + "calle_extras.png")
+			ce.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+			ce.alpha_scissor_threshold = 0.5
+			ce.cull_mode = BaseMaterial3D.CULL_DISABLED
+			ce.roughness = 0.65
+			return ce
+		"Calle_Extras_Glow":
+			# vidrio de los refrigeradores del minimarket: se ve con luz propia
+			var cg := StandardMaterial3D.new()
+			cg.albedo_texture = load(level_dir + "calle_extras.png")
+			cg.emission_enabled = true
+			cg.emission_texture = cg.albedo_texture
+			cg.emission_energy_multiplier = 0.9
+			cg.roughness = 0.1
+			return cg
+		"Glass_Shop":
+			var gs := StandardMaterial3D.new()
+			gs.albedo_color = Color(0.55, 0.65, 0.68, 0.22)
+			gs.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			gs.metallic = 0.2
+			gs.roughness = 0.04
+			gs.cull_mode = BaseMaterial3D.CULL_DISABLED
+			return gs
+		"Interior_Floor":
+			var fl := _pbr("concrete_grey", 1.0)
+			fl.albedo_color = Color(0.95, 0.9, 0.82)
+			return fl
+		"Interior_Wall":
+			return _flat(Color(0.88, 0.86, 0.8), 0.8)
+		"Plinth":
+			var pl := _pbr("plaster", 1.0)  # zócalo: más oscuro, como con humedad
+			pl.albedo_color = Color(0.42, 0.4, 0.37)
+			return pl
+		"Trim":
+			var tr := _pbr("plaster", 1.0)  # alféizares, dinteles, tapacanes, cornisas
+			tr.albedo_color = Color(0.93, 0.91, 0.86)
+			return tr
 		# ---- cancha "La joya del Pacífico, Valparaíso" (Fase 5)
 		"Calamina_C0", "Calamina_C1", "Calamina_C2", "Calamina_C3", "Calamina_C4", "Calamina_C5", "Calamina_C6", "Calamina_C7":
 			# calamina pintada de los colores de los cerros: amarillo, celeste, rojo óxido, verde, blanco, rosado,

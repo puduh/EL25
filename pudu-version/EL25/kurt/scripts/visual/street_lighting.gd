@@ -28,4 +28,6 @@ func _ready() -> void:
 	elif sunset:
 		StreetLook.add_sunset_lights(self)
 	else:
-		StreetLook.add_lights(self)
+		var sol := StreetLook.add_lights(self)
+		if court_id == "calle":
+			StreetLook.tune_calle(we.environment, sol)  # [mixto-kurt] luz propia de la Calle

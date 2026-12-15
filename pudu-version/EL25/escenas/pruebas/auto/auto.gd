@@ -9,6 +9,10 @@
 # Se arma solo, por código, con los 4 autos de Kurt (kurt/assets/environments/calle/autos.glb).
 # Dónde va: la calle es el eje Z LOCAL de este nodo (x = 0 es el centro de la calle). cancha_kurt.gd lo pone en la Calle.
 # LARGO (~200 líneas): auto + aviso + atropello juntos en el prototipo. En la versión base: aviso (franjas y texto) aparte.
+# [mixto-kurt] DOS SENTIDOS: cancha_kurt.gd pone dos de estos nodos en el centro de la calle, uno girado 180°; cada uno
+#   anda por su pista (carril_x, a la derecha como en Chile) con su propio reloj, así que a veces se cruzan, y con
+#   probabilidad_dos_a_la_vez el otro sale casi al mismo tiempo. La IA le pregunta a UNO (el primero del grupo) y
+#   salida_para / cruzaria_la_calle responden por TODOS los autos del grupo.
 # Grupo "auto". Depende de: jugadores en el grupo "jugadores" con tirar_al_suelo() y lesionar() (jugador.gd). No emite señales.
 extends Node3D
 
@@ -35,6 +39,11 @@ const COLORES_PIEZAS := {"Car_Black": Color(0.05, 0.05, 0.055), "Car_Glass": Col
 @export var desaparece_en: float = 62.0
 ## Tramo de la calle que cruza la cancha (z local): ahí van las franjas y ahí atropella.
 @export var tramo_cancha: Vector2 = Vector2(-7.6, 7.35)
+## [mixto-kurt] Pista del auto: cuánto se corre del centro de la calle (m, x local; negativo = a su derecha).
+## 0 = por el medio (como antes, con un solo auto).
+@export var carril_x: float = 0.0
+## [mixto-kurt] Probabilidad de que, al salir este auto, el de la otra pista salga también (0 a 1,5 s después).
+@export_range(0.0, 1.0) var probabilidad_dos_a_la_vez: float = 0.25
 
 @export_group("Atropello")
 ## Mitad del ancho donde el auto te alcanza (m desde el centro de la calle) y dónde la IA ya está a salvo.
@@ -67,6 +76,7 @@ var _medio_largo := 2.2
 var _viene := false
 var _atropellados := {}
 var _despistados := {}
+var _de_pareja := false  # [mixto-kurt] lo hizo salir el otro auto: no vuelve a llamar a su pareja
 ## Para las pruebas: cuántos autos pasaron y a cuántos atropelló.
 var pasadas := 0
 var atropellos := 0
@@ -81,13 +91,32 @@ func _ready() -> void:
 
 
 ## Hacia dónde salirse de la calle (dirección en el mundo, con rapidez 1) o ZERO si no hay peligro. Lo usa la IA.
+## [mixto-kurt] Responde por todos los autos: si lo amenaza uno, se aleja de su pista; si lo amenazan los dos a la
+## vez, corre hacia la orilla de la calle más cercana (así no queda yendo y viniendo entre las dos pistas).
 func salida_para(jugador: Node3D) -> Vector3:
+	var amenazas: Array = []
+	for a in get_tree().get_nodes_in_group("auto"):
+		if a.has_method("_salida_propia") and a._salida_propia(jugador) != Vector3.ZERO:
+			amenazas.append(a)
+	if amenazas.is_empty():
+		return Vector3.ZERO
+	if amenazas.size() == 1:
+		return amenazas[0]._salida_propia(jugador)
+	var a0: Node3D = amenazas[0]
+	var x := a0.to_local(jugador.global_position).x  # respecto del centro de la calle
+	var salida := a0.global_basis.x * (signf(x) if absf(x) > 0.05 else 1.0)
+	salida.y = 0.0
+	return salida.normalized()
+
+
+func _salida_propia(jugador: Node3D) -> Vector3:
 	if not _peligro_para(jugador):
 		return Vector3.ZERO
 	var lugar := to_local(jugador.global_position)
-	if absf(lugar.x) >= a_salvo:
+	var desde_pista := lugar.x - carril_x
+	if absf(desde_pista) >= a_salvo:
 		return Vector3.ZERO
-	var lado := signf(lugar.x) if absf(lugar.x) > 0.05 else 1.0
+	var lado := signf(desde_pista) if absf(desde_pista) > 0.05 else 1.0
 	var salida := global_basis.x * lado
 	salida.y = 0.0
 	return salida.normalized()
@@ -97,13 +126,20 @@ func salida_para(jugador: Node3D) -> Vector3:
 ## quedarse QUIETA en la orilla (con su animación de quieto) en vez de caminar contra el aviso sin avanzar.
 ## Si ya está en la calle responde false: de eso se encarga salida_para (salirse corriendo).
 func cruzaria_la_calle(jugador: Node3D, destino: Vector3) -> bool:
+	for a in get_tree().get_nodes_in_group("auto"):  # [mixto-kurt] cualquiera de los dos autos
+		if a.has_method("_cruzaria_propia") and a._cruzaria_propia(jugador, destino):
+			return true
+	return false
+
+
+func _cruzaria_propia(jugador: Node3D, destino: Vector3) -> bool:
 	if not _peligro_para(jugador):
 		return false
-	var desde := to_local(jugador.global_position)
-	var hasta := to_local(destino)
-	if absf(desde.x) < a_salvo:
+	var desde := to_local(jugador.global_position).x - carril_x
+	var hasta := to_local(destino).x - carril_x
+	if absf(desde) < a_salvo:
 		return false
-	return absf(hasta.x) < a_salvo or signf(hasta.x) != signf(desde.x)
+	return absf(hasta) < a_salvo or signf(hasta) != signf(desde)
 
 
 ## Viene un auto, el jugador lo escuchó (no está despistado) y el auto todavía no pasa por donde está él.
@@ -119,6 +155,13 @@ func pasar_ahora() -> void:
 	_falta = 0.0
 
 
+## [mixto-kurt] Lo llama el auto de la otra pista: salir dentro de "segundos" (si no viene ya uno).
+func pasar_pronto(segundos: float) -> void:
+	if not _viene:
+		_falta = segundos
+		_de_pareja = true
+
+
 func _physics_process(delta: float) -> void:
 	if not _viene:
 		_falta -= delta
@@ -126,7 +169,7 @@ func _physics_process(delta: float) -> void:
 			_empezar()
 		return
 	_z += rapidez * delta
-	_cuerpo.position = Vector3(0.0, 0.0, _z)
+	_cuerpo.position = Vector3(carril_x, 0.0, _z)
 	_atropellar()
 	var franjas := _z - _medio_largo < tramo_cancha.y
 	_franjas.visible = franjas
@@ -147,7 +190,13 @@ func _empezar() -> void:
 	(_choque.shape as BoxShape3D).size = Vector3(1.9, 1.6, _medio_largo * 2.0)
 	_choque.position = Vector3(0.0, 0.8, 0.0)
 	_z = aparece_en
-	_cuerpo.position = Vector3(0.0, 0.0, _z)
+	_cuerpo.position = Vector3(carril_x, 0.0, _z)
+	# [mixto-kurt] a veces sale también el de la otra pista (dos a la vez)
+	if not _de_pareja and randf() < probabilidad_dos_a_la_vez:
+		for a in get_tree().get_nodes_in_group("auto"):
+			if a != self and a.has_method("pasar_pronto"):
+				a.pasar_pronto(randf_range(0.0, 1.5))
+	_de_pareja = false
 	_atropellados.clear()
 	# Los jugadores no chocan "físicamente" con el auto (los arrastraría a través de los muros): los atropella
 	# _atropellar(). La pelota sí choca de verdad.
@@ -180,6 +229,7 @@ func _atropellar() -> void:
 		if _atropellados.has(j) or not j.has_method("tirar_al_suelo"):
 			continue
 		var lugar := to_local(j.global_position)
+		lugar.x -= carril_x  # [mixto-kurt] medido desde su pista
 		if absf(lugar.x) < alcance and absf(lugar.z - _z) < _medio_largo + 0.3 and lugar.y < 2.0:
 			_atropellados[j] = true
 			atropellos += 1
@@ -209,6 +259,9 @@ func _armar_autos() -> void:
 	_pintura = StandardMaterial3D.new()
 	_pintura.metallic = 0.35
 	_pintura.roughness = 0.32
+	_pintura.clearcoat_enabled = true  # [mixto-kurt] barniz: la pintura refleja el cielo como un auto de verdad
+	_pintura.clearcoat = 0.8
+	_pintura.clearcoat_roughness = 0.12
 	var todos := _escena.instantiate()
 	for tipo in TIPOS:
 		var auto := todos.get_node_or_null(tipo) as Node3D
@@ -275,7 +328,7 @@ func _armar_aviso() -> void:
 	_franjas = MeshInstance3D.new()
 	_franjas.mesh = plano
 	_franjas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_franjas.position = Vector3(0.0, 0.03, (tramo_cancha.x + tramo_cancha.y) * 0.5)
+	_franjas.position = Vector3(carril_x, 0.03, (tramo_cancha.x + tramo_cancha.y) * 0.5)
 	_franjas.visible = false
 	add_child(_franjas)
 	_aviso = Label3D.new()
@@ -285,7 +338,7 @@ func _armar_aviso() -> void:
 	_aviso.modulate = Color(1.0, 0.82, 0.1)
 	_aviso.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	_aviso.no_depth_test = true
-	_aviso.position = Vector3(0.0, 3.2, 0.0)
+	_aviso.position = Vector3(carril_x, 3.2, 0.0)
 	_aviso.visible = false
 	add_child(_aviso)
 

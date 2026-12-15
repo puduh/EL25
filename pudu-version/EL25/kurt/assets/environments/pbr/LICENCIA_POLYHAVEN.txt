@@ -1,0 +1,10 @@
+Texturas de Poly Haven (https://polyhaven.com), licencia CC0 (dominio público, uso libre incluso comercial).
+Bajadas en 1K (JPG) para la renovación de la cancha Calle (2026-12). Carpeta -> textura original:
+  pavers       square_concrete_pavers (desaturada a gris para los pastelones)
+  corrugated   worn_corrugated_iron
+  planks       weathered_planks
+  shutter      painted_metal_shutter
+  green_metal  green_metal_rust
+  red_plaster  red_plaster_weathered
+  roof_clay    clay_roof_tiles_02
+Cada carpeta: <nombre>_albedo.jpg (Diffuse), <nombre>_normal.jpg (Normal GL), <nombre>_orm.jpg (AO/Rough/Metal).
