@@ -94,6 +94,9 @@ var estamina: float = 1.0
 var rapidez_giro_este_ciclo: float = -1.0
 ## Al arco, el remate con la pelota en las manos quema. Lo decide el árbitro (del 20 al 24).
 var puede_quemar: bool = false
+## [online] En un INVITADO: cómo está el jugador según el anfitrión (lo escribe escenas/pruebas/red/red_partida.gd).
+## Vacío = este PC calcula el jugador (siempre, offline). Lo leen las preguntas de abajo (esta_corriendo, en_piso...).
+var espejo: Dictionary = {}
 
 var _pedir_salto: bool = false
 var _mirar_objetivo: Vector3 = Vector3.FORWARD
@@ -171,16 +174,22 @@ func intentar_atajar() -> bool:
 
 ## La ventana de atajar está abierta ahora (apretó Atajar hace un instante).
 func manos_abiertas() -> bool:
+	if not espejo.is_empty():
+		return espejo.get("manos_abiertas", false)
 	return Time.get_ticks_msec() < _manos_abiertas_hasta_ms
 
 
 ## Está al arco y manteniendo atajar ahora mismo (el modelo estira los brazos).
 func esta_atajando() -> bool:
+	if not espejo.is_empty():
+		return espejo.get("atajando", false)
 	return al_arco and Time.get_ticks_msec() - _ultimo_atajar_ms < 100
 
 
 ## Tiene la pelota en las manos (el modelo pone los brazos adelante).
 func tiene_pelota_en_manos() -> bool:
+	if not espejo.is_empty():
+		return espejo.get("en_manos", false)
 	return _manos.pelota_en_manos != null
 
 
@@ -390,6 +399,8 @@ func mirar_hacia(direccion: Vector3, inmediato: bool = false) -> void:
 
 ## Está tirado o levantándose tras una estirada (no camina).
 func esta_en_estirada() -> bool:
+	if not espejo.is_empty():
+		return espejo.get("estirada", false)
 	return _estirandose or Time.get_ticks_msec() < _quieto_hasta_ms
 
 
@@ -449,6 +460,8 @@ func tirar_al_suelo(segundos: float) -> void:
 
 ## Está tirado en el suelo tras una chilena.
 func esta_en_el_suelo() -> bool:
+	if not espejo.is_empty():
+		return espejo.get("en_el_suelo", false)
 	return Time.get_ticks_msec() < _en_el_suelo_hasta_ms
 
 
@@ -459,14 +472,28 @@ func lesionar(segundos: float, ritmo: float) -> void:
 
 
 func esta_lesionado() -> bool:
+	if not espejo.is_empty():
+		return espejo.get("lesionado", false)
 	return Time.get_ticks_msec() < _lesionado_hasta_ms
 
 
 ## Segundos que le quedan de lesión (0 = sano). Lo muestra el panel de debug.
 func segundos_lesion() -> int:
+	if not espejo.is_empty():
+		return espejo.get("segundos_lesion", 0)
 	return ceili(maxf(_lesionado_hasta_ms - Time.get_ticks_msec(), 0) / 1000.0)
 
 
 ## Está corriendo de verdad en este momento (apretando Correr, con estamina y moviéndose).
 func esta_corriendo() -> bool:
+	if not espejo.is_empty():
+		return espejo.get("corriendo", false)
 	return _corriendo_ahora
+
+
+## Está parado en el piso (no en el aire). [online] En un invitado lo dice el anfitrión: ahí no hay física e
+## is_on_floor() no sirve.
+func en_piso() -> bool:
+	if not espejo.is_empty():
+		return espejo.get("piso", true)
+	return is_on_floor()

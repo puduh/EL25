@@ -10,6 +10,7 @@
 #   · OPCIONES: sonido (general, música, efectos), video (tamaño de ventana, pantalla completa, calidad) y controles
 #     cambiados por cada jugador. Se guardan en user://opciones.cfg y se cargan solas al abrir el juego.
 #   · MÚSICA de fondo: la del menú o la de la partida, según la pantalla (musika25/; una cancha puede traer la suya), y los sonidos de los botones de los menús.
+#   · [online] JUEGO ONLINE por Steam: no es otro autoload, es un hijo de este ("Red", systems/red.gd): GameManager.red.
 # Depende de: los buses de sonido "Musica" y "Efectos" (default_bus_layout.tres) y las acciones p1_ a p4_ del Mapa de entrada.
 # Señales: opciones_cambiaron (cuando se aplica una opción).
 extends Node
@@ -60,6 +61,7 @@ const RESOLUCIONES := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 
 const CALIDADES := [[Viewport.MSAA_DISABLED, 0.75, 1024], [Viewport.MSAA_2X, 1.0, 2048], [Viewport.MSAA_2X, 1.0, 4096]]  # [mixto] Alta con MSAA 2x, como Kurt (antes 4x)
 ## [mixto] Los efectos de sonido suenan más bajo que antes (pedido de Pudú), además del volumen de Opciones (dB).
 const AJUSTE_EFECTOS_DB := -6.0
+const RED := preload("res://systems/red.gd")  # [online]
 
 # ---------------------------------------------------------------- Partida armada en el menú
 ## true = la escena de juego se arma con lo de abajo (lo pone el menú; F6 directo lo deja en false).
@@ -95,6 +97,9 @@ var resolucion: int = 0
 var pantalla_completa: bool = false
 var calidad: int = 2
 
+## [online] El juego online (sala de Steam y conexión): systems/red.gd, hijo de este nodo.
+var red: Node
+
 var _musica: AudioStreamPlayer
 var _menu_mover: AudioStreamPlayer
 var _menu_elegir: AudioStreamPlayer
@@ -102,6 +107,9 @@ var _menu_elegir: AudioStreamPlayer
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS  # sigue funcionando con el juego en pausa
+	red = RED.new()
+	red.name = "Red"
+	add_child(red)
 	cargar()
 	_mando_en_menus()
 	_musica = AudioStreamPlayer.new()
@@ -205,6 +213,8 @@ func empezar_partida(lista_humanos: Array) -> void:
 
 
 func ir_al_menu() -> void:
+	if red.activa:
+		red.salir()  # [online] salir de la sala (si eras el anfitrión, se cierra para todos)
 	_cambiar_escena(MENU)
 
 
@@ -320,10 +330,20 @@ func humano_de(puesto: int) -> Dictionary:
 ## Nombre de un puesto: [mixto] TODOS se llaman "PLAYER n" por su puesto (humanos y CPU; pedido de Pudú 2026-12-10).
 ## (Los nombres sorteados de la CPU y el sorteo de personajes del muñeco se borraron el 2026-12-13.)
 func nombre_puesto(puesto: int) -> String:
+	if red.en_partida and red.nombre_de_puesto(puesto) != "":
+		return red.nombre_de_puesto(puesto).to_upper().left(14)  # [online] el nombre de Steam de quien lo juega
 	return "PLAYER %d" % (puesto + 1)
 
 
+## [online] Mi puesto (0 a 3): el que manejo en este PC. Offline, siempre el 0 (PLAYER 1, el de las cámaras 1A y 3.ª persona).
+func puesto_local() -> int:
+	return red.puesto_local() if red.en_partida else 0
+
+
 func reiniciar_partida() -> void:
+	if red.en_partida:
+		red.reiniciar()  # [online] solo el anfitrión reinicia, para todos
+		return
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -350,6 +370,8 @@ func _asignar_mandos() -> void:
 		var prefijo := "p%d_" % numero
 		var mando := 90 + numero
 		for humano in humanos:
+			if humano.is_empty():
+				continue  # [online] puesto de la IA
 			if humano.prefijo == prefijo and humano.mando >= 0:
 				mando = humano.mando
 		for accion in ACCIONES:

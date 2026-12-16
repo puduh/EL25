@@ -302,7 +302,7 @@ func _process(delta: float) -> void:
 			velocidad = rapidez / rapidez_del_trote
 	elif cuerpo.al_arco and cuerpo.esta_atajando():
 		animacion = "keeper_side" if rapidez > rapidez_para_trotar else "keeper_catch"
-	elif not cuerpo.is_on_floor() and absf(cuerpo.velocity.y) > 0.1:
+	elif not cuerpo.en_piso() and absf(cuerpo.velocity.y) > 0.1:
 		animacion = "pose_kick"
 	elif rapidez > rapidez_para_trotar:
 		if cuerpo.esta_corriendo():
@@ -337,7 +337,7 @@ func _inclinarse(delta: float) -> void:
 	_rapidez_antes = rapidez
 	var meta := Vector2.ZERO
 	var corriendo := _kurt.current_animation in ["jog", "run", "sprint"]
-	if inclinarse_al_correr and corriendo and Time.get_ticks_msec() >= _accion_hasta_ms and cuerpo.is_on_floor():
+	if inclinarse_al_correr and corriendo and Time.get_ticks_msec() >= _accion_hasta_ms and cuerpo.en_piso():
 		meta.x = -clampf(acelera * 0.9 + rapidez * 0.55, -inclinacion_max_acelerar, inclinacion_max_acelerar)
 		meta.y = clampf(rad_to_deg(giro * rapidez / 9.8) * 0.35, -inclinacion_max_curva, inclinacion_max_curva)
 	_inclinacion = _inclinacion.lerp(meta, 1.0 - exp(-rapidez_inclinacion * delta))

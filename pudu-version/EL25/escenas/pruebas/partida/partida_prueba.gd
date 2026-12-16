@@ -14,11 +14,13 @@
 # El que perdió la partida anterior (GameManager.perdedor) juega con la etiqueta "WEON PENCA" sobre la cabeza.
 # CANCHA: si la partida viene del menú, cambia el nodo "Cancha" por la de GameManager.cancha (vacía = una al azar).
 # Siempre anota en GameManager.participantes quién jugó y cómo se ve (para el minijuego de patadas).
+# [online] Si viene de una sala online, cada PC maneja su puesto y agrega RedPartida (escenas/pruebas/red/red_partida.gd).
 extends Node3D
 
 const PRIMERA_PERSONA := preload("res://kurt/scripts/camera/primera_persona_kurt.gd")
 const TERCERA_PERSONA := preload("res://kurt/scripts/camera/tercera_persona_sigue_pelota.gd")
 const SEGUIR_PELOTA := preload("res://escenas/pruebas/partida/seguir_pelota.gd")  # [mixto]
+const RED_PARTIDA := preload("res://escenas/pruebas/red/red_partida.gd")  # [online]
 
 ## Casilla única para ver u ocultar todas las ayudas visuales al empezar.
 @export var mostrar_ayudas: bool = true
@@ -69,6 +71,8 @@ func _enter_tree() -> void:
 	if GameManager.partida_lista:
 		_poner_cancha()
 		_armar(cuerpos, con_camaras)
+		if GameManager.red.en_partida:
+			_conectar_online(cuerpos)
 	# Anota quién es quién (puesto, nombre, apariencia) para el minijuego de patadas del final.
 	GameManager.participantes = []
 	for i in cuerpos.size():
@@ -92,7 +96,7 @@ func _armar(cuerpos: Array, con_camaras: Node) -> void:
 		if not humano.is_empty():
 			cuerpo.get_node("Control").prefijo = humano.prefijo
 			cuerpo.get_node("Control").mando = humano.mando if humano.mando >= 0 else 90
-			if i == 0 and con_camaras != null and con_camaras != cuerpo:
+			if i == GameManager.puesto_local() and con_camaras != null and con_camaras != cuerpo:  # [online] el de este PC
 				_mover_camaras(con_camaras, cuerpo)
 		if i < GameManager.apariencias.size():  # el personaje sorteado o el armado en la custom
 			GameManager.vestir(cuerpo.get_node("Cuerpo/Modelo"), GameManager.apariencias[i])
@@ -100,6 +104,15 @@ func _armar(cuerpos: Array, con_camaras: Node) -> void:
 		_poner_al_arco(cuerpos, cuerpos[GameManager.empieza_al_arco])
 	if GameManager.perdedor >= 0 and GameManager.perdedor < cuerpos.size() and etiqueta_perdedor != "":
 		_etiquetar(cuerpos[GameManager.perdedor])
+
+
+## [online] Partida de una sala online: agrega la copia del partido (escenas/pruebas/red/red_partida.gd), que en el
+## anfitrión manda lo que pasa y en los invitados lo dibuja.
+func _conectar_online(cuerpos: Array) -> void:
+	var copia: Node = RED_PARTIDA.new()
+	copia.name = "RedPartida"
+	copia.cuerpos = cuerpos
+	add_child(copia)
 
 
 ## Cambia la cancha de la escena por la elegida en el menú (mismo nombre y lugar en el árbol).

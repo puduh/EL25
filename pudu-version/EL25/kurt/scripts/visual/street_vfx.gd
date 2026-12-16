@@ -92,7 +92,7 @@ func _update_players(delta: float) -> void:
 			_players[p] = _new_player_fx()
 		var fx: Dictionary = _players[p]
 		var v := Vector2(p.velocity.x, p.velocity.z).length()
-		var on_floor: bool = p.is_on_floor()
+		var on_floor: bool = p.en_piso() if p.has_method("en_piso") else p.is_on_floor()
 		fx.run.global_position = p.global_position + Vector3(0, 0.05, 0)
 		fx.run.emitting = on_floor and v > sprint_speed
 		var decel: float = (fx.prev_speed - v) / maxf(delta, 0.001)

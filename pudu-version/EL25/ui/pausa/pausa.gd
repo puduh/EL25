@@ -2,6 +2,7 @@
 # Congela el juego (get_tree().paused) y muestra: Continuar · Reiniciar · Opciones · Volver al menú.
 # Este nodo sigue funcionando con el juego en pausa (Process → Mode = Always).
 # Si otro ya pausó el juego (la pantalla final), la tecla no hace nada.
+# [online] En una partida online no congela el juego y Reiniciar solo aparece en el anfitrión.
 # Depende de: GameManager (autoload) y ui/opciones/opciones.tscn.
 extends CanvasLayer
 
@@ -35,17 +36,22 @@ func _input(evento: InputEvent) -> void:
 		abrir()
 
 
+## [online] En una partida online el juego NO se congela (los demás siguen jugando) y solo el anfitrión puede reiniciar.
 func abrir() -> void:
 	_mouse_antes = Input.mouse_mode
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().paused = true
+	var online: bool = GameManager.red.en_partida
+	if not online:
+		get_tree().paused = true
+	%Reiniciar.visible = not online or GameManager.red.es_anfitrion()
 	visible = true
 	%Continuar.grab_focus()
 
 
 func cerrar() -> void:
 	visible = false
-	get_tree().paused = false
+	if not GameManager.red.en_partida:
+		get_tree().paused = false
 	Input.mouse_mode = _mouse_antes
 
 

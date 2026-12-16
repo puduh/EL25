@@ -253,12 +253,14 @@ func _pagina_jugar(ui: Control) -> Control:
 	fila_modo.add_theme_font_size_override("font_size", 20)
 	fila_modo.changed.connect(func(i: int): GameManager.modo = GameManager.MODOS[i])
 	columna.add_child(fila_modo)
-	var ayuda := UI.label("Juego rápido: se unen los que juegan y a la cancha.\nElige tu jugador: armas tu personaje y las dominadas deciden quién parte al arco.", 15, UI.TEXT_DIM)
+	var ayuda := UI.label("Juego rápido: se unen los que juegan y a la cancha.\nElige tu jugador: armas tu personaje y las dominadas deciden quién parte al arco.\nOnline: con tus amigos por Steam, cada uno en su PC.", 15, UI.TEXT_DIM)
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ayuda.custom_minimum_size.x = ANCHO_PANEL
 	columna.add_child(ayuda)
 	_boton(columna, "JUEGO RÁPIDO", func(): get_tree().change_scene_to_file(ELEGIR_JUGADORES), false, 28, ANCHO_PANEL)
 	_boton(columna, "ELIGE TU JUGADOR", _empezar_custom, false, 28, ANCHO_PANEL)
+	# [online] La sala de Steam (ui/online/): juega con tus amigos, cada uno en su PC, con esta cancha y este modo.
+	_boton(columna, "ONLINE", func(): get_tree().change_scene_to_file(GameManager.red.ESCENA_SALA), false, 28, ANCHO_PANEL)
 	_boton(columna, "VOLVER", func(): _mostrar("inicio"), false, 20, ANCHO_PANEL)
 	return panel
 

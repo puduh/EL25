@@ -109,7 +109,7 @@ func _process(_delta: float) -> void:
 
 func _jugadores() -> Array:
 	var lista := get_tree().get_nodes_in_group("jugadores").filter(func(j): return "nombre_jugador" in j)
-	lista.sort_custom(func(a, b): return String(a.nombre_jugador) < String(b.nombre_jugador))
+	lista.sort_custom(func(a, b): return CABEZA.puesto_de(a) < CABEZA.puesto_de(b))  # [online] por puesto (antes por nombre: "PLAYER n")
 	return lista
 
 

@@ -64,6 +64,10 @@ func _al_terminar() -> void:
 	GameManager.perdedor = _puesto_perdedor  # en la revancha juega con la etiqueta de perdedor
 	%APatadas.visible = _puesto_perdedor >= 0
 	_al_paredon.visible = _puesto_perdedor >= 0
+	if GameManager.red.en_partida:  # [online] los castigos todavía no son online; la revancha la da el anfitrión
+		%APatadas.visible = false
+		_al_paredon.visible = false
+		%Revancha.visible = GameManager.red.es_anfitrion()
 	var patadas: int = get_tree().get_nodes_in_group("jugadores").size() - 1
 	var nombre: String = str(arquero.get("nombre_jugador")).get_slice(" (", 0)
 	%Texto.text = "%s\nTE GANASTE %d %s EN LA RAJA" % [nombre, patadas, "PATADA" if patadas == 1 else "PATADAS"]

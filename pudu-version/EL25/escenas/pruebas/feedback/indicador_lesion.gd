@@ -81,7 +81,7 @@ func _mostrar(si: bool) -> void:
 func _cojear(lesionado: bool, delta: float) -> void:
 	if modelo == null:
 		return
-	var caminando := Vector2(jugador.velocity.x, jugador.velocity.z).length() > 0.3 and jugador.is_on_floor()
+	var caminando: bool = Vector2(jugador.velocity.x, jugador.velocity.z).length() > 0.3 and jugador.en_piso()
 	if lesionado and caminando:
 		_fase = fmod(_fase + delta * pasos, 2.0)  # 0–1 pie bueno, 1–2 pie malo
 		var malo := sin((_fase - 1.0) * PI) if _fase >= 1.0 else 0.0  # solo se hunde en el paso del pie malo

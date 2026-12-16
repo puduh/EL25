@@ -11,6 +11,8 @@ const NOMBRE_NODO := "Numero25"
 
 ## Puesto (0, 1, 2...) de un jugador según su nombre "PLAYER n".
 static func puesto_de(jugador: Node) -> int:
+	if jugador and jugador.has_meta("puesto"):
+		return jugador.get_meta("puesto")  # [online] el que anota partida_prueba.gd (online el nombre es el de Steam)
 	var nombre: String = String(jugador.get("nombre_jugador")) if jugador else ""
 	var n := nombre.get_slice(" ", 1).to_int()
 	return maxi(0, n - 1)

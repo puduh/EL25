@@ -18,6 +18,9 @@
 # encima y sueltas tirando hacia atrás. Caminar sin girar = solo mantener Atajar fuera del arco.
 # PRIMERA Y TERCERA PERSONA: si la cámara activa cuelga de este jugador (1A o Camara3aPersona de P1), el STICK DERECHO o el MOUSE la giran
 # para mirar (izquierda/derecha y arriba/abajo). Con esa cámara el mouse queda atrapado en la ventana: Esc lo suelta, clic lo vuelve a atrapar.
+# [online] Los botones se leen en un solo lugar (_vector, _mantiene, _apreto, _solto, _base_camara). En el ANFITRIÓN, el
+# jugador de un invitado lee los botones que llegan por red ("remoto"); en el INVITADO, su Control solo los junta y los
+# manda ("solo_enviar"). Ver escenas/pruebas/red/red_partida.gd. Offline todo queda igual que antes.
 extends Node
 
 ## Mientras se mantiene un golpe: su nombre ("Dominar", "Pase", "Remate") y la carga (0 a 1).
@@ -91,6 +94,17 @@ signal carga_cambio(golpe: String, fraccion: float)
 
 # Acción del Mapa de entrada (sin prefijo) → nodo del golpe. Todos golpean al SOLTAR el botón.
 const GOLPES := {"dominar": "Dominar", "pasar": "Pase", "rematar": "Remate"}
+## [online] Botones que se aprietan y se sueltan (los que viajan por red, con sus contadores).
+const BOTONES := ["saltar", "atajar", "dominar", "pasar", "rematar"]
+
+## [online] ANFITRIÓN: los botones de un invitado, tal como llegaron por red (red_partida.gd). Vacío = teclado y mando de este PC.
+var remoto: Dictionary = {}
+## [online] INVITADO: este Control no mueve al jugador; solo junta los botones y los manda al anfitrión.
+var solo_enviar: bool = false
+var _bordes: Dictionary = {}  # este ciclo: botón → [se apretó, se soltó]
+var _vistos: Dictionary = {}  # remoto: contadores ya usados, botón → [apretones, sueltas]
+var _apretones: Dictionary = {}  # solo_enviar: cuántas veces se apretó cada botón (así un apretón corto nunca se pierde)
+var _sueltas: Dictionary = {}
 var _inicio_carga_ms: Dictionary = {}
 # Golpes guardados por el buffer: nombre del golpe → [carga, hasta cuándo (ms), variante, dirección pedida].
 var _guardados: Dictionary = {}
@@ -120,14 +134,19 @@ func _conectar_pelota() -> void:
 func _physics_process(delta: float) -> void:
 	if jugador == null:
 		return
-	var entrada := Input.get_vector(prefijo + "izquierda", prefijo + "derecha", prefijo + "adelante", prefijo + "atras")
+	if solo_enviar:
+		_enviar()
+		_mirar(delta)
+		return
+	_leer_bordes()
+	var entrada := _vector()
 	var direccion := _direccion_segun_camara(entrada)
 	jugador.direccion_deseada = direccion
-	jugador.corriendo = InputMap.has_action(prefijo + "correr") and Input.is_action_pressed(prefijo + "correr")
+	jugador.corriendo = _mantiene("correr")
 	if rapidez_al_cargar < 1.0 and (_inicio_carga_ms.has("pasar") or _inicio_carga_ms.has("rematar")):
 		jugador.direccion_deseada = direccion * rapidez_al_cargar  # [Pudú++] apuntar cargando: gira igual, se mueve poco
 		jugador.corriendo = false
-	if Input.is_action_just_pressed(prefijo + "saltar"):
+	if _apreto("saltar"):
 		if _inicio_carga_ms.has("rematar"):
 			# CHILENA: mantener remate + saltar. El remate que se estaba cargando se cancela.
 			_inicio_carga_ms.erase("rematar")
@@ -141,19 +160,19 @@ func _physics_process(delta: float) -> void:
 			jugador.saltar()
 	# Atajar: AL ARCO, APRETARLO justo cuando llega la pelota (jugador.intentar_atajar: ventana corta y después
 	# enfriamiento, sin spam; pedido de Pudú 2026-12-14: antes se mantenía). FUERA del arco, mantenerlo = FIJAR MIRADA.
-	var atajar_apretado := InputMap.has_action(prefijo + "atajar") and Input.is_action_pressed(prefijo + "atajar")
-	if InputMap.has_action(prefijo + "atajar") and Input.is_action_just_pressed(prefijo + "atajar"):
+	var atajar_apretado := _mantiene("atajar")
+	if _apreto("atajar"):
 		jugador.intentar_atajar()
 	_recordar(direccion)
 	for accion in GOLPES:
 		if not InputMap.has_action(prefijo + accion):
 			continue  # esa tecla no está en el Mapa de entrada para este prefijo
-		if Input.is_action_just_pressed(prefijo + accion):
+		if _apreto(accion):
 			if accion == "dominar" and _inicio_carga_ms.has("pasar"):
 				_globo()  # mantener pase + apretar dominar
 				continue
 			_inicio_carga_ms[accion] = Time.get_ticks_msec()
-		if Input.is_action_just_released(prefijo + accion) and _inicio_carga_ms.has(accion):
+		if _solto(accion) and _inicio_carga_ms.has(accion):
 			var carga := _carga(accion)
 			# TACO: soltar Pase o Remate tirando hacia atrás → sale hacia donde tiras.
 			var hacia_taco := Vector3.ZERO if accion == "dominar" else _direccion_taco()
@@ -264,17 +283,17 @@ func _avisar_carga() -> void:
 ## Convierte las teclas en una dirección en la cancha.
 ## Con "mover_segun_camara": W = alejarse de la cámara, S = acercarse, A/D = izquierda/derecha de la pantalla.
 func _direccion_segun_camara(entrada: Vector2) -> Vector3:
-	var camara := get_viewport().get_camera_3d()
-	if not mover_segun_camara or camara == null:
+	var base = _base_camara()
+	if not mover_segun_camara or base == null:
 		return Vector3(entrada.x, 0.0, entrada.y).limit_length(1.0)
 	# Frente y derecha de la cámara, aplastados al piso (sin la inclinación hacia abajo).
-	var frente := -camara.global_basis.z
+	var frente: Vector3 = -base.z
 	frente.y = 0.0
-	var derecha := camara.global_basis.x
+	var derecha: Vector3 = base.x
 	derecha.y = 0.0
 	if frente.length() < 0.01:
 		# Cámara mirando justo hacia abajo: se usa su "arriba" de pantalla como frente.
-		frente = camara.global_basis.y
+		frente = base.y
 		frente.y = 0.0
 	return (derecha.normalized() * entrada.x - frente.normalized() * entrada.y).limit_length(1.0)
 
@@ -291,13 +310,84 @@ func _direccion_estirada(entrada: Vector2, direccion: Vector3) -> Vector3:
 		return Vector3.ZERO  # ya va de lado: saltar() lo tira como siempre
 	if absf(entrada.x) < 0.3:
 		return Vector3.ZERO
-	var camara := get_viewport().get_camera_3d()
-	if camara == null:
+	var base = _base_camara()
+	if base == null:
 		return linea * signf(entrada.x)
-	var signo := camara.global_basis.x.dot(linea)  # ¿la derecha de la pantalla va hacia +linea?
+	var signo: float = base.x.dot(linea)  # ¿la derecha de la pantalla va hacia +linea?
 	if absf(signo) < 0.3:
-		signo = (-camara.global_basis.z).dot(linea)  # arco de costado: derecha = hacia el fondo de la pantalla
+		signo = (-base.z).dot(linea)  # arco de costado: derecha = hacia el fondo de la pantalla
 	return linea * signf(signo) * signf(entrada.x)
+
+
+# ---------------------------------------------------------------- [online] Botones en un solo lugar
+
+## Hacia dónde mira la cámara (su Basis), o null si no hay. Remoto: la cámara del invitado, que viene en su paquete.
+func _base_camara() -> Variant:
+	if not remoto.is_empty():
+		return Basis(remoto.get("x", Vector3.RIGHT), remoto.get("y", Vector3.UP), remoto.get("z", Vector3.BACK))
+	var camara := get_viewport().get_camera_3d()
+	return camara.global_basis if camara != null else null
+
+
+## Las flechas o el stick (−1 a 1 en cada eje).
+func _vector() -> Vector2:
+	if not remoto.is_empty():
+		return remoto.get("e", Vector2.ZERO)
+	return Input.get_vector(prefijo + "izquierda", prefijo + "derecha", prefijo + "adelante", prefijo + "atras")
+
+
+## ¿Se mantiene apretado este botón ("correr", "atajar"...)?
+func _mantiene(accion: String) -> bool:
+	if not remoto.is_empty():
+		return accion in remoto.get("m", [])
+	return InputMap.has_action(prefijo + accion) and Input.is_action_pressed(prefijo + accion)
+
+
+func _apreto(accion: String) -> bool:
+	return _bordes.get(accion, [false, false])[0]
+
+
+func _solto(accion: String) -> bool:
+	return _bordes.get(accion, [false, false])[1]
+
+
+## Al empezar cada ciclo: qué botones se apretaron y soltaron. Remoto: comparando los contadores que manda el invitado
+## (si un apretón y su suelta llegan juntos, la suelta cuenta en el ciclo siguiente: así el golpe sale igual).
+func _leer_bordes() -> void:
+	_bordes.clear()
+	for accion in BOTONES:
+		if remoto.is_empty():
+			if InputMap.has_action(prefijo + accion):
+				_bordes[accion] = [Input.is_action_just_pressed(prefijo + accion), Input.is_action_just_released(prefijo + accion)]
+			continue
+		var apretones: int = remoto.get("a", {}).get(accion, 0)
+		var sueltas: int = remoto.get("s", {}).get(accion, 0)
+		var visto: Array = _vistos.get(accion, [apretones, sueltas])
+		var apreto: bool = apretones != visto[0]
+		var solto: bool = sueltas != visto[1] and not apreto
+		_vistos[accion] = [apretones, sueltas if not apreto else visto[1]]
+		_bordes[accion] = [apreto, solto]
+
+
+## INVITADO: junta los botones de este ciclo y los manda al anfitrión (GameManager.red → red_partida.gd).
+func _enviar() -> void:
+	var mantenidos := []
+	for accion in BOTONES + ["correr"]:
+		if not InputMap.has_action(prefijo + accion):
+			continue
+		if Input.is_action_just_pressed(prefijo + accion):
+			_apretones[accion] = _apretones.get(accion, 0) + 1
+		if Input.is_action_just_released(prefijo + accion):
+			_sueltas[accion] = _sueltas.get(accion, 0) + 1
+		if Input.is_action_pressed(prefijo + accion):
+			mantenidos.append(accion)
+	var paquete := {"e": _vector(), "m": mantenidos, "a": _apretones.duplicate(), "s": _sueltas.duplicate()}
+	var camara := get_viewport().get_camera_3d()
+	if camara != null:
+		paquete.x = camara.global_basis.x
+		paquete.y = camara.global_basis.y
+		paquete.z = camara.global_basis.z
+	GameManager.red.enviar_entrada(paquete)
 
 
 # ---------------------------------------------------------------- Mirar en primera persona
@@ -306,7 +396,7 @@ var _mouse_suelto: bool = false  # el jugador soltó el mouse con Esc
 
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if not is_physics_processing() or _camara_propia() == null:
+	if not is_physics_processing() or not remoto.is_empty() or _camara_propia() == null:
 		return
 	if evento is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_girar_camara(_camara_propia(), -evento.relative.x * giro_mouse, -evento.relative.y * giro_mouse)
@@ -319,6 +409,8 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 ## Cada ciclo: atrapa o suelta el mouse según la cámara activa y gira con el stick derecho.
 func _mirar(delta: float) -> void:
+	if not remoto.is_empty():
+		return  # [online] el jugador de un invitado mira con la cámara del invitado, en su PC
 	var camara := _camara_propia()
 	if camara == null:
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
