@@ -38,7 +38,7 @@ const CABEZA := preload("res://kurt/scripts/ui/numero_25_cabeza.gd")
 @export var color_falta: Color = Color(1.0, 0.85, 0.1)
 
 @export_group("Jugadores")  # [mixto-kurt]
-## Un "25" chico sobre la cabeza de cada jugador, de su color.
+## El nombre de cada jugador sobre su cabeza (chico, de su color). Antes era un "25"; la perilla conserva su nombre.
 @export var numero_en_la_cabeza: bool = true
 ## Abajo de la pantalla, el nombre de quien tiene la pelota (el último que la tocó).
 @export var nombre_con_pelota: bool = true

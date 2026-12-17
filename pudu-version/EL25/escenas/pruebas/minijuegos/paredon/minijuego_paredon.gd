@@ -165,7 +165,7 @@ func _esquivar() -> void:
 func _pelotazos(tiradores: Array) -> void:
 	var total := tiradores.size()
 	var aciertos := 0
-	%Aviso.text = "%s AL PAREDÓN: %d %s" % [_perdedor.nombre_jugador, total, "PELOTAZO" if total == 1 else "PELOTAZOS"]
+	%Aviso.text = "PELOTAZO EN LA RAJA PARA %s: %d %s" % [_perdedor.nombre_jugador, total, "PELOTAZO" if total == 1 else "PELOTAZOS"]  # [mixto-kurt]
 	_animar(_perdedor, "quieto_con", animacion_perdedor)
 	await _esperar(2.0)
 	var marca := Vector3(_muro_x + distancia_tiro, 0, centro_z)

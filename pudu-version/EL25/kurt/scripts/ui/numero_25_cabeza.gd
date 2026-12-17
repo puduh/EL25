@@ -1,4 +1,4 @@
-# numero_25_cabeza.gd — [mixto-kurt] Un "25" chico flotando sobre la cabeza de cada jugador, del color de ese jugador
+# numero_25_cabeza.gd — [mixto-kurt] El NOMBRE de cada jugador (antes un "25") flotando sobre su cabeza, del color de ese jugador
 # (el de su camiseta si la eligió en la custom; si no, el color de su puesto en los menús: P1 amarillo, P2 naranjo...).
 # También dice de qué color es cada jugador (color_de), para que el tablero y el nombre de abajo usen el mismo.
 # Lo llama marcador_25.gd al empezar la partida. Depende de: GameManager (apariencia_de) y StreetUI (colores, letras).
@@ -27,18 +27,19 @@ static func color_de(jugador: Node) -> Color:
 	return UI.PLAYER_COLORS[puesto % UI.PLAYER_COLORS.size()]
 
 
-## Pone (o actualiza) el "25" sobre la cabeza del jugador. altura = metros sobre sus pies.
-static func poner(jugador: Node3D, altura: float = 2.2, tamano: int = 64) -> Label3D:
+## Pone (o actualiza) el nombre sobre la cabeza del jugador ("PLAYER 1" o, online, el de Steam). altura = metros sobre sus pies.
+static func poner(jugador: Node3D, altura: float = 2.15, tamano: int = 56) -> Label3D:
 	var l: Label3D = jugador.get_node_or_null(NOMBRE_NODO)
 	if l == null:
 		l = Label3D.new()
 		l.name = NOMBRE_NODO
 		jugador.add_child(l)
-	l.text = "25"
+	var nombre := String(jugador.get("nombre_jugador")).get_slice(" (", 0)
+	l.text = nombre if nombre != "" else "25"
 	l.font = UI.FONT_TITLE
 	l.font_size = tamano
-	l.pixel_size = 0.0055  # ~35 cm de alto
-	l.outline_size = 16
+	l.pixel_size = 0.005  # ~28 cm de alto (un nombre es más ancho que el "25")
+	l.outline_size = 14
 	l.outline_modulate = Color(0.05, 0.05, 0.06, 0.95)
 	l.modulate = color_de(jugador)
 	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED

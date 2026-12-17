@@ -10,6 +10,9 @@
 # [mixto-kurt] Estilo "Barrio Pro": título en Anton, una TARJETA por puesto (color del jugador, teclado o mando,
 #   ¿listo?) en vez de las líneas de texto, y la barra de botones abajo. La lógica de unirse no cambió: las tarjetas
 #   solo muestran lo mismo que las etiquetas Puesto1..4 (que siguen ahí, ocultas, para las pruebas automáticas).
+# [mixto-kurt] SIN EL PASO 1: ya no se pregunta "¿Cuántos juegan?" (se repetía con las tarjetas). Se abre directo en
+#   UNIRSE: entra el que quiera (A o una tecla suya) y, cuando están todos, START o ENTER (o el botón EMPEZAR) parte la
+#   partida; con los 4 adentro parte sola. Los puestos sin nadie los juega la IA.
 # Depende de: GameManager (autoload) → empezar_partida(); StreetUI (kurt/, colores y letras).
 extends Control
 
@@ -29,14 +32,13 @@ func _ready() -> void:
 		var boton: Button = get_node("%%Cantidad%d" % numero)
 		boton.pressed.connect(_elegir_cantidad.bind(numero))
 	%Volver.pressed.connect(GameManager.ir_al_menu)
-	%Cantidad1.grab_focus()
 	%Cancha.visible = false  # [mixto] la cancha ya se elige en el menú JUGAR (estaba repetida; pedido de Pudú 2026-12-10)
 	%Cancha.pressed.connect(_siguiente_cancha)
 	if GameManager.modo_custom:
 		$Panel/Columna/Titulo.text = "Partida custom"
 	_estilo_barrio()
 	_mostrar_cancha()
-	_mostrar_puestos()
+	_elegir_cantidad(GameManager.PUESTOS)  # [mixto-kurt] sin el paso 1: directo a unirse (los que no entran, IA)
 
 
 ## Botón Cancha (solo custom): pasa a la siguiente cancha; después de la última vuelve a "Al azar" (vacío).
@@ -67,7 +69,13 @@ func _unhandled_input(evento: InputEvent) -> void:
 		return
 	if not _escuchando or not evento.is_pressed() or evento.is_echo():
 		return
-	if evento is InputEventJoypadButton and evento.button_index in [JOY_BUTTON_A, JOY_BUTTON_START]:
+	# [mixto-kurt] START o ENTER: empiezan los que ya entraron (el resto, IA).
+	if (evento is InputEventJoypadButton and evento.button_index == JOY_BUTTON_START) \
+			or (evento is InputEventKey and evento.keycode in [KEY_ENTER, KEY_KP_ENTER] and not _es_tecla_de(evento, "p2_")):
+		get_viewport().set_input_as_handled()
+		_empezar()
+		return
+	if evento is InputEventJoypadButton and evento.button_index == JOY_BUTTON_A:
 		if not _mando_usado(evento.device):
 			var libre := _puesto_libre()
 			if libre != "":
@@ -80,26 +88,27 @@ func _unhandled_input(evento: InputEvent) -> void:
 
 
 func _atras() -> void:
-	if %Paso2.visible:
-		_escuchando = false
-		%Paso2.visible = false
-		%Paso1.visible = true
-		%Cantidad1.grab_focus()
-	else:
-		GameManager.ir_al_menu()
+	GameManager.ir_al_menu()  # [mixto-kurt] ya no hay paso 1 al que volver
 
 
 func _unir(prefijo: String, mando: int) -> void:
 	_humanos.append({"prefijo": prefijo, "mando": mando})
 	_mostrar_puestos()
 	if _humanos.size() >= _cantidad:
-		_escuchando = false
-		%Aviso.text = "¡A jugar!"
-		await get_tree().create_timer(espera_inicio).timeout
-		if GameManager.modo_custom:
-			GameManager.armar_personajes(_humanos)
-		else:
-			GameManager.empezar_partida(_humanos)
+		_empezar()
+
+
+## [mixto-kurt] Empiezan los que entraron (al menos uno): START, ENTER, el botón EMPEZAR o los 4 adentro.
+func _empezar() -> void:
+	if not _escuchando or _humanos.is_empty():
+		return
+	_escuchando = false
+	%Aviso.text = "¡A jugar!"
+	await get_tree().create_timer(espera_inicio).timeout
+	if GameManager.modo_custom:
+		GameManager.armar_personajes(_humanos)
+	else:
+		GameManager.empezar_partida(_humanos)
 
 
 func _mostrar_puestos() -> void:
@@ -113,8 +122,9 @@ func _mostrar_puestos() -> void:
 			texto += "libre"
 		get_node("%%Puesto%d" % numero).text = texto
 		_pintar_tarjeta(numero, humano)
-	if _cantidad > 0:
-		%Aviso.text = "Faltan %d. Aprieten A o Dominar para entrar." % (_cantidad - _humanos.size())
+	if _escuchando or _cantidad > 0:  # [mixto-kurt] ya no hay "faltan n": entra el que quiera
+		%Aviso.text = "Entren con A o una tecla suya. Cuando estén todos: START o ENTER." if _humanos.is_empty() \
+				else "%d adentro. ¿Están todos? START o ENTER para jugar (los demás, la IA)." % _humanos.size()
 
 
 func _humano(prefijo: String):
@@ -188,9 +198,25 @@ func _estilo_barrio() -> void:
 	barra.offset_left = 56
 	barra.offset_top = -56
 	barra.offset_bottom = -22
-	barra.add_child(UI.hint("A", "Entrar / Elegir"))
+	barra.add_child(UI.hint("A", "Entrar"))
+	barra.add_child(UI.hint("START", "Empezar"))  # [mixto-kurt]
 	barra.add_child(UI.hint("B", "Volver"))
 	add_child(barra)
+	# [mixto-kurt] Botones para el mouse (Volver quedó en el paso 1, que ya no se ve). Sin foco: así A en el mando
+	# sigue siendo "entrar" y no aprieta un botón.
+	var botones := HBoxContainer.new()
+	botones.add_theme_constant_override("separation", 18)
+	botones.alignment = BoxContainer.ALIGNMENT_END
+	%Paso2.add_child(botones)
+	for dato in [["VOLVER", _atras], ["EMPEZAR", _empezar]]:
+		var boton := Button.new()
+		boton.text = dato[0]
+		boton.focus_mode = Control.FOCUS_NONE
+		boton.add_theme_font_override("font", UI.FONT_TITLE)
+		boton.add_theme_font_size_override("font_size", 30)
+		boton.custom_minimum_size = Vector2(200, 0)
+		boton.pressed.connect(dato[1])
+		botones.add_child(boton)
 
 
 func _nueva_tarjeta(numero: int) -> Control:

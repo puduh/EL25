@@ -44,7 +44,7 @@ func _ready() -> void:
 	_al_paredon = %APatadas.duplicate() as Button
 	_al_paredon.unique_name_in_owner = false
 	_al_paredon.name = "AlParedon"
-	_al_paredon.text = "Al paredón"
+	_al_paredon.text = "Pelotazo en la raja"  # [mixto-kurt] antes "Al paredón"
 	%APatadas.add_sibling(_al_paredon)
 	_al_paredon.pressed.connect(func(): GameManager.ir_al_paredon(_puesto_perdedor))
 	%Revancha.pressed.connect(GameManager.reiniciar_partida)

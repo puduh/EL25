@@ -3,6 +3,7 @@
 # Por turnos, cada jugador pasa al centro con la pelota en el piso: la levanta con Dominar y domina lo más que pueda.
 # El turno termina cuando la pelota toca el piso (o se acaba el tiempo). Solo cuenta las dominadas (apretar Dominar y
 #   pegarle, incluida la que la levanta): los roces con el cuerpo no cuentan. Cámara en 3/4, para ver la profundidad.
+# [mixto-kurt] CPU AL TIRO (cpu_al_tiro): los CPU no dominan en pantalla, su número sale al azar; solo juegan los humanos.
 # El que hizo MENOS toques va al arco. Si empatan, repiten solo los empatados. Los CPU dominan DE VERDAD (con sus animaciones):
 # se acomodan bajo la pelota y la dominan hasta un número al azar de toques; ahí la dejan caer.
 # SOLO AQUÍ la pelota es más difícil: después de cada dominada se desvía un poco al azar (costados, adelante o atrás),
@@ -33,6 +34,9 @@ const AVISO_DOMINAR := preload("res://kurt/scripts/ui/aviso_dominar.gd")
 @export var mostrar_como_dominar: bool = true
 ## [mixto-kurt] Al terminar: encendido = pasa por el tutorial (como antes); apagado = va directo a la partida.
 @export var pasar_por_tutorial: bool = true
+## [mixto-kurt] Encendido = los CPU no dominan en pantalla: su número de toques sale al azar al tiro (entre
+## toques_cpu_minimo y toques_cpu_maximo) y solo se ve jugar a los humanos. Apagado = los CPU dominan de verdad, como antes.
+@export var cpu_al_tiro: bool = true
 @export_group("Pelota difícil (solo en este minijuego)")
 ## Después de cada dominada, la pelota se desvía hacia un lado al azar con esta rapidez (m/s):
 ## "desvio_toque_bueno" con un toque perfecto (calidad 1) y "desvio_toque_malo" con uno pésimo (calidad 0).
@@ -163,6 +167,12 @@ func _jugar(puestos: Array) -> void:
 func _un_turno(puesto: int) -> void:
 	var cuerpo: CharacterBody3D = _cuerpos[puesto]
 	_toques[puesto] = 0
+	if cpu_al_tiro and GameManager.humano_de(puesto).is_empty():  # [mixto-kurt] el CPU no se ve: su número al azar
+		_toques[puesto] = randi_range(toques_cpu_minimo, toques_cpu_maximo)
+		_mostrar_tabla()
+		%Aviso.text = "%s (CPU): %d" % [cuerpo.nombre_jugador, _toques[puesto]]
+		await get_tree().create_timer(pausa_entre_turnos * 0.5).timeout
+		return
 	cuerpo.colocar(lugar_turno + Vector3.UP * cuerpo.media_altura)
 	cuerpo.mirar_hacia(Vector3.FORWARD, true)
 	if solo_mostrar_al_que_juega:  # [mixto] los que esperan se esconden; el de turno se ve
