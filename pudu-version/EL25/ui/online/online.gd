@@ -130,12 +130,19 @@ func _mostrar_salas(salas: Array) -> void:
 
 func _enfocar(donde: Control) -> void:
 	if donde is Button and donde.visible:
-		donde.grab_focus.call_deferred()
+		_enfocar_luego.call_deferred(donde)
 		return
 	for b in donde.find_children("*", "Button", true, false):
 		if (b as Button).is_visible_in_tree() or donde.visible:
-			(b as Button).grab_focus.call_deferred()
+			_enfocar_luego.call_deferred(b)
 			return
+
+
+## [mixto-kurt] El foco se pone un ciclo después; si para entonces la pantalla ya cambió (empezó la partida) o el
+## botón se borró, no se hace nada (antes: error "!is_inside_tree()" en la consola del invitado).
+func _enfocar_luego(boton: Control) -> void:
+	if is_instance_valid(boton) and boton.is_inside_tree():
+		boton.grab_focus()
 
 
 func _salir_de_la_sala() -> void:

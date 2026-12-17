@@ -9,6 +9,9 @@
 # INVITADO: no calcula nada. Apaga la física, la IA y las reglas, dibuja las fotos suavizadas (un poquito atrasadas,
 #   "atraso", para que no se vea a tirones) y repite los avisos en sus propios nodos: así el marcador, los sonidos y las
 #   animaciones funcionan igual que siempre, sin tocarlos. Su Control solo junta botones y los manda (solo_enviar).
+# [mixto-kurt] EXTRAS DE LA CANCHA (grupo "red_extra": los autos y los peatones de la Calle): en el anfitrión cada uno
+#   agrega su estado al final de la foto (red_foto()); en el invitado dejan de decidir solos (red_copiar()) y dibujan
+#   lo que manda el anfitrión (red_dibujar(a, b, t)). Así todos ven el mismo auto y la misma gente al mismo tiempo.
 # Depende de: GameManager.red (systems/red.gd), jugador.gd (espejo), control_teclado_mando.gd (remoto, solo_enviar) y
 #   los nodos de Testing3d (pelota, Arbitro, Puntos, grupo "arco"). No emite señales.
 extends Node
@@ -213,7 +216,18 @@ func _sacar_foto() -> PackedFloat32Array:
 	var ultimo: Node = _arbitro.ultimo_toque if _arbitro != null else null
 	f.append_array([_arbitro.toques_en_cadena if _arbitro != null else 0, cuerpos.find(ultimo),
 			1 if _arbitro != null and _arbitro.pico_despues_del_toque else 0, _puntos.puntos if _puntos != null else 0])
+	for extra in _extras():  # [mixto-kurt] autos y peatones: [cuántos números, los números...]
+		var datos: PackedFloat32Array = PackedFloat32Array(extra.red_foto())
+		f.append(datos.size())
+		f.append_array(datos)
 	return f
+
+
+## [mixto-kurt] Lo de la cancha que también va en la foto (grupo "red_extra"), siempre en el mismo orden en todos los PC.
+func _extras() -> Array:
+	var lista := get_tree().get_nodes_in_group("red_extra")
+	lista.sort_custom(func(a, b): return str(a.get_path()) < str(b.get_path()))
+	return lista
 
 
 # ---------------------------------------------------------------- Invitado
@@ -246,6 +260,8 @@ func _preparar_invitado() -> void:
 	for arco in get_tree().get_nodes_in_group("arco"):
 		for area in arco.find_children("*", "Area3D", false, false):
 			area.set_deferred("monitoring", false)
+	for extra in _extras():  # [mixto-kurt] autos y peatones: los decide el anfitrión
+		extra.red_copiar()
 	_soltar_reglas.call_deferred()
 	_red.avisar_listo()
 
@@ -342,6 +358,14 @@ func _dibujar(a: PackedFloat32Array, b: PackedFloat32Array, t: float) -> void:
 		_arbitro.pico_despues_del_toque = b[k + 2] > 0.5
 	if _puntos != null:
 		_puntos.puntos = int(b[k + 3])
+	var e := k + 4  # [mixto-kurt] autos y peatones
+	for extra in _extras():
+		if e >= b.size() or e >= a.size():
+			break
+		var n := int(b[e])
+		if int(a[e]) == n and e + 1 + n <= b.size():
+			extra.red_dibujar(a.slice(e + 1, e + 1 + n), b.slice(e + 1, e + 1 + n), t)
+		e += 1 + n
 
 
 ## Posición (3 números desde "i") entre dos fotos. Si saltó mucho (un reinicio), la de la foto nueva, sin deslizar.

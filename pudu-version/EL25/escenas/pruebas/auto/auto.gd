@@ -77,6 +77,9 @@ var _viene := false
 var _atropellados := {}
 var _despistados := {}
 var _de_pareja := false  # [mixto-kurt] lo hizo salir el otro auto: no vuelve a llamar a su pareja
+var _tipo := 0  # [mixto-kurt] TIPOS y PINTURAS del auto que viene (para la foto online)
+var _pintura_n := 0
+var _copia := false  # [mixto-kurt] online, invitado: no decide nada, dibuja lo que manda el anfitrión (red_dibujar)
 ## Para las pruebas: cuántos autos pasaron y a cuántos atropelló.
 var pasadas := 0
 var atropellos := 0
@@ -84,6 +87,7 @@ var atropellos := 0
 
 func _ready() -> void:
 	add_to_group("auto")
+	add_to_group("red_extra")  # [mixto-kurt] online: va en la foto del anfitrión (red_partida.gd)
 	_escena = load(AUTOS)
 	_armar_autos()
 	_armar_aviso()
@@ -94,6 +98,8 @@ func _ready() -> void:
 ## [mixto-kurt] Responde por todos los autos: si lo amenaza uno, se aleja de su pista; si lo amenazan los dos a la
 ## vez, corre hacia la orilla de la calle más cercana (así no queda yendo y viniendo entre las dos pistas).
 func salida_para(jugador: Node3D) -> Vector3:
+	if not is_inside_tree():  # [mixto-kurt] cancha que se está cambiando en el menú: ya no está en la escena
+		return Vector3.ZERO
 	var amenazas: Array = []
 	for a in get_tree().get_nodes_in_group("auto"):
 		if a.has_method("_salida_propia") and a._salida_propia(jugador) != Vector3.ZERO:
@@ -126,6 +132,8 @@ func _salida_propia(jugador: Node3D) -> Vector3:
 ## quedarse QUIETA en la orilla (con su animación de quieto) en vez de caminar contra el aviso sin avanzar.
 ## Si ya está en la calle responde false: de eso se encarga salida_para (salirse corriendo).
 func cruzaria_la_calle(jugador: Node3D, destino: Vector3) -> bool:
+	if not is_inside_tree():  # [mixto-kurt] igual que en salida_para
+		return false
 	for a in get_tree().get_nodes_in_group("auto"):  # [mixto-kurt] cualquiera de los dos autos
 		if a.has_method("_cruzaria_propia") and a._cruzaria_propia(jugador, destino):
 			return true
@@ -163,6 +171,8 @@ func pasar_pronto(segundos: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _copia:
+		return  # online, invitado: lo mueve red_dibujar()
 	if not _viene:
 		_falta -= delta
 		if _falta <= 0.0:
@@ -173,22 +183,17 @@ func _physics_process(delta: float) -> void:
 	_atropellar()
 	var franjas := _z - _medio_largo < tramo_cancha.y
 	_franjas.visible = franjas
-	_aviso.visible = franjas
+	_aviso.visible = franjas and not _otro_avisa()
 	if _z - _medio_largo > desaparece_en:
 		_terminar()
 
 
 func _empezar() -> void:
 	var tipo: String = TIPOS.pick_random()
-	_auto = _autos.get(tipo)
-	if _auto == null:
+	if _autos.get(tipo) == null:
 		_falta = 5.0
 		return
-	_pintura.albedo_color = PINTURAS.pick_random()
-	_auto.visible = true
-	_medio_largo = 2.5 if tipo == "Car_Furgon" else (1.95 if tipo == "Car_Hatch" else 2.25)
-	(_choque.shape as BoxShape3D).size = Vector3(1.9, 1.6, _medio_largo * 2.0)
-	_choque.position = Vector3(0.0, 0.8, 0.0)
+	_mostrar(tipo, randi() % PINTURAS.size())
 	_z = aparece_en
 	_cuerpo.position = Vector3(carril_x, 0.0, _z)
 	# [mixto-kurt] a veces sale también el de la otra pista (dos a la vez)
@@ -211,6 +216,59 @@ func _empezar() -> void:
 	_viene = true
 	_bocina.play()
 	_pasa.play()
+
+
+## [mixto-kurt] Pone a la vista el auto de ese tipo y color (lo usan el anfitrión y la copia del invitado).
+func _mostrar(tipo: String, pintura: int) -> void:
+	_auto = _autos.get(tipo)
+	_tipo = TIPOS.find(tipo)
+	_pintura_n = pintura
+	_pintura.albedo_color = PINTURAS[pintura]
+	_auto.visible = true
+	_medio_largo = 2.5 if tipo == "Car_Furgon" else (1.95 if tipo == "Car_Hatch" else 2.25)
+	(_choque.shape as BoxShape3D).size = Vector3(1.9, 1.6, _medio_largo * 2.0)
+	_choque.position = Vector3(0.0, 0.8, 0.0)
+
+
+## [mixto-kurt] Si vienen los dos autos, un solo "¡AUTOOO!" (el que lo mostró primero): si no, se montan.
+func _otro_avisa() -> bool:
+	for a in get_tree().get_nodes_in_group("auto"):
+		if a != self and a._aviso != null and a._aviso.visible:
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- [mixto-kurt] online (red_partida.gd)
+## Anfitrión: el estado del auto para la foto: [viene, tipo, color, z].
+func red_foto() -> Array:
+	return [1.0 if _viene else 0.0, _tipo, _pintura_n, _z]
+
+
+## Invitado: deja de sacar autos y de atropellar solo; desde ahora lo mueve el anfitrión.
+func red_copiar() -> void:
+	_copia = true
+	if _viene:
+		_terminar()
+
+
+## Invitado: dibuja el auto entre dos fotos (a y b, t de 0 a 1).
+func red_dibujar(a: PackedFloat32Array, b: PackedFloat32Array, t: float) -> void:
+	var viene := b[0] > 0.5
+	if viene and not _viene:
+		_mostrar(TIPOS[clampi(int(b[1]), 0, TIPOS.size() - 1)], clampi(int(b[2]), 0, PINTURAS.size() - 1))
+		_viene = true
+		_bocina.play()
+		_pasa.play()
+	elif not viene and _viene:
+		_terminar()
+		return
+	if not viene:
+		return
+	_z = lerpf(a[3], b[3], t) if a[0] > 0.5 else b[3]
+	_cuerpo.position = Vector3(carril_x, 0.0, _z)
+	var franjas := _z - _medio_largo < tramo_cancha.y
+	_franjas.visible = franjas
+	_aviso.visible = franjas and not _otro_avisa()
 
 
 func _terminar() -> void:

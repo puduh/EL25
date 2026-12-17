@@ -22,7 +22,7 @@ signal salas_encontradas(salas: Array)
 ## Número de juego en Steam. 480 = el de prueba de Valve (gratis). El propio de EL25 cuesta USD 100 (Steam Direct).
 const APP_ID := 480
 ## Súbelo cuando cambie lo que se manda por red: así no se juntan dos versiones distintas del juego.
-const VERSION := "el25-red-1"
+const VERSION := "el25-red-2"  # [mixto-kurt] 2: la foto lleva los autos y peatones de la Calle
 const MAX_JUGADORES := 4
 const PUERTO_PRUEBA := 7425
 const ESCENA_SALA := "res://ui/online/online.tscn"

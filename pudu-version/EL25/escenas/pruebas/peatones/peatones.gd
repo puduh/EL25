@@ -7,6 +7,7 @@
 # Dónde va: cancha_kurt.gd lo pone DENTRO del modelo de la calle (VisualKurt), así que todas las coordenadas de aquí
 # son las de Kurt: x a lo largo del pasaje (hacia el arco), z a lo largo de la calle que cruza (+z = lado de la cámara).
 # En los minijuegos (ahí no hay autos: los borran) solo quedan los que esperan micro, sin choque.
+# ONLINE: los decide el anfitrión y los manda en su foto (grupo "red_extra", red_partida.gd); el invitado solo los dibuja.
 # Depende de: jugadores en el grupo "jugadores". No emite señales.
 extends Node3D
 
@@ -48,13 +49,18 @@ var _libres: Array = []       # modelos sin usar (id)
 var _gente: Array = []        # cada uno: {nodo, id, ruta, i, rapidez, anim, estado, hasta, ...}
 var _falta := 2.0
 var _solo_adorno := false
+var _copia := false  # online, invitado: los mueve red_dibujar() con lo que manda el anfitrión
+const ANIMS := ["idle", "walk", "phone"]
 var _t := 0.0  # tiempo de juego (con pausa y cámara lenta incluidas), no el reloj de la pared
 
 
 func _ready() -> void:
+	add_to_group("red_extra")  # online: va en la foto del anfitrión
 	_libres = PERSONAS.keys()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
+	if _copia:
+		return
 	_solo_adorno = get_tree().get_nodes_in_group("auto").is_empty()  # minijuego: borraron los autos
 	for p in PUESTOS_MICRO:  # al empezar ya hay gente esperando la micro
 		var id := _sacar(["abuela", "caballero", "estudiante", "maestro"])
@@ -63,6 +69,8 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _copia:
+		return
 	_t += delta
 	if not _solo_adorno:
 		_falta -= delta
@@ -230,6 +238,69 @@ func _animar(g: Dictionary, nombre: String) -> void:
 		ap.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
 	# los pasos van con la rapidez (los niños dan pasos más cortos: más rápido)
 	ap.speed_scale = (g.rapidez / 1.2) * (1.45 if g.nino else 1.0) if nombre == "walk" else 1.0
+
+
+# ---------------------------------------------------------------- online (red_partida.gd)
+## Anfitrión: por cada persona (siempre en el mismo orden): [está, x, z, giro, animación, rapidez de la animación].
+func red_foto() -> Array:
+	var f := []
+	for id in PERSONAS:
+		var g: Dictionary = _de(id)
+		if g.is_empty():
+			f.append_array([0.0, 0.0, 0.0, 0.0, 0.0, 1.0])
+			continue
+		var ap: AnimationPlayer = g.anim
+		var anim := ANIMS.find(ap.current_animation) if ap else 0
+		f.append_array([1.0, g.nodo.position.x, g.nodo.position.z, g.nodo.rotation.y, maxi(anim, 0),
+				ap.speed_scale if ap else 1.0])
+	return f
+
+
+## Invitado: borra a la gente que sacó por su cuenta y desde ahora solo dibuja lo del anfitrión (sin choque: la pelota
+## la mueve el anfitrión).
+func red_copiar() -> void:
+	_copia = true
+	_solo_adorno = true
+	for g in _gente.duplicate():
+		_gente.erase(g)
+		g.nodo.queue_free()
+	_libres = PERSONAS.keys()
+
+
+## Invitado: dibuja a cada persona entre dos fotos (a y b, t de 0 a 1).
+func red_dibujar(a: PackedFloat32Array, b: PackedFloat32Array, t: float) -> void:
+	var i := 0
+	for id in PERSONAS:
+		var g: Dictionary = _de(id)
+		var esta := b[i] > 0.5
+		if esta and g.is_empty():
+			_libres.erase(id)
+			g = _crear(id, Vector3(b[i + 1], 0.03, b[i + 2]))
+			g.estado = "copia"
+		elif not esta and not g.is_empty():
+			_gente.erase(g)
+			_libres.append(id)
+			g.nodo.queue_free()
+		if esta:
+			var desde := Vector3(a[i + 1], 0.03, a[i + 2]) if a[i] > 0.5 else Vector3(b[i + 1], 0.03, b[i + 2])
+			var hasta := Vector3(b[i + 1], 0.03, b[i + 2])
+			g.nodo.position = hasta if desde.distance_to(hasta) > 3.0 else desde.lerp(hasta, t)
+			g.nodo.rotation.y = lerp_angle(a[i + 3], b[i + 3], t)
+			var ap: AnimationPlayer = g.anim
+			if ap:
+				var nombre: String = ANIMS[clampi(int(b[i + 4]), 0, ANIMS.size() - 1)]
+				if ap.current_animation != nombre:
+					ap.play(nombre, 0.25)
+					ap.get_animation(nombre).loop_mode = Animation.LOOP_LINEAR
+				ap.speed_scale = b[i + 5]
+		i += 6
+
+
+func _de(id: String) -> Dictionary:
+	for g in _gente:
+		if g.id == id:
+			return g
+	return {}
 
 
 # ---------------------------------------------------------------- ayudantes
