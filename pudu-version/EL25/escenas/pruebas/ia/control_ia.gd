@@ -8,7 +8,8 @@
 #   al jugador sin IA, esté donde esté (también el saque del arquero). Cerca del arco a veces busca un GOL DE LUJO: CABEZAZO (una dominada cargada
 #   la sube a la frente) o CHILENA (3 dominadas = las cargas, una más cargada para subirla recta, y mantener Remate + Saltar
 #   de espaldas al arco). Si pierde las cargas o la pelota baja de la frente, remata normal.
-#   Si no le toca, espera en su lugar. Nunca la toca si fue el último y la pelota picó (doble toque).
+#   Si no le toca, espera en su lugar. [mixto-kurt] HUMANO QUIETO: si un humano no se mueve hace segundos_humano_quieto,
+#   la IA no le deja la pelota ni se la pasa (antes el partido quedaba parado esperándolo). Nunca la toca si fue el último y la pelota picó (doble toque).
 #   MUROS: si su lugar ideal queda detrás de una pared (pelota pegada al muro), la pasa en diagonal contra la pared
 #   (rebota hacia la cancha); si igual se traba empujando, le pega hacia donde mira (segundos_trabado).
 # ARQUERO (al_arco): se pone entre la pelota y el arco, sale según el perfil, estira las manos (atajar) cuando
@@ -83,6 +84,10 @@ const PERFILES := [
 ## Probabilidad (0–1) de que, cuando le toca, levante la pelota y se la pase al jugador SIN IA (el humano), esté donde
 ## esté. El arquero IA también le saca a él con esta probabilidad. 0 = como antes (goles primero). 1 = siempre a él.
 @export_range(0.0, 1.0) var probabilidad_pase_humano: float = 0.6
+
+## [mixto-kurt] Si un humano lleva estos segundos sin moverse, la IA hace como si no estuviera: le quita la pelota
+## que le quedaba cerca y no se la pasa. Apenas se mueve vuelve a contar. 0 = nunca (la IA siempre lo espera).
+@export var segundos_humano_quieto: float = 4.0
 
 @export_group("Muros")
 ## Distancia (m) que deja entre su centro y un muro cuando su lugar ideal queda detrás de él (el cuerpo mide 0,22 de radio).
@@ -661,7 +666,21 @@ func _jugadores_de_campo() -> Array:
 	if cuadro != _campo_cuadro:  # una vez por cuadro de física, aunque se pregunte varias veces
 		_campo_cuadro = cuadro
 		_campo = get_tree().get_nodes_in_group("jugadores").filter(func(j): return not j.al_arco)
+		var ahora := Time.get_ticks_msec()
+		for j in _campo:  # [mixto-kurt] cuándo se movió cada uno por última vez (ver _quieto())
+			if not j.has_meta("movio_ms") or j.direccion_deseada.length_squared() > 0.0025:
+				j.set_meta("movio_ms", ahora)
 	return _campo
+
+
+## [mixto-kurt] Un humano (sin IA) que lleva segundos_humano_quieto sin moverse: la IA no lo espera ni se la pasa.
+func _quieto(j: Node) -> bool:
+	if segundos_humano_quieto <= 0.0 or j == jugador:
+		return false
+	var ia: Node = j.get_node_or_null("IA")
+	if ia != null and ia.activa:
+		return false
+	return Time.get_ticks_msec() - int(j.get_meta("movio_ms", Time.get_ticks_msec())) > int(segundos_humano_quieto * 1000.0)
 
 
 ## No puede tocarla: fue el último y la pelota picó (sería doble toque).
@@ -675,7 +694,7 @@ func _mas_cercano() -> Node:
 	var mejor: Node = null
 	var mejor_distancia := INF
 	for j in _jugadores_de_campo():
-		if _prohibido(j) or (j == _ultimo_toque and _va_rapida()):
+		if _prohibido(j) or (j == _ultimo_toque and _va_rapida()) or _quieto(j):  # [mixto-kurt] _quieto
 			continue
 		var punto := _punto_para(j)
 		var d: float = Vector2(j.global_position.x - punto.x, j.global_position.z - punto.z).length()
@@ -690,7 +709,7 @@ func _humano() -> Node3D:
 	var mejor: Node3D = null
 	for j in _jugadores_de_campo():
 		var ia: Node = j.get_node_or_null("IA")
-		if j == jugador or (ia != null and ia.activa):
+		if j == jugador or (ia != null and ia.activa) or _quieto(j):  # [mixto-kurt] al quieto no se la pasa
 			continue
 		if mejor == null or j.global_position.distance_to(jugador.global_position) < mejor.global_position.distance_to(jugador.global_position):
 			mejor = j
@@ -743,20 +762,26 @@ func _dentro_de_la_cancha(lugar: Vector3) -> Vector3:
 ## Si todavía no están (o la cancha no tiene auto), se vuelve a mirar como mucho una vez por segundo.
 func _buscar_auto_y_cancha() -> void:
 	var ahora := Time.get_ticks_msec()
-	if (is_instance_valid(_auto) and is_instance_valid(_cancha)) or ahora < _proxima_busqueda_ms:
+	if (_en_juego(_auto) and _en_juego(_cancha)) or ahora < _proxima_busqueda_ms:
 		return
 	_proxima_busqueda_ms = ahora + 1000
-	if not is_instance_valid(_auto):
+	if not _en_juego(_auto):
 		_auto = get_tree().get_first_node_in_group("auto")
-	if not is_instance_valid(_cancha):
+	if not _en_juego(_cancha):
 		_cancha = get_tree().get_first_node_in_group("cancha")
+
+
+## [mixto-kurt] Existe y sigue en la escena. Al cambiar de cancha en el menú, la vieja sale del árbol un momento antes
+## de borrarse: su auto seguía "válido" y la IA le preguntaba igual (se caía con "get_nodes_in_group on a null value").
+func _en_juego(nodo) -> bool:
+	return is_instance_valid(nodo) and nodo.is_inside_tree()
 
 
 func _el_auto() -> Node:
 	_buscar_auto_y_cancha()
-	return _auto if is_instance_valid(_auto) else null
+	return _auto if _en_juego(_auto) else null
 
 
 func _la_cancha() -> Node:
 	_buscar_auto_y_cancha()
-	return _cancha if is_instance_valid(_cancha) else null
+	return _cancha if _en_juego(_cancha) else null

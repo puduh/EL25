@@ -12,6 +12,8 @@
 #   · AUTOS: en la Calle ("traffic" en court.gd) cruza un auto cada cierto rato (escenas/pruebas/auto/auto.tscn).
 #     [mixto-kurt] Con autos_en_ambos_sentidos: dos, uno por pista y en sentidos contrarios, cada uno con su reloj.
 #   · [mixto-kurt] PEATONES: en la Calle, gente del barrio (escenas/pruebas/peatones/peatones.gd).
+#   · [mixto-kurt] MurosTransparentes: el muro del lado de la cámara se vuelve transparente donde tapa la pelota
+#     (kurt/scripts/visual/muros_transparentes.gd).
 #   · Al Arbitro de la partida le agranda su "limite_cancha" para que la cancha larga no cuente como salida.
 #   · El nodo Arco de la partida (grupo "arco", arco.gd de Pudú) se acomoda al arco de Kurt: mismo ancho y alto, su área
 #     de gol justo detrás de la línea de gol, y sus palos blancos se esconden. Así el árbitro, la IA y los remates de
@@ -27,6 +29,7 @@ const VFX := preload("res://kurt/scripts/visual/street_vfx.gd")  # polvo, estela
 const AMBIENTE := preload("res://kurt/scripts/audio/ambiente_cancha.gd")  # sonido de fondo de cada cancha (de Kurt)
 const AUTO := preload("res://escenas/pruebas/auto/auto.tscn")
 const PEATONES := preload("res://escenas/pruebas/peatones/peatones.gd")  # [mixto-kurt]
+const MUROS_TRANSPARENTES := preload("res://kurt/scripts/visual/muros_transparentes.gd")  # [mixto-kurt]
 ## En el modelo de Kurt la línea de gol está en x = 9,6 (ver court.gd).
 const LINEA_GOL_KURT := 9.6
 
@@ -64,6 +67,11 @@ const LINEA_GOL_KURT := 9.6
 ## [mixto-kurt] En la Calle: gente que camina, espera micro y cruza el pasaje (la pelota rebota en ellos).
 @export var con_peatones: bool = true
 
+@export_group("Vista")
+## [mixto-kurt] true = el muro del lado de la cámara (y el techo de enfrente en la Calle) se vuelve transparente donde
+## tapa la pelota. Las perillas (cuánto, qué tan rápido) están en el nodo MurosTransparentes, que se crea al jugar.
+@export var muros_transparentes: bool = true
+
 ## Rectángulo donde se juega, visto desde arriba (x = ancho, y = z de la partida). Se llena al armar los muros.
 ## Lo leen las IA (control_ia.gd) para ubicarse sin medidas fijas. Vacío = todavía no se arma.
 var area_de_juego: Rect2 = Rect2()
@@ -99,6 +107,16 @@ func _ready() -> void:
 	luz.position = Vector3(0.0, altura_piso, linea_de_gol_z + LINEA_GOL_KURT)
 	add_child(luz)
 	_crear_choques(visual)
+	if muros_transparentes:  # [mixto-kurt] después de los choques: usa el área de juego
+		var muros := Node3D.new()
+		muros.name = "MurosTransparentes"
+		muros.set_script(MUROS_TRANSPARENTES)
+		muros.set("x_desde", area_de_juego.end.x - 0.25)
+		muros.set("z_desde", area_de_juego.position.y - 3.0)
+		muros.set("z_hasta", area_de_juego.end.y + 3.0)
+		muros.set("y_piso", altura_piso)
+		add_child(muros)
+		muros.preparar(visual)
 	var efectos := Node3D.new()
 	efectos.name = "EfectosKurt"
 	efectos.set_script(VFX)
