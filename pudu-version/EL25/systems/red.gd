@@ -1,6 +1,6 @@
 # red.gd — JUEGO ONLINE por Steam: la conexión y la sala. NO es otro autoload: GameManager lo crea como hijo suyo
 # (nodo "Red") y se usa como GameManager.red.
-# LARGO (~290 líneas): conexión, sala y arranque de la partida van juntos en el prototipo. En la versión base: la sala
+# LARGO (~480 líneas): conexión, sala (con cancha, modo y personajes) y arranque de la partida van juntos en el prototipo. En la versión base: la sala
 #   (lobby de Steam) en su propio script y la conexión aparte.
 # CÓMO FUNCIONA: un PC es el ANFITRIÓN: crea la sala en Steam y corre el partido de verdad (pelota, física, árbitro).
 #   Los demás son INVITADOS: buscan la sala, entran, mandan sus botones y dibujan lo que manda el anfitrión.
@@ -22,7 +22,9 @@ signal salas_encontradas(salas: Array)
 ## Número de juego en Steam. 480 = el de prueba de Valve (gratis). El propio de EL25 cuesta USD 100 (Steam Direct).
 const APP_ID := 480
 ## Súbelo cuando cambie lo que se manda por red: así no se juntan dos versiones distintas del juego.
-const VERSION := "el25-red-2"  # [mixto-kurt] 2: la foto lleva los autos y peatones de la Calle
+const VERSION := "el25-red-3"  # [mixto-kurt] 2: la foto lleva los autos y peatones de la Calle · 3: cancha, modo y personaje en la sala
+## Los personajes de Kurt que se eligen en la sala (fila "Tu jugador").
+const PERSONAJES: Array = preload("res://escenas/pruebas/jugador/modelo/modelo_kurt.gd").PERSONAJES_KURT
 const MAX_JUGADORES := 4
 const PUERTO_PRUEBA := 7425
 const ESCENA_SALA := "res://ui/online/online.tscn"
@@ -33,8 +35,12 @@ var activa: bool = false
 var steam_listo: bool = false
 ## Estamos en una partida online (desde que el anfitrión aprieta EMPEZAR hasta salir).
 var en_partida: bool = false
-## Quiénes están en la sala, en orden de puesto (0 = anfitrión): [{"id": n, "nombre": "..."}]. Lo manda el anfitrión.
+## Quiénes están en la sala, en orden de puesto (0 = anfitrión): [{"id": n, "nombre": "...", "personaje": "nico"}].
+## Lo manda el anfitrión.
 var miembros: Array = []
+## Cancha ("" = al azar) y modo de la sala: los elige el anfitrión en la sala y los ven todos.
+var cancha_sala: String = ""
+var modo_sala: String = "Clásico"
 ## Modo de prueba escondido: "" (Steam), "anfitrion" o "invitado".
 var prueba: String = ""
 ## Último aviso para mostrar en la sala (por ejemplo "El anfitrión cerró la sala").
@@ -147,7 +153,10 @@ func _al_crear_lobby(conectado: int, lobby: int) -> void:
 
 
 func _nueva_sala() -> void:
-	miembros = [{"id": 1, "nombre": mi_nombre()}]
+	cancha_sala = GameManager.cancha  # parte con lo elegido en ARMA TU PARTIDO
+	modo_sala = GameManager.modo
+	miembros = []
+	miembros.append({"id": 1, "nombre": mi_nombre(), "personaje": _personaje_libre()})
 	estado_cambio.emit("Sala lista. Invita a tus amigos o diles que entren a BUSCAR SALAS.")
 	miembros_cambiaron.emit()
 
@@ -227,10 +236,10 @@ func _hola(nombre: String, version: String) -> void:
 	if motivo != "":
 		_rechazo.rpc_id(id, motivo)
 		return
-	miembros.append({"id": id, "nombre": nombre})
+	miembros.append({"id": id, "nombre": nombre, "personaje": _personaje_libre()})
 	_enviar_miembros()
 	if _empezar_con > 0 and miembros.size() >= _empezar_con:
-		empezar.call_deferred()
+		get_tree().create_timer(2.0).timeout.connect(empezar)  # modo de prueba: un rato para que elijan personaje
 
 
 @rpc("authority", "reliable")
@@ -252,15 +261,70 @@ func _al_irse(id: int) -> void:
 
 
 func _enviar_miembros() -> void:
-	_miembros.rpc(miembros)
+	_miembros.rpc(miembros, cancha_sala, modo_sala)
 	miembros_cambiaron.emit()
 
 
 @rpc("authority", "reliable")
-func _miembros(lista: Array) -> void:
+func _miembros(lista: Array, cancha: String, modo: String) -> void:
+	var recien_entro := miembros.is_empty()
 	miembros = lista
-	estado_cambio.emit("Estás en la sala. Espera a que el anfitrión empiece.")
+	cancha_sala = cancha
+	modo_sala = modo
+	if recien_entro:
+		estado_cambio.emit("Estás en la sala. Elige tu jugador y espera a que el anfitrión empiece.")
 	miembros_cambiaron.emit()
+
+
+## ANFITRIÓN: cambia la cancha ("" = al azar) o el modo de la sala (filas de la sala).
+func cambiar_sala(cancha: String, modo: String) -> void:
+	if not es_anfitrion():
+		return
+	cancha_sala = cancha
+	modo_sala = modo
+	_enviar_miembros()
+
+
+## Elijo mi personaje en la sala (cualquiera de PERSONAJES; dos pueden tener el mismo).
+func elegir_personaje(personaje: String) -> void:
+	if es_anfitrion():
+		_poner_personaje(mi_id(), personaje)
+	elif activa:
+		_personaje.rpc_id(1, personaje)
+
+
+@rpc("any_peer", "reliable")
+func _personaje(personaje: String) -> void:
+	_poner_personaje(multiplayer.get_remote_sender_id(), personaje)
+
+
+func _poner_personaje(id: int, personaje: String) -> void:
+	var puesto := puesto_de(id)
+	if puesto < 0 or not personaje in PERSONAJES or en_partida:
+		return
+	miembros[puesto].personaje = personaje
+	_enviar_miembros()
+
+
+## El personaje de un puesto: el que eligió esa persona, o (CPU) el primero que nadie eligió.
+func personaje_de(puesto: int) -> String:
+	if puesto < miembros.size():
+		return str(miembros[puesto].get("personaje", PERSONAJES[puesto % PERSONAJES.size()]))
+	var usados := []
+	for i in puesto:
+		usados.append(personaje_de(i))
+	for p in PERSONAJES:
+		if not p in usados:
+			return p
+	return PERSONAJES[puesto % PERSONAJES.size()]
+
+
+## El primer personaje que nadie de la sala tiene (para el que recién entra).
+func _personaje_libre() -> String:
+	for p in PERSONAJES:
+		if miembros.all(func(m): return m.get("personaje", "") != p):
+			return p
+	return PERSONAJES[0]
 
 
 ## Invita amigos con la ventana de Steam (Shift+Tab).
@@ -301,10 +365,10 @@ func nombre_de_puesto(puesto: int) -> String:
 func empezar() -> void:
 	if not es_anfitrion():
 		return
-	var cancha: String = GameManager.cancha
-	if cancha == "":
+	var cancha: String = cancha_sala
+	if cancha == "" or not cancha in GameManager.canchas_disponibles():
 		cancha = GameManager.canchas_disponibles().pick_random()
-	_empezar.rpc({"cancha": cancha, "modo": GameManager.modo, "miembros": miembros,
+	_empezar.rpc({"cancha": cancha, "modo": modo_sala, "miembros": miembros,
 			"perdedor": GameManager.perdedor if en_partida else -1})
 
 
@@ -326,12 +390,19 @@ func _empezar(config: Dictionary) -> void:
 	GameManager.personajes_al_azar = false  # cada uno en su puesto, igual en todos los PC
 	var humanos := []
 	for puesto in GameManager.PUESTOS:
+		GameManager.apariencias.append({"personaje_kurt": personaje_de(puesto)})  # el elegido en la sala
 		if puesto < miembros.size():
 			var mio: bool = int(miembros[puesto].id) == mi_id()
-			humanos.append({"prefijo": "p1_", "mando": 0 if mio else -1, "red": int(miembros[puesto].id)})
+			humanos.append({"prefijo": "p1_", "mando": _mi_mando() if mio else -1, "red": int(miembros[puesto].id)})
 		else:
 			humanos.append({})  # lo juega la IA
 	GameManager.empezar_partida(humanos)
+
+
+## El mando de este PC: el primero conectado (no siempre es el 0: depende de cómo Windows o Steam los numeran).
+func _mi_mando() -> int:
+	var mandos := Input.get_connected_joypads()
+	return mandos[0] if not mandos.is_empty() else 0
 
 
 ## INVITADO: ya cargó la cancha (el anfitrión espera a todos antes de partir).
