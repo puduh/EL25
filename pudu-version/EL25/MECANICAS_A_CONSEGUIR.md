@@ -188,7 +188,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 ### 9.1 Puntos por gol
 | Tipo de gol | Hasta los 20 | Desde los 20 |
 |---|---|---|
-| Chilena | 15 | 3 |
+| Chilena | 15 | **gana el juego** |
 | Cabeza | 10 | 2 |
 | Taco | 10 | 2 |
 | Normal: con el pie, **de volea o de rodilla** (es el mismo gol; decisión de Pudú 2026-12-07) | 5 | 1 |
@@ -196,8 +196,9 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 - Si un gol cumple dos tipos, **cuenta el de más valor**.
 
 ### 9.2 Llegar a 25 (regla de Pudú, 2026-12-23; reemplaza las del 7, 8 y 16 de diciembre)
-- **Se suma hasta 20 y ahí se corta** (de 15, un cabezazo deja en 20, no en 25). **Solo la chilena pasa de largo**: de 15 llega a 25 y gana.
-- **Desde los 20** valen los puntos de la segunda columna y nunca se pasa de 25. **Solo una chilena completa el 25**: con cualquier otro gol el marcador se queda en **24** y el aviso dice "SOLO UNA CHILENA TERMINA" (casilla `Puntos` → **Solo Chilena Termina**; apagada = termina cualquier gol).
+- **El juego termina al llegar a 25**, con cualquier gol.
+- **En 15**, el arquero ya quema y **cualquier gol vale 5** (queda en 20), **menos la chilena, que llega a 25** y gana.
+- **Desde los 20**: normal 1, cabeza o taco 2, y **la chilena gana el juego**. Nunca se pasa de 25.
 - **Quemar**: el arquero tira la pelota **fuerte con las manos** buscando pegarle a otro jugador. **Si le pega antes de picar, ese va al arco.** Si pica o sale, no pasa nada.
   - Desde los **15** puntos (hasta 24), y **siempre que tenga la pelota en las manos**. **Antes de los 15: saque normal.**
   - Si la atrapa **directo de un tiro**, el que tiró va al arco y el nuevo arquero empieza **con la pelota en las manos**.

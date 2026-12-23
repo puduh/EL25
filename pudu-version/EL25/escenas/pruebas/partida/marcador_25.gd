@@ -133,8 +133,7 @@ func _al_cambiar_puntos(total: int, suma: int, tipo: String, por: Node) -> void:
 		f.pts.text = "(+%d)" % f.pts_n
 		_saltito(f.goles)
 	var nombre_tipo := "" if tipo == "normal" else " DE " + tipo.to_upper()
-	var texto := "¡GOL%s!  +%d" % [nombre_tipo, suma] if suma > 0 \
-			else "¡GOL%s!  SOLO UNA CHILENA TERMINA" % nombre_tipo
+	var texto := "¡GOL%s!  +%d" % [nombre_tipo, suma]
 	_anunciar_gol(texto, por, duracion_aviso)
 
 

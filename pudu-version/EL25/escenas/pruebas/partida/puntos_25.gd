@@ -1,8 +1,7 @@
 # puntos_25.gd — Los PUNTOS del 25: escucha los goles del árbitro y suma según el tipo de gol.
 # Cabeza 10, taco 10, normal 5 (pie, volea o rodilla: es el mismo gol), chilena 15.
-# REGLA DE PUDÚ (2026-12-23): antes del 20, solo la CHILENA puede completar el marcador de una (ej.: 12 + chilena = 25);
-# cualquier otro gol llega como máximo a 20. Del 20 al 24: normal 1, cabeza y taco 2, chilena 3,
-# y el último punto SOLO lo hace una chilena: con otros goles el marcador se queda en 24 (casilla "Solo Chilena Termina").
+# REGLA DE PUDÚ (2026-12-23): se termina al llegar a 25. En 15, cualquier gol vale 5 (queda en 20), menos la CHILENA, que
+# llega a 25. Del 20 al 24: normal 1, cabeza y taco 2 (también pueden terminar el juego), y la chilena GANA de una.
 # El arquero puede quemar desde los 15 (desde_quemar). Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
 # No dibuja nada: lo muestra marcador_25.gd.
 extends Node
@@ -27,12 +26,10 @@ signal llegaron_a_la_meta
 @export var meta: int = 25
 ## Desde aquí valen los puntos del tramo final (los tres de abajo). Antes de aquí, ningún gol pasa de este número, salvo la chilena.
 @export var inicio_tramo_final: int = 20
-## Del 20 al 24: gol normal, gol de cabeza o taco, y chilena.
+## Del 20 al 24: gol normal, gol de cabeza o taco, y chilena (5 = gana desde cualquiera de esos puntajes; nunca se pasa de 25).
 @export var puntos_tramo_final: int = 1
 @export var puntos_lujo_tramo_final: int = 2
-@export var puntos_chilena_tramo_final: int = 3
-## Encendido = SOLO una chilena puede hacer el último punto (los demás goles se quedan en 24). Apagado = desde el 20, cualquier gol puede terminar.
-@export var solo_chilena_termina: bool = true
+@export var puntos_chilena_tramo_final: int = 5
 ## Desde este puntaje (y hasta la meta) el arquero puede quemar.
 @export var desde_quemar: int = 15
 ## Segundos que se ve "¡25!" antes de volver a 0.
@@ -46,7 +43,7 @@ func _ready() -> void:
 		arbitro.gol.connect(_al_gol)
 
 
-## Del 20 al 24: los goles valen 1, 2 o 3.
+## Del 20 al 24: los goles valen 1 o 2, y la chilena gana.
 func en_tramo_final() -> bool:
 	return puntos >= inicio_tramo_final and puntos < meta
 
@@ -74,11 +71,8 @@ func _al_gol(por: Node, golpe: String) -> void:
 		return  # ya se terminó; está por volver a 0
 	var tipo := tipo_de_gol(golpe)
 	var tope := meta  # hasta dónde puede llegar el marcador con este gol
-	if tipo != "chilena":
-		if puntos < inicio_tramo_final:
-			tope = inicio_tramo_final
-		elif solo_chilena_termina:
-			tope = meta - 1
+	if tipo != "chilena" and puntos < inicio_tramo_final:
+		tope = inicio_tramo_final
 	var suma := mini(puntos + _puntos_de(tipo), tope) - puntos
 	puntos += suma
 	puntos_cambiaron.emit(puntos, suma, tipo, por)
