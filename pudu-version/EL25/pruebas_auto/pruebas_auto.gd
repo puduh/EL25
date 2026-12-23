@@ -78,7 +78,7 @@ func _parte_1() -> void:
 	await _limpiar()
 	_revisar("Gol de cabeza suma 10; normal y volea, 5 (es el mismo gol)", _goles(0, ["remate frente", "remate pies", "remate volea"]) == [10, 5, 5])
 	await _limpiar()
-	_revisar("Del 20 en adelante: normal 1, cabeza y taco 2, chilena 3 (sin pasar de 25)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [2] and _goles(20, ["taco"]) == [2] and _goles(20, ["remate chilena"]) == [3] and _goles(24, ["taco"]) == [1])
+	_revisar("Del 20 en adelante: normal 1, cabeza y taco 2, chilena 3; solo la chilena completa el 25 (lo demás queda en 24)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [2] and _goles(20, ["taco"]) == [2] and _goles(20, ["remate chilena"]) == [3] and _goles(23, ["taco"]) == [1] and _goles(24, ["taco"]) == [0] and _goles(24, ["remate pies"]) == [0] and _goles(24, ["remate chilena"]) == [1])
 	await _limpiar()
 	_revisar("Antes del 20, solo la chilena pasa de 20: de 15, cabeza llega a 20 y chilena a 25", _goles(15, ["remate frente"]) == [5] and _goles(18, ["remate pies"]) == [2] and _goles(15, ["remate chilena"]) == [10] and _goles(5, ["remate chilena"]) == [15])
 	await _limpiar()
