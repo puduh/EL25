@@ -1,4 +1,4 @@
-# 25 Street Soccer
+# 25 Street Soccer (street soccer po qliao que chucha)
 
 Juego **3D** de fútbol callejero chileno ("el 25"): dominar la pelota en el aire, pasar y rematar con estilo, con la chilena como golpe máximo. Hecho en **Godot 4.7.2 stable** por 3 amigos, con 8 h/semana.
 
