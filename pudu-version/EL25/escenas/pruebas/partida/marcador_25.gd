@@ -3,10 +3,12 @@
 # escena "hud" con un nodo por pieza (Tablero, AvisoGol, AvisoFalta, NombreConPelota).
 # [mixto-kurt] 2026-12-15, estilo "Barrio Pro" (letras y colores de los menús, kurt/scripts/ui/street_ui.gd):
 #   · TABLERO chico y semitransparente arriba a la IZQUIERDA (para no tapar la cancha): el puntaje "/25" con una barra
-#     fina de 25 (las del 20 al 24, naranjas: ahí se puede quemar), quién está AL ARCO (con su color), los TOQUES de la
+#     fina de 25 (las del 15 al 24, naranjas: ahí se puede quemar), quién está AL ARCO (con su color), los TOQUES de la
 #     cadena y los goles de cada jugador en su color.
-#   · AVISO DE GOL animado ("¡GOL DE CABEZA! +10" + quién lo hizo, con su color) y AVISO DE FALTA grande al centro.
-#   · Abajo, como en el FIFA/PES: el NOMBRE DE QUIEN TIENE LA PELOTA (el último que la tocó) con su color y el golpe.
+#   · AVISO DE GOL animado ("¡GOL DE CABEZA! +10" + quién lo hizo, con su color) y AVISO DE FALTA: una franja
+#     chica arriba al centro, el rato que el juego queda en pausa (arbitro_25.gd, pausa_falta).
+#   · Abajo, como en el FIFA/PES: el NOMBRE DE QUIEN TIENE LA PELOTA (el último que la tocó) con su color.
+#     (2026-12-23: sin el comentario de la acción, "REMATE PIES"; vuelve con la casilla "mostrar_golpe").
 #   · Un "25" chico sobre la cabeza de cada jugador, de su color (kurt/scripts/ui/numero_25_cabeza.gd).
 # Escucha a puntos_25.gd (puntaje) y a arbitro_25.gd (toques, goles y faltas). No decide nada.
 extends CanvasLayer
@@ -32,9 +34,11 @@ const CABEZA := preload("res://kurt/scripts/ui/numero_25_cabeza.gd")
 @export var color_cerca: Color = Color(1.0, 0.15, 0.1)
 
 @export_group("Aviso de falta")
-## Segundos que se ve el aviso grande "[nombre] AL ARCO" + la razón.
-@export var duracion_aviso_falta: float = 2.5
-@export var tamano_letra_falta: int = 64
+## Segundos que se ve el aviso "[nombre] AL ARCO" + la razón (igual que "pausa_falta" del Arbitro).
+@export var duracion_aviso_falta: float = 1.2
+@export var tamano_letra_falta: int = 30
+## A cuántos píxeles del borde de arriba va (así no tapa la cancha).
+@export var altura_aviso_falta: float = 18.0
 @export var color_falta: Color = Color(1.0, 0.85, 0.1)
 
 @export_group("Jugadores")  # [mixto-kurt]
@@ -42,6 +46,8 @@ const CABEZA := preload("res://kurt/scripts/ui/numero_25_cabeza.gd")
 @export var numero_en_la_cabeza: bool = true
 ## Abajo de la pantalla, el nombre de quien tiene la pelota (el último que la tocó).
 @export var nombre_con_pelota: bool = true
+## Mostrar al lado del nombre lo que está haciendo ("REMATE PIES", "DOMINAR"...). Apagado: solo el nombre.
+@export var mostrar_golpe: bool = false
 ## Segundos que sigue el nombre de abajo sin que nadie toque la pelota.
 @export var duracion_nombre: float = 4.0
 ## Fichas de cada jugador (color, goles y puntos) bajo el tablero.
@@ -63,13 +69,13 @@ var _abajo: PanelContainer
 var _abajo_color: ColorRect
 var _abajo_nombre: Label
 var _abajo_golpe: Label
-var _ultimo_gol_por: Node = null
 var _ultimo_toque_ms := 0
 var _arquero: Node = null
 var _texto_aviso := 0  # para no borrar un aviso más nuevo
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS  # el aviso de falta se anima con el juego en pausa
 	_crear_tablero()
 	_crear_aviso_gol()
 	_crear_aviso_falta()
@@ -81,7 +87,6 @@ func _ready() -> void:
 	if arbitro != null:
 		arbitro.falta.connect(_al_falta)
 		arbitro.toque.connect(_al_toque)
-		arbitro.gol.connect(func(por, _golpe): _ultimo_gol_por = por)
 	# los jugadores ya están vestidos un momento después de empezar
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -114,13 +119,14 @@ func _jugadores() -> Array:
 
 
 # ---------------------------------------------------------------- lo que pasa
-func _al_cambiar_puntos(total: int, suma: int, tipo: String) -> void:
+## "por" = quién hizo el gol (viene en el mismo aviso: antes se guardaba aparte, llegaba tarde y salía el del gol ANTERIOR).
+func _al_cambiar_puntos(total: int, suma: int, tipo: String, por: Node) -> void:
 	_mostrar(total)
 	_saltito(_numero)
 	if tipo == "":
 		return  # volvió a 0 después de la meta
-	if suma > 0 and _ultimo_gol_por != null and _fichas.has(_ultimo_gol_por):
-		var f: Dictionary = _fichas[_ultimo_gol_por]
+	if suma > 0 and por != null and _fichas.has(por):
+		var f: Dictionary = _fichas[por]
 		f.goles_n += 1
 		f.pts_n += suma
 		f.goles.text = str(f.goles_n)
@@ -128,8 +134,8 @@ func _al_cambiar_puntos(total: int, suma: int, tipo: String) -> void:
 		_saltito(f.goles)
 	var nombre_tipo := "" if tipo == "normal" else " DE " + tipo.to_upper()
 	var texto := "¡GOL%s!  +%d" % [nombre_tipo, suma] if suma > 0 \
-			else "GOL NORMAL: del %d al %d no cuenta" % [puntos.inicio_tramo_final, puntos.meta]
-	_anunciar_gol(texto, _ultimo_gol_por, duracion_aviso)
+			else "¡GOL%s!  SOLO UNA CHILENA TERMINA" % nombre_tipo
+	_anunciar_gol(texto, por, duracion_aviso)
 
 
 func _al_falta(jugador: Node, motivo: String) -> void:
@@ -153,6 +159,7 @@ func _al_toque(por: Node, golpe: String) -> void:
 	_ultimo_toque_ms = Time.get_ticks_msec()
 	_abajo_nombre.text = String(por.get("nombre_jugador"))
 	_abajo_color.color = CABEZA.color_de(por)
+	_abajo_golpe.visible = mostrar_golpe
 	_abajo_golpe.text = ("ARQUERO · " if por.get("al_arco") else "") + golpe.to_upper()
 	if not _abajo.visible:
 		_abajo.visible = true
@@ -163,7 +170,7 @@ func _al_toque(por: Node, golpe: String) -> void:
 func _mostrar(total: int) -> void:
 	_numero.text = str(total)
 	var meta: int = puntos.meta if puntos != null else 25
-	var desde_quemar: int = puntos.inicio_tramo_final if puntos != null else 20
+	var desde_quemar: int = puntos.desde_quemar if puntos != null else 15
 	var t := clampf(float(total) / meta, 0.0, 1.0)
 	var color := color_lejos.lerp(color_medio, t * 2.0) if t < 0.5 else color_medio.lerp(color_cerca, (t - 0.5) * 2.0)
 	_numero.label_settings.font_color = color
@@ -205,7 +212,7 @@ func _saltito(c: Control) -> void:
 # ---------------------------------------------------------------- el tablero (chico, arriba a la izquierda)
 ## Una cajita oscura y semitransparente en la esquina, para no tapar la cancha:
 ##   12 /25  │ AL ARCO  P4 │ TOQUES 1
-##   ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯   (barra fina; del 20 al 24 en naranjo: se quema)
+##   ▮▮▮▮▮▮▮▮▮▮▮▮▯▯▯▯▯▯▯▯▯▯▯▯▯   (barra fina; del 15 al 24 en naranjo: se quema)
 ##   P1 0 · P2 1 · P3 0 · P4 0  (goles de cada uno, en su color)
 func _crear_tablero() -> void:
 	var caja := PanelContainer.new()
@@ -316,20 +323,18 @@ func _crear_aviso_gol() -> void:
 
 
 func _crear_aviso_falta() -> void:
-	_aviso_falta = _panel(Color(0.07, 0.07, 0.08, 0.92), 40, 14, UI.RED)
-	_aviso_falta.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_aviso_falta = _panel(Color(0.07, 0.07, 0.08, 0.8), 22, 5, UI.RED)
+	_aviso_falta.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_aviso_falta.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_aviso_falta.grow_vertical = Control.GROW_DIRECTION_BOTH
-	var v := VBoxContainer.new()
+	_aviso_falta.position.y = altura_aviso_falta
+	var v := HBoxContainer.new()
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 14)
 	_aviso_falta.add_child(v)
-	var tag := UI.label("FALTA", 20, UI.RED, UI.FONT_UI)
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(tag)
 	_falta_titulo = UI.title("", tamano_letra_falta, color_falta)
 	_falta_titulo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_falta_titulo)
-	_falta_motivo = UI.label("", 26, UI.TEXT, UI.FONT_UI)
+	_falta_motivo = UI.label("", 16, UI.TEXT, UI.FONT_UI)
 	_falta_motivo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(_falta_motivo)
 	_aviso_falta.visible = false

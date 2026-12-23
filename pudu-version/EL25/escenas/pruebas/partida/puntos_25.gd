@@ -1,11 +1,13 @@
 # puntos_25.gd — Los PUNTOS del 25: escucha los goles del árbitro y suma según el tipo de gol.
-# Cabeza 10, taco 5, normal 5 (pie, volea o rodilla: es el mismo gol), chilena 15. Del 20 al 25: todo gol vale 1, sea
-# como sea (pedido de Pudú 2026-12-08); antes de 20 un gol suma todo, aunque pase de 25 (gana). Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
+# Cabeza 10, taco 10, normal 5 (pie, volea o rodilla: es el mismo gol), chilena 15.
+# REGLA DE PUDÚ (2026-12-23): antes del 20, solo la CHILENA puede completar el marcador de una (ej.: 12 + chilena = 25);
+# cualquier otro gol llega como máximo a 20. Del 20 al 24: normal 1, cabeza y taco 2, chilena 3.
+# El arquero puede quemar desde los 15 (desde_quemar). Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
 # No dibuja nada: lo muestra marcador_25.gd.
 extends Node
 
-## Cambió el puntaje: puntos actuales, cuánto sumó este gol y su tipo ("cabeza", "normal"...).
-signal puntos_cambiaron(puntos: int, suma: int, tipo: String)
+## Cambió el puntaje: puntos actuales, cuánto sumó este gol, su tipo ("cabeza", "normal"...) y quién lo hizo (null = nadie).
+signal puntos_cambiaron(puntos: int, suma: int, tipo: String, por: Node)
 ## Se llegó a la meta (25).
 signal llegaron_a_la_meta
 
@@ -22,10 +24,16 @@ signal llegaron_a_la_meta
 @export_group("Reglas")
 ## Puntaje final del juego.
 @export var meta: int = 25
-## Desde aquí: gol normal = "puntos_tramo_final" y gol de lujo = "puntos_lujo_tramo_final" (sin pasar de la meta). Antes de aquí, un gol suma todo lo suyo, aunque llegue a la meta o más.
+## Desde aquí valen los puntos del tramo final (los tres de abajo). Antes de aquí, ningún gol pasa de este número, salvo la chilena.
 @export var inicio_tramo_final: int = 20
+## Del 20 al 24: gol normal, gol de cabeza o taco, y chilena.
 @export var puntos_tramo_final: int = 1
-@export var puntos_lujo_tramo_final: int = 1
+@export var puntos_lujo_tramo_final: int = 2
+@export var puntos_chilena_tramo_final: int = 3
+## Encendido = SOLO una chilena puede hacer el último punto (los demás goles se quedan en 24). Apagado = desde el 20, cualquier gol puede terminar.
+@export var solo_chilena_termina: bool = false
+## Desde este puntaje (y hasta la meta) el arquero puede quemar.
+@export var desde_quemar: int = 15
 ## Segundos que se ve "¡25!" antes de volver a 0.
 @export var espera_reinicio: float = 4.0
 
@@ -37,9 +45,14 @@ func _ready() -> void:
 		arbitro.gol.connect(_al_gol)
 
 
-## Del 20 al 24 (ahí el arquero puede quemar).
+## Del 20 al 24: los goles valen 1, 2 o 3.
 func en_tramo_final() -> bool:
 	return puntos >= inicio_tramo_final and puntos < meta
+
+
+## Del 15 al 24: el arquero puede quemar.
+func se_puede_quemar() -> bool:
+	return puntos >= desde_quemar and puntos < meta
 
 
 ## Tipo de gol según el golpe ("remate volea", "pase frente", "taco"...): la última palabra es la zona.
@@ -55,25 +68,34 @@ func tipo_de_gol(golpe: String) -> String:
 	return "normal"
 
 
-func _al_gol(_por: Node, golpe: String) -> void:
+func _al_gol(por: Node, golpe: String) -> void:
 	if puntos >= meta:
 		return  # ya se terminó; está por volver a 0
 	var tipo := tipo_de_gol(golpe)
-	var suma := 0
-	if puntos >= inicio_tramo_final:
-		suma = mini(puntos + (puntos_lujo_tramo_final if tipo != "normal" else puntos_tramo_final), meta) - puntos
-	else:
-		suma = _puntos_de(tipo)  # antes del 20 suma todo, aunque llegue a 25 o más (gana)
+	var tope := meta  # hasta dónde puede llegar el marcador con este gol
+	if tipo != "chilena":
+		if puntos < inicio_tramo_final:
+			tope = inicio_tramo_final
+		elif solo_chilena_termina:
+			tope = meta - 1
+	var suma := mini(puntos + _puntos_de(tipo), tope) - puntos
 	puntos += suma
-	puntos_cambiaron.emit(puntos, suma, tipo)
+	puntos_cambiaron.emit(puntos, suma, tipo, por)
 	if puntos >= meta:
 		llegaron_a_la_meta.emit()
 		await get_tree().create_timer(espera_reinicio).timeout
 		puntos = 0
-		puntos_cambiaron.emit(puntos, 0, "")
+		puntos_cambiaron.emit(puntos, 0, "", null)
 
 
 func _puntos_de(tipo: String) -> int:
+	if en_tramo_final():
+		match tipo:
+			"chilena":
+				return puntos_chilena_tramo_final
+			"cabeza", "taco":
+				return puntos_lujo_tramo_final
+		return puntos_tramo_final
 	match tipo:
 		"chilena":
 			return puntos_chilena

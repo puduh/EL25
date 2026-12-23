@@ -163,6 +163,7 @@ func _sonar(sonido: AudioStream, volumen: float = 0.0, tono: float = 1.0, de_pel
 	reproductor.volume_db = volumen + volumen_extra
 	reproductor.pitch_scale = tono
 	reproductor.bus = &"Efectos"
+	reproductor.process_mode = Node.PROCESS_MODE_ALWAYS  # el de la falta suena con el juego en pausa
 	add_child(reproductor)
 	reproductor.finished.connect(reproductor.queue_free)
 	reproductor.play()

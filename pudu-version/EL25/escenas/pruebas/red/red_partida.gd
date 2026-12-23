@@ -95,7 +95,7 @@ func _preparar_anfitrion() -> void:
 	for fuente in _fuentes():
 		var nodo: Node = fuente[0]
 		var ruta := str(get_parent().get_path_to(nodo))
-		nodo.connect(fuente[1], func(a = null, b = null, c = null): _reenviar(ruta, fuente[1], [a, b, c]))
+		nodo.connect(fuente[1], func(a = null, b = null, c = null, d = null): _reenviar(ruta, fuente[1], [a, b, c, d]))
 	_esperando = _red.miembros.size() > 1
 	if _esperando:
 		get_tree().paused = true  # hasta que todos carguen la cancha
@@ -294,6 +294,8 @@ func recibir_aviso(ruta: String, senal: String, argumentos: Array) -> void:
 	for valor in argumentos:
 		lista.append(get_parent().get_node_or_null(valor.nodo) if valor is Dictionary and valor.has("nodo") else valor)
 	nodo.callv("emit_signal", [senal] + lista)
+	if nodo == _arbitro and senal == "falta":
+		_arbitro.congelar()  # la pausa de la falta también en este PC (no se mandan botones)
 
 
 func recibir_foto(foto: PackedFloat32Array) -> void:

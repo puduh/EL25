@@ -103,6 +103,7 @@ func _armar_fondo() -> void:
 	if sonidos != null:  # [mixto] en el fondo solo suena la pelota, más bajo (antes de entrar al árbol: así no parte el ambiente)
 		sonidos.set("solo_pelota", true)
 		sonidos.set("volumen_extra", volumen_sonidos_fondo)
+	_partido.get_node("Arbitro").set("congelar_en_falta", false)  # una falta del fondo no puede congelar el menú
 	add_child(_partido)
 	_partido.set("mostrar_ayudas", false)
 	_partido.set_process_unhandled_input(false)  # sus teclas (F2 cámaras, Retroceso ayudas) no corren en el menú

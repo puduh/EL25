@@ -58,7 +58,7 @@ var _pelota_vista: RigidBody3D = null
 
 ## Intenta tomar la pelota (si está dentro de la zona). Devuelve true si la tomó.
 func tomar() -> bool:
-	if not activa or pelota_en_manos != null:
+	if not activa or pelota_en_manos != null or jugador.manos_cerradas:
 		return false
 	if Time.get_ticks_msec() - _lanzo_ms < int(gracia_tras_lanzar * 1000.0):
 		return false  # recién la lanzó: no la vuelve a agarrar

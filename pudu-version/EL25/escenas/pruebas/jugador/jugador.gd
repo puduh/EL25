@@ -92,8 +92,10 @@ var estamina: float = 1.0
 ## Si es mayor que 0, en ESTE ciclo gira a esta rapidez (grados por segundo) en vez de rapidez_giro.
 ## La escribe el Control con teclado o cruz (giro más suave para apuntar fino); después de girar vuelve a −1.
 var rapidez_giro_este_ciclo: float = -1.0
-## Al arco, el remate con la pelota en las manos quema. Lo decide el árbitro (del 20 al 24).
+## Al arco, el remate con la pelota en las manos quema. Lo decide el árbitro (del 15 al 24).
 var puede_quemar: bool = false
+## Entre jugadas (gol, salida, falta) las manos no toman la pelota. Lo decide el árbitro.
+var manos_cerradas: bool = false
 ## [online] En un INVITADO: cómo está el jugador según el anfitrión (lo escribe escenas/pruebas/red/red_partida.gd).
 ## Vacío = este PC calcula el jugador (siempre, offline). Lo leen las preguntas de abajo (esta_corriendo, en_piso...).
 var espejo: Dictionary = {}

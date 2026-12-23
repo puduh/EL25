@@ -1,11 +1,15 @@
 # arbitro_25.gd — El ÁRBITRO del 25: escucha a la pelota, el arco y los jugadores, lleva la cuenta y decide.
 # LARGO (~200 líneas): se acepta porque todas las reglas del 25 tienen que leerse juntas para no contradecirse. En la versión base: separar faltas y reinicio del nivel.
 # Reglas: cadena de toques, faltas (doble toque, fuera, directo al arquero, quemado), quién va al arco,
-# quemar (del 20 al 24) y reinicios. No dibuja nada: AVISA con señales y los demás escuchan
+# quemar (del 15 al 24, ver puntos_25.gd) y reinicios. No dibuja nada: AVISA con señales y los demás escuchan
 # (puntos_25.gd los goles; marcador_25.gd las faltas; panel_partida.gd todo, para depurar).
 # Falta con "reiniciar_en_falta": todos a su lugar de inicio, el culpable va al arco con la pelota en las manos.
 # Después de un gol o una salida, la pelota vuelve a las manos del arquero. Si el ARQUERO la tira fuera del arco
 # (saque o quemar), no hay falta ni reinicio: el juego sigue con el rebote. [mixto] El arquero nunca hace faltas.
+# FALTA = PAUSA CORTA (pedido de Pudú 2026-12-23): mientras se lee "PLAYER n AL ARCO" el juego queda congelado
+# (pausa_falta segundos: nadie recibe botones, ni humanos ni IA) y sigue con todos ya en su lugar.
+# ENTRE JUGADAS (gol, salida, falta) nadie puede tomar la pelota con las manos: antes el arquero la tomaba, la lanzaba
+# y el reinicio pendiente se la devolvía a las manos.
 # [mixto] Sin nadie al arco, uno pasa al arco solo (_arquero_seguro): el juego nunca se cae por eso.
 extends Node
 
@@ -18,10 +22,14 @@ signal gol(por: Node, golpe: String)
 ## Algo que vale la pena anotar (para el panel de depuración).
 signal evento(texto: String)
 
-## Lleva los puntos (del 20 al 24 se puede quemar).
+## Lleva los puntos (y desde cuándo se puede quemar).
 @export var puntos: Node
-## Segundos que espera antes de reiniciar la pelota después de un gol, falta o salida.
+## Segundos que espera antes de reiniciar la pelota después de un gol o una salida.
 @export var espera_reinicio: float = 1.5
+## Segundos que el juego queda CONGELADO en una falta (lo que dura el aviso "AL ARCO"), antes de reiniciar.
+@export var pausa_falta: float = 1.2
+## Apagado = en la falta solo se espera, sin congelar (lo apaga el partido de fondo del menú: congelaría los botones).
+@export var congelar_en_falta: bool = true
 ## Si la pelota pasa más allá de esta distancia del centro (en X o Z), salió de la cancha.
 @export var limite_cancha: float = 16.0
 ## Si la pelota sube por encima de esta altura, salió por arriba.
@@ -68,10 +76,11 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	# Del 20 al 24 el que está al arco puede quemar.
-	var tramo_final: bool = puntos != null and puntos.en_tramo_final()
+	# Del 15 al 24 el que está al arco puede quemar.
+	var quemar: bool = puntos != null and puntos.se_puede_quemar()
 	for jugador in _inicio:
-		jugador.puede_quemar = tramo_final
+		jugador.puede_quemar = quemar
+		jugador.manos_cerradas = _reiniciando
 	if _pelota == null or _reiniciando:
 		return
 	var p := _pelota.global_position
@@ -173,6 +182,8 @@ func _falta(jugador: Node, motivo: String) -> void:
 	if jugador.get("al_arco"):
 		_anotar("%s es el arquero: no hace faltas (%s)" % [nombre(jugador), motivo])
 		return
+	if puntos != null and puntos.puntos >= puntos.meta:
+		return  # el juego ya terminó
 	falta.emit(jugador, motivo)
 	_anotar("FALTA: %s AL ARCO (%s)" % [nombre(jugador), motivo])
 	if reiniciar_en_falta:
@@ -180,12 +191,12 @@ func _falta(jugador: Node, motivo: String) -> void:
 
 
 ## Todos vuelven a su lugar de inicio; el culpable cambia de lugar y de rol con el arquero y empieza con la
-## pelota en las manos (saque; del 20 al 24 puede quemar). El marcador sigue.
+## pelota en las manos (saque; del 15 al 24 puede quemar). El marcador sigue.
 func _reiniciar_nivel(culpable: Node) -> void:
 	if _reiniciando:
 		return
 	_reiniciando = true
-	await get_tree().create_timer(espera_reinicio).timeout
+	await congelar()
 	var arquero := get_tree().get_first_node_in_group("arquero")
 	if arquero != null and arquero != culpable and _inicio.has(culpable):
 		var lugar_del_arco: Vector3 = _inicio[arquero]
@@ -196,12 +207,25 @@ func _reiniciar_nivel(culpable: Node) -> void:
 	for jugador in _inicio:
 		jugador.soltar_pelota()
 		jugador.colocar(_inicio[jugador])
+		if jugador.has_node("Control"):
+			jugador.get_node("Control").olvidar()  # los botones apretados antes de la pausa no cuentan
 	_pelota.reiniciar()
 	_quemando_por = null
 	var nuevo_arquero := _arquero_seguro(culpable)
 	if nuevo_arquero != null:
 		nuevo_arquero.dar_pelota(_pelota)
 	_reiniciando = false
+
+
+## Congela el juego "pausa_falta" segundos (la pausa de una falta). Si ya estaba en pausa por otra cosa, solo espera.
+## [online] En los invitados la llama red_partida.gd cuando le llega el aviso de falta.
+func congelar() -> void:
+	var mia := congelar_en_falta and not get_tree().paused
+	if mia:
+		get_tree().paused = true
+	await get_tree().create_timer(pausa_falta, true).timeout
+	if mia and is_inside_tree():
+		get_tree().paused = false
 
 
 ## Anota un evento y, si se pide, después de "espera_reinicio" le da la pelota al arquero (los demás no se mueven).
