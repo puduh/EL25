@@ -2,7 +2,9 @@
 # (y así cruzan el pasaje, por las cebras, en medio del partido), esperan la micro en el paradero mirando el celular y
 # pasan mamás con sus hijos de la mano. La PELOTA REBOTA EN ELLOS (como en el auto: choque de verdad solo con la
 # pelota; a los jugadores no los empujan). Si un jugador se les pone delante, se detienen un momento.
-# LARGO (~230 líneas): rutas + personas + paradero juntos en el prototipo. En la versión base: una escena "peaton" aparte.
+# [2026-12-23] TAMBIÉN JUEGAN: si la pelota les llega mansa y no hay un jugador encima, la devuelven de una patada a la
+#   cancha; a veces antes se mandan unas dominadas. No cuenta como toque de nadie (el árbitro corta la cadena).
+# LARGO (~360 líneas): rutas + personas + paradero juntos en el prototipo. En la versión base: una escena "peaton" aparte.
 # Se arma solo, por código, con los modelos de kurt/assets/characters/peatones/ (kurt/tools/peatones/build_peaton.py).
 # Dónde va: cancha_kurt.gd lo pone DENTRO del modelo de la calle (VisualKurt), así que todas las coordenadas de aquí
 # son las de Kurt: x a lo largo del pasaje (hacia el arco), z a lo largo de la calle que cruza (+z = lado de la cámara).
@@ -45,6 +47,14 @@ const PUESTOS_MICRO := [Vector2(1.42, -12.7), Vector2(1.48, -14.4)]
 @export var distancia_ceder: float = 1.1
 @export var segundos_ceder: float = 2.5
 
+@export_group("Juegan con la pelota")
+## A esta distancia (m) de la pelota mansa (más lenta que rapidez_mansa) la devuelven. 0 = nunca.
+@export var alcance_patada: float = 0.75
+@export var rapidez_mansa: float = 3.0
+## Probabilidad de que antes se mande unas dominadas (2 a 4), y fuerza con que la devuelve (m/s).
+@export_range(0.0, 1.0) var probabilidad_dominar: float = 0.4
+@export var fuerza_devolver: float = 6.5
+
 var _libres: Array = []       # modelos sin usar (id)
 var _gente: Array = []        # cada uno: {nodo, id, ruta, i, rapidez, anim, estado, hasta, ...}
 var _falta := 2.0
@@ -78,7 +88,68 @@ func _physics_process(delta: float) -> void:
 			_falta = randf_range(entre_salidas.x, entre_salidas.y)
 			_salir_alguien()
 	for g in _gente.duplicate():
+		if not _solo_adorno and _jugar_pelota(g):
+			continue  # está con la pelota: no camina
 		_mover(g, delta)
+
+
+## La pelota le llegó mansa: la domina un poco (a veces) y la devuelve a la cancha. true = ocupado con ella.
+func _jugar_pelota(g: Dictionary) -> bool:
+	if alcance_patada <= 0.0:
+		return false
+	var pelota := get_tree().get_first_node_in_group("pelota") as RigidBody3D
+	if pelota == null or _t < g.get("descansa", 0.0):
+		return false
+	var falta: Vector3 = pelota.global_position - g.nodo.global_position
+	var alto := falta.y
+	falta.y = 0.0
+	var dominando: bool = g.get("dominadas", 0) > 0
+	if falta.length() > alcance_patada * (1.6 if dominando else 1.0) or alto > 1.6 \
+			or (not dominando and Vector3(pelota.linear_velocity.x, 0, pelota.linear_velocity.z).length() > rapidez_mansa) \
+			or _jugador_cerca(pelota.global_position):
+		if dominando:
+			g.dominadas = 0
+			g.descansa = _t + 3.0
+		return false
+	_animar(g, "idle")
+	g.nodo.rotation.y = lerp_angle(g.nodo.rotation.y, _giro_hacia(falta), 0.2)
+	if alto > 0.45 or pelota.linear_velocity.y > 0.5:
+		return true  # espera que baje
+	if not dominando and not g.get("devuelve", false):
+		g.dominadas = randi_range(2, 4) if randf() < probabilidad_dominar and not g.nino else 0
+		g.devuelve = true
+	if g.dominadas > 0:
+		g.dominadas -= 1
+		var frente: Vector3 = g.nodo.global_basis.z.normalized() * 0.42
+		pelota.golpear((frente - falta) * 1.6 + Vector3.UP * 3.0, null, "calle peaton")
+		return true
+	var hacia := _centro_cancha() - pelota.global_position  # de vuelta a la cancha
+	hacia.y = 0.0
+	hacia = hacia.normalized().rotated(Vector3.UP, randf_range(-0.35, 0.35))
+	pelota.golpear(hacia * fuerza_devolver + Vector3.UP * 2.5, null, "calle peaton")
+	g.devuelve = false
+	g.descansa = _t + 4.0
+	return true
+
+
+func _giro_hacia(mundo: Vector3) -> float:
+	var local := global_basis.inverse() * mundo
+	return atan2(local.x, local.z)
+
+
+func _centro_cancha() -> Vector3:
+	var cancha := get_tree().get_first_node_in_group("cancha")
+	if cancha != null and cancha.get("area_de_juego") is Rect2:
+		var c: Vector2 = (cancha.area_de_juego as Rect2).get_center()
+		return Vector3(c.x, 0.0, c.y)
+	return Vector3.ZERO
+
+
+func _jugador_cerca(lugar: Vector3) -> bool:
+	for j in get_tree().get_nodes_in_group("jugadores"):
+		if Vector2(j.global_position.x - lugar.x, j.global_position.z - lugar.z).length() < 1.3:
+			return true
+	return false
 
 
 # ---------------------------------------------------------------- quién sale

@@ -104,6 +104,7 @@ func _armar_fondo() -> void:
 		sonidos.set("solo_pelota", true)
 		sonidos.set("volumen_extra", volumen_sonidos_fondo)
 	_partido.get_node("Arbitro").set("congelar_en_falta", false)  # una falta del fondo no puede congelar el menú
+	_partido.set("flecha_de_la_pelota", false)  # antes de entrar: la flecha es del juego, no del fondo
 	add_child(_partido)
 	_partido.set("mostrar_ayudas", false)
 	_partido.set_process_unhandled_input(false)  # sus teclas (F2 cámaras, Retroceso ayudas) no corren en el menú
@@ -235,11 +236,11 @@ func _pagina_inicio(ui: Control) -> Control:
 
 func _pagina_jugar(ui: Control) -> Control:
 	var panel := UI.panel()
-	panel.position = Vector2(48, 48)
+	panel.position = Vector2(48, 24)
 	ui.add_child(panel)
-	var columna := UI.column(8)
+	var columna := UI.column(4)
 	panel.add_child(columna)
-	columna.add_child(UI.title("ARMA TU PARTIDO", 34, UI.YELLOW))
+	columna.add_child(UI.title("ARMA TU PARTIDO", 32, UI.YELLOW))
 	var nombres: Array = GameManager.canchas_disponibles()
 	nombres.append(AL_AZAR)
 	var actual := nombres.find(GameManager.cancha) if GameManager.cancha != "" else nombres.size() - 1
@@ -254,14 +255,20 @@ func _pagina_jugar(ui: Control) -> Control:
 	fila_modo.add_theme_font_size_override("font_size", 20)
 	fila_modo.changed.connect(func(i: int): GameManager.modo = GameManager.MODOS[i])
 	columna.add_child(fila_modo)
-	var ayuda := UI.label("Juego rápido: se unen los que juegan y a la cancha.\nElige tu jugador: armas tu personaje y las dominadas deciden quién parte al arco.\nOnline: con tus amigos por Steam, cada uno en su PC.", 15, UI.TEXT_DIM)
+	var pelotas: Array = GameManager.TIPOS_PELOTA.TIPOS.keys()  # cada una con su física y su piel
+	var fila_pelota := FILA.make("Pelota", pelotas, maxi(pelotas.find(GameManager.pelota), 0), ANCHO_PANEL)
+	fila_pelota.add_theme_font_size_override("font_size", 20)
+	fila_pelota.changed.connect(func(i: int): GameManager.pelota = pelotas[i])
+	columna.add_child(fila_pelota)
+	var ayuda := UI.label("Juego rápido: se unen los que juegan y a la cancha.\nElige tu jugador: armas tu personaje y las dominadas deciden quién parte al arco.\nOnline: con tus amigos por Steam, cada uno en su PC.\nSolo dominadas: gana el que hace más.", 14, UI.TEXT_DIM)
 	ayuda.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ayuda.custom_minimum_size.x = ANCHO_PANEL
 	columna.add_child(ayuda)
-	_boton(columna, "JUEGO RÁPIDO", func(): get_tree().change_scene_to_file(ELEGIR_JUGADORES), false, 28, ANCHO_PANEL)
-	_boton(columna, "ELIGE TU JUGADOR", _empezar_custom, false, 28, ANCHO_PANEL)
+	_boton(columna, "JUEGO RÁPIDO", func(): get_tree().change_scene_to_file(ELEGIR_JUGADORES), false, 24, ANCHO_PANEL)
+	_boton(columna, "ELIGE TU JUGADOR", _empezar_custom, false, 24, ANCHO_PANEL)
 	# [online] La sala de Steam (ui/online/): juega con tus amigos, cada uno en su PC, con esta cancha y este modo.
-	_boton(columna, "ONLINE", func(): GameManager.cambiar_con_carga(GameManager.red.ESCENA_SALA, "Online"), false, 28, ANCHO_PANEL)
+	_boton(columna, "ONLINE", func(): GameManager.cambiar_con_carga(GameManager.red.ESCENA_SALA, "Online"), false, 24, ANCHO_PANEL)
+	_boton(columna, "SOLO DOMINADAS", _empezar_dominadas, false, 24, ANCHO_PANEL)
 	_boton(columna, "VOLVER", func(): _mostrar("inicio"), false, 20, ANCHO_PANEL)
 	return panel
 
@@ -382,6 +389,12 @@ func _empezar_custom() -> void:
 	var elegida: String = GameManager.cancha
 	GameManager.empezar_custom()
 	GameManager.cancha = elegida
+
+
+## Juego de barrio: solo dominadas (se unen, eligen personaje y gana el que hace más; no hay partida).
+func _empezar_dominadas() -> void:
+	_empezar_custom()
+	GameManager.solo_dominadas = true
 
 
 ## Botón del menú (StreetUI). Si "con_boton", la función recibe el botón (para devolverle el foco al cerrar lo que abrió).

@@ -27,6 +27,7 @@ var _info: Label
 var _invitar: Button
 var _empezar: Button
 var _fila_arco: ChoiceRow
+var _fila_pelota: ChoiceRow
 var _fila_cancha: ChoiceRow
 var _fila_modo: ChoiceRow
 var _canchas: Array = []  # las de la fila Cancha (la última es "Al azar")
@@ -58,9 +59,9 @@ func _armar() -> void:
 	add_child(FONDO.new())
 	add_child(UI.side_shade(0.8))
 	var panel := UI.panel()
-	panel.position = Vector2(56, 48)
+	panel.position = Vector2(56, 24)
 	add_child(panel)
-	var columna := UI.column(10)
+	var columna := UI.column(6)
 	panel.add_child(columna)
 	columna.add_child(UI.title("ONLINE", 44, UI.YELLOW))
 	_estado = UI.label("", 18, UI.TEXT_DIM)
@@ -76,7 +77,7 @@ func _armar() -> void:
 	_afuera.add_child(_salas)
 	_boton(_afuera, "VOLVER", _volver, 22)
 	# En la sala
-	_sala = UI.column(6)
+	_sala = UI.column(4)
 	columna.add_child(_sala)
 	_puestos = UI.column(2)
 	_sala.add_child(_puestos)
@@ -84,12 +85,13 @@ func _armar() -> void:
 	_canchas.append(AL_AZAR)
 	_fila_cancha = _fila("Cancha", _canchas, func(_i: int): _cambiar_sala())
 	_fila_modo = _fila("Modo", GameManager.MODOS, func(_i: int): _cambiar_sala())
+	_fila_pelota = _fila("Pelota", GameManager.TIPOS_PELOTA.TIPOS.keys(), func(i: int): _red.pelota_sala = GameManager.TIPOS_PELOTA.TIPOS.keys()[i])
 	_fila_arco = _fila("Al arco parte", AL_ARCO, func(i: int): _red.dominadas_sala = i == 0)
 	_poner_fila(_fila_arco, 0 if _red.dominadas_sala else 1)
 	_info = UI.label("", 17, UI.TEXT_DIM)  # lo que eligió el anfitrión (los invitados no tienen las filas)
 	_sala.add_child(_info)
-	_invitar = _boton(_sala, "INVITAR AMIGOS", func(): _red.invitar(), 26)
-	_empezar = _boton(_sala, "EMPEZAR", func(): _red.empezar(), 34)
+	_invitar = _boton(_sala, "INVITAR AMIGOS", func(): _red.invitar(), 24)
+	_empezar = _boton(_sala, "EMPEZAR", func(): _red.empezar(), 30)
 	_boton(_sala, "SALIR DE LA SALA", _salir_de_la_sala, 22)
 
 
@@ -145,9 +147,11 @@ func _actualizar() -> void:
 	_fila_cancha.visible = anfitrion
 	_fila_modo.visible = anfitrion
 	_fila_arco.visible = anfitrion
+	_fila_pelota.visible = anfitrion
 	if en_sala:
 		_poner_fila(_fila_cancha, _canchas.find(_red.cancha_sala if _red.cancha_sala != "" else AL_AZAR))
 		_poner_fila(_fila_modo, GameManager.MODOS.find(_red.modo_sala))
+		_poner_fila(_fila_pelota, GameManager.TIPOS_PELOTA.TIPOS.keys().find(_red.pelota_sala))
 	_empezar.visible = anfitrion
 	_invitar.visible = anfitrion and _red.prueba == ""
 	# el foco se pone solo al entrar o salir de la sala (si no, cada cambio de otro te movería la selección)

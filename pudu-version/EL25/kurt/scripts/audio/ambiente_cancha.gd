@@ -3,6 +3,8 @@ extends Node3D
 ## [mixto] La parte de "ambiente" del SoundBoard de Kurt (kurt-version scripts/audio/sound_board.gd), sola:
 ##   barrio: ciudad, pajaritos y un perro · calle: ciudad más fuerte · sintético (noche): grillos ·
 ##   valparaíso: mar, ciudad, gaviotas, la sirena de un barco y los ascensores (motor mientras andan, campana al partir/llegar).
+## [2026-12-23] CAMBIA CON EL PARTIDO: con un golpe fuerte los pájaros o los grillos se callan un momento y con un gol o una
+##   falta ladra un perro del barrio; desde los 20 puntos el fondo baja de a poco (tensión) y vuelve al reiniciar.
 ## Lo crea cancha_kurt.gd. Depende de los .wav de kurt/assets/audio/ (sintetizados por Kurt). No emite señales.
 
 const DIR := "res://kurt/assets/audio/"
@@ -13,6 +15,17 @@ const DIR := "res://kurt/assets/audio/"
 @export var volumen := 0.0
 ## Bus de sonido (los de Pudú: Master, Musica, Efectos).
 @export var bus := &"Efectos"
+
+## Con el partido: rapidez (m/s) de un golpe que los calla, segundos de silencio, y cuánto baja el fondo desde los 20 (dB).
+@export var golpe_que_asusta := 17.0
+@export var silencio := 5.0
+@export var bajada_tension := 9.0
+
+var _fondos := []     # [reproductor, volumen normal]
+var _callados := 0.0  # segundos que faltan para que vuelvan los pájaros
+var _tension := 0.0
+var _puntos: Node
+var _pelota: RigidBody3D
 
 var _random_t := {}   # sonido suelto -> segundos hasta el próximo
 var _lifts := []      # [carro, sonido 3D, última posición, ¿se movía?, segundos quieto]
@@ -35,9 +48,41 @@ func _ready() -> void:
 		_:
 			_loop2d("ciudad_loop", -16.0)
 			_random_t = {"pajaros": 4.0, "perro": 18.0}
+	_escuchar_partido.call_deferred()
+
+
+## En un partido (hay árbitro y puntos): escucha los golpes, los goles y las faltas. En el menú y los minijuegos, nada.
+func _escuchar_partido() -> void:
+	var escena := get_tree().current_scene
+	var arbitro := escena.get_node_or_null("Arbitro") if escena != null else null
+	if arbitro == null:
+		return
+	_puntos = escena.get_node_or_null("Puntos")
+	_pelota = get_tree().get_first_node_in_group("pelota") as RigidBody3D
+	arbitro.gol.connect(func(_por, _golpe): _ladrar())
+	arbitro.falta.connect(func(_j, _motivo): _ladrar())
+
+
+func _ladrar() -> void:
+	if _random_t.has("perro"):
+		_random_t["perro"] = minf(_random_t["perro"], randf_range(0.6, 1.4))
+
+
+func _segun_el_partido(delta: float) -> void:
+	if _pelota != null and is_instance_valid(_pelota) and _pelota.linear_velocity.length() > golpe_que_asusta:
+		_callados = silencio
+		if _random_t.has("pajaros"):
+			_random_t["pajaros"] = maxf(_random_t["pajaros"], silencio + randf_range(0.0, 3.0))
+	_callados = maxf(_callados - delta, 0.0)
+	var meta := 1.0 if _puntos != null and is_instance_valid(_puntos) and _puntos.puntos >= 20 else 0.0
+	_tension = move_toward(_tension, meta, delta * 0.4)
+	for f in _fondos:
+		var baja := _tension * bajada_tension + (14.0 if _callados > 0.0 and f[2] else 0.0)
+		f[0].volume_db = move_toward(f[0].volume_db, f[1] - baja, delta * 18.0)
 
 
 func _process(delta: float) -> void:
+	_segun_el_partido(delta)
 	_update_random(delta)
 	_update_lifts(delta)
 
@@ -62,6 +107,7 @@ func _loop2d(nombre: String, vol_db: float) -> void:
 	p.bus = bus
 	add_child(p)
 	p.play(randf() * 5.0)
+	_fondos.append([p, p.volume_db, nombre == "grillos_loop"])
 
 
 ## Un sonido suelto en un lugar del mundo; se borra solo al terminar.

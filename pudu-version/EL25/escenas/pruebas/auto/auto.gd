@@ -1,6 +1,7 @@
 # auto.gd — (rama mixto) EL AUTO de la cancha "Calle": cada cierto rato cruza un auto por la calle del pasaje.
 # Receta de Kurt (kurt-version scripts/gameplay/traffic.gd), rehecha para el juego de Pudú:
-#   1) AVISO: suena la bocina, aparece "¡AUTOOO!" sobre la calle y el piso se pinta con franjas. El auto viene de lejos
+#   1) AVISO: suena la bocina y en su pista laten unas FLECHAS en el piso hacia donde va (2026-12-23: más sutil; antes franjas
+#      y un "¡AUTOOO!" gigante: casilla aviso_sutil apagada). El auto viene de lejos
 #      (se ve venir): quedan ~"segundos_aviso" para salirse.
 #   2) PASA: el auto cruza a "rapidez". Tiene CHOQUE DE VERDAD (AnimatableBody3D, capa mundo): la pelota rebota en él.
 #      Los jugadores no lo chocan con física (los arrastraría a través de los muros): al que sigue en la calle LO ATROPELLA: el impacto lo LANZA AL COSTADO (fuera de la calle, sin arrastrarlo), cae con la estirada del arquero y queda en el suelo (tirar_al_suelo + metas "tumbado_*", que lee modelo_kurt.gd), se para y recién ahí queda LESIONADO
@@ -44,6 +45,10 @@ const COLORES_PIEZAS := {"Car_Black": Color(0.05, 0.05, 0.055), "Car_Glass": Col
 @export var carril_x: float = 0.0
 ## [mixto-kurt] Probabilidad de que, al salir este auto, el de la otra pista salga también (0 a 1,5 s después).
 @export_range(0.0, 1.0) var probabilidad_dos_a_la_vez: float = 0.25
+
+## Aviso sutil: flechas tenues en el piso que corren en el sentido del auto. Apagado = franjas y "¡AUTOOO!" como antes.
+@export var aviso_sutil: bool = true
+@export_range(0.0, 1.0) var fuerza_flechas: float = 0.6
 
 @export_group("Atropello")
 ## Mitad del ancho donde el auto te alcanza (m desde el centro de la calle) y dónde la IA ya está a salvo.
@@ -183,7 +188,8 @@ func _physics_process(delta: float) -> void:
 	_atropellar()
 	var franjas := _z - _medio_largo < tramo_cancha.y
 	_franjas.visible = franjas
-	_aviso.visible = franjas and not _otro_avisa()
+	_aviso.visible = franjas and not aviso_sutil and not _otro_avisa()
+	_latir_flechas()
 	if _z - _medio_largo > desaparece_en:
 		_terminar()
 
@@ -268,7 +274,18 @@ func red_dibujar(a: PackedFloat32Array, b: PackedFloat32Array, t: float) -> void
 	_cuerpo.position = Vector3(carril_x, 0.0, _z)
 	var franjas := _z - _medio_largo < tramo_cancha.y
 	_franjas.visible = franjas
-	_aviso.visible = franjas and not _otro_avisa()
+	_aviso.visible = franjas and not aviso_sutil and not _otro_avisa()
+	_latir_flechas()
+
+
+## Las flechas corren hacia donde va el auto y se prenden y apagan despacio.
+func _latir_flechas() -> void:
+	if not aviso_sutil or not _franjas.visible:
+		return
+	var m := (_franjas.mesh as PlaneMesh).material as StandardMaterial3D
+	var t := Time.get_ticks_msec() / 1000.0
+	m.uv1_offset.y = -fposmod(t * 1.2, 1.0)
+	m.albedo_color.a = fuerza_flechas * (0.65 + 0.35 * sin(t * 6.0))
 
 
 func _terminar() -> void:
@@ -374,6 +391,10 @@ func _armar_aviso() -> void:
 	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
 	for y in 64:
 		for x in 64:
+			if aviso_sutil:  # flecha (V) que apunta hacia +z, el sentido del auto
+				var v := y - (46.0 - absf(x - 31.5) * 0.8)
+				img.set_pixel(x, y, Color(1.0, 0.85, 0.25, 1.0 if absf(v) < 5.0 and absf(x - 31.5) < 22.0 else 0.0))
+				continue
 			img.set_pixel(x, y, Color(1.0, 0.82, 0.1, 0.55) if int(floor((x + y) / 16.0)) % 2 == 0 else Color(0.85, 0.08, 0.05, 0.55))
 	var material := StandardMaterial3D.new()
 	material.albedo_texture = ImageTexture.create_from_image(img)
@@ -381,7 +402,7 @@ func _armar_aviso() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var plano := PlaneMesh.new()
-	plano.size = Vector2(alcance * 2.0 + 0.6, tramo_cancha.y - tramo_cancha.x)
+	plano.size = Vector2(1.6 if aviso_sutil else alcance * 2.0 + 0.6, tramo_cancha.y - tramo_cancha.x)
 	plano.material = material
 	_franjas = MeshInstance3D.new()
 	_franjas.mesh = plano

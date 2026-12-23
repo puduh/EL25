@@ -109,7 +109,16 @@ func _ready() -> void:
 			return  # [online] el invitado solo mira y manda sus botones
 		%Aviso.text = "Esperando a todos…"
 		await _red_mini.esperar_a_todos()
-	_jugar(range(GameManager.PUESTOS))
+	if GameManager.solo_dominadas:
+		$Hud/Pantalla/Titulo.text = "SOLO DOMINADAS: gana el que hace más"
+	_jugar(_los_que_juegan())
+
+
+## Solo dominadas: juegan las personas (la CPU saca su número al azar: ganaría sin jugar). Antes de la partida: todos.
+func _los_que_juegan() -> Array:
+	var todos := range(GameManager.PUESTOS)
+	var personas := todos.filter(func(p): return not GameManager.humano_de(p).is_empty())
+	return personas if GameManager.solo_dominadas and not personas.is_empty() else todos
 
 
 ## [online] Lo que el anfitrión le cuenta a los invitados, y cómo lo muestran.
@@ -177,6 +186,9 @@ func _physics_process(_delta: float) -> void:
 func _jugar(puestos: Array) -> void:
 	for puesto in puestos:
 		await _un_turno(puesto)
+	if GameManager.solo_dominadas:
+		_terminar_solo_dominadas(puestos)
+		return
 	var minimo: int = puestos.map(func(p): return _toques[p]).min()
 	var peores: Array = puestos.filter(func(p): return _toques[p] == minimo)
 	if peores.size() > 1:
@@ -192,6 +204,24 @@ func _jugar(puestos: Array) -> void:
 		GameManager.ir_al_tutorial(peores[0])
 	else:  # [mixto-kurt] directo a la partida, con el que perdió al arco (el tutorial sigue en el menú: CÓMO JUGAR)
 		GameManager.empezar_con_arquero(peores[0])
+
+
+## Juego de barrio "solo dominadas": gana el que hizo más; Dominar = otra ronda, Pausa o Esc = al menú.
+func _terminar_solo_dominadas(puestos: Array) -> void:
+	var maximo: int = puestos.map(func(p): return _toques[p]).max()
+	var ganadores: Array = puestos.filter(func(p): return _toques[p] == maximo)
+	for cuerpo in _cuerpos:
+		cuerpo.visible = true
+	%Aviso.text = "¡%s con %d!\nEnter o A: otra ronda   ·   Esc o B: al menú" % [
+			("" if puestos.size() == 1 else ("GANA " if ganadores.size() == 1 else "EMPATAN ")) + ", ".join(ganadores.map(GameManager.nombre_puesto)), maximo]
+	while is_inside_tree():
+		await get_tree().process_frame
+		if Input.is_action_just_pressed("ui_accept"):
+			_jugar(_los_que_juegan())
+			return
+		if Input.is_action_just_pressed("ui_cancel"):
+			GameManager.ir_al_menu()
+			return
 
 
 func _un_turno(puesto: int) -> void:
@@ -325,6 +355,8 @@ func _lugar_en_fila(puesto: int) -> Vector3:
 func _mostrar_tabla() -> void:
 	var lineas: Array = []
 	for puesto in _cuerpos.size():
+		if GameManager.solo_dominadas and not puesto in _los_que_juegan():
+			continue
 		lineas.append("%s: %d" % [_cuerpos[puesto].nombre_jugador, _toques[puesto]])
 	%Tabla.text = "\n".join(lineas)
 

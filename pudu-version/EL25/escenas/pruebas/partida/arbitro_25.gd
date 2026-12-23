@@ -97,6 +97,9 @@ func nombre(jugador: Node) -> String:
 # ---------------------------------------------------------------- Cadena de toques
 
 func _al_tocar_pelota(por: Node, golpe: String) -> void:
+	if por == null and golpe.begins_with("calle") and not _reiniciando:
+		_reiniciar_cadena()  # la tocó un transeúnte o el perro: nadie hace doble toque por eso
+		return
 	if por == null or _reiniciando:
 		return
 	if _quemando_por != null and por != _quemando_por:

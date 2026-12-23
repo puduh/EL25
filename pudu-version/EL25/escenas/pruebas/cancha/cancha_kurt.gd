@@ -29,6 +29,7 @@ const VFX := preload("res://kurt/scripts/visual/street_vfx.gd")  # polvo, estela
 const AMBIENTE := preload("res://kurt/scripts/audio/ambiente_cancha.gd")  # sonido de fondo de cada cancha (de Kurt)
 const AUTO := preload("res://escenas/pruebas/auto/auto.tscn")
 const PEATONES := preload("res://escenas/pruebas/peatones/peatones.gd")  # [mixto-kurt]
+const PERRO := preload("res://escenas/pruebas/peatones/perro.gd")
 const MUROS_TRANSPARENTES := preload("res://kurt/scripts/visual/muros_transparentes.gd")  # [mixto-kurt]
 ## En el modelo de Kurt la línea de gol está en x = 9,6 (ver court.gd).
 const LINEA_GOL_KURT := 9.6
@@ -69,6 +70,8 @@ const LINEA_GOL_KURT := 9.6
 @export var carril_autos: float = 1.6
 ## [mixto-kurt] En la Calle: gente que camina, espera micro y cruza el pasaje (la pelota rebota en ellos).
 @export var con_peatones: bool = true
+## En la Calle: cada tanto llega un perro que juega con la pelota o se la lleva un ratito.
+@export var con_perro: bool = true
 
 @export_group("Vista")
 ## [mixto-kurt] true = el muro del lado de la cámara (y el techo de enfrente en la Calle) se vuelve transparente donde
@@ -151,6 +154,11 @@ func _ready() -> void:
 		gente.name = "Peatones"
 		gente.set_script(PEATONES)
 		visual.add_child(gente)
+	if con_perro and con_autos and COURT.info(court_id).get("traffic", false):
+		var perro := Node3D.new()
+		perro.name = "Perro"
+		perro.set_script(PERRO)
+		visual.add_child(perro)
 	if apagar_luz_de_la_partida:
 		_apagar_luz_de_la_partida()
 	_acomodar_arco.call_deferred()

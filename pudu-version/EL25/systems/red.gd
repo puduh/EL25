@@ -8,7 +8,7 @@
 #   arco; se apagan en la sala) → partida → pantalla final → castigo (patadas o pelotazos), revancha o VOLVER A LA SALA.
 #   Los minijuegos los copia escenas/pruebas/red/red_minijuego.gd. Todo lo decide el anfitrión (mandar_a_todos()).
 #   El partido en sí lo copia escenas/pruebas/red/red_partida.gd. Hasta 4 jugadores; los puestos libres los juega la IA.
-# STEAM: complemento GodotSteam (addons/godotsteam/, solo Windows) con el número de juego de PRUEBA de Valve (480,
+# STEAM: complemento GodotSteam (addons/godotsteam/; hoy están los archivos de Windows, para Linux y Mac se agregan los suyos) con el número de juego de PRUEBA de Valve (480,
 #   "Spacewar": en Steam aparece "Jugando a Spacewar"). Cuando EL25 tenga su propio App ID, se cambia APP_ID y listo.
 #   Todos tienen que tener Steam abierto y la MISMA versión del juego (VERSION; si no, la sala no aparece).
 # MODO DE PRUEBA ESCONDIDO (sin Steam, dos ventanas en el mismo PC, para probar): abrir el juego con
@@ -45,6 +45,7 @@ var miembros: Array = []
 ## Cancha ("" = al azar) y modo de la sala: los elige el anfitrión en la sala y los ven todos.
 var cancha_sala: String = ""
 var modo_sala: String = "Clásico"
+var pelota_sala: String = "Clásica"
 ## ANFITRIÓN: true = antes de la partida se juegan las dominadas (el que hace menos parte al arco).
 var dominadas_sala: bool = true
 ## Modo de prueba escondido: "" (Steam), "anfitrion" o "invitado".
@@ -94,7 +95,7 @@ func iniciar_steam() -> bool:
 		return true
 	_steam = Engine.get_singleton("Steam") if Engine.has_singleton("Steam") else null
 	if _steam == null:
-		estado_cambio.emit("Falta el complemento de Steam (addons/godotsteam). Haz pull.")
+		estado_cambio.emit("El online por Steam todavía no está en %s: falta su complemento (addons/godotsteam)." % OS.get_name())
 		return false
 	var resultado: Dictionary = _steam.steamInitEx(APP_ID, true)  # true = Steam atiende sus avisos solo
 	if int(resultado.get("status", 1)) != 0:
@@ -163,6 +164,7 @@ func _al_crear_lobby(conectado: int, lobby: int) -> void:
 func _nueva_sala() -> void:
 	cancha_sala = GameManager.cancha  # parte con lo elegido en ARMA TU PARTIDO
 	modo_sala = GameManager.modo
+	pelota_sala = GameManager.pelota
 	miembros = []
 	miembros.append({"id": 1, "nombre": mi_nombre(), "personaje": _personaje_libre()})
 	estado_cambio.emit("Sala lista. Invita a tus amigos o diles que entren a BUSCAR SALAS.")
@@ -413,7 +415,7 @@ func _partir(con_dominadas: bool, al_arco := -1) -> void:
 	var cancha: String = cancha_sala
 	if cancha == "" or not cancha in GameManager.canchas_disponibles():
 		cancha = GameManager.canchas_disponibles().pick_random()
-	_empezar.rpc({"cancha": cancha, "modo": modo_sala, "miembros": miembros,
+	_empezar.rpc({"cancha": cancha, "modo": modo_sala, "pelota": pelota_sala, "miembros": miembros,
 			"perdedor": GameManager.perdedor, "dominadas": con_dominadas, "al_arco": al_arco})
 
 
@@ -477,6 +479,7 @@ func _empezar(config: Dictionary) -> void:
 	GameManager.perdedor = perdedor  # en la revancha, el que perdió lleva su etiqueta
 	GameManager.cancha = config.cancha
 	GameManager.modo = config.modo
+	GameManager.pelota = config.get("pelota", "Clásica")
 	GameManager.personajes_al_azar = false  # cada uno en su puesto, igual en todos los PC
 	var humanos := []
 	for puesto in GameManager.PUESTOS:

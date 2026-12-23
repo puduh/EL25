@@ -5,6 +5,7 @@
 extends RigidBody3D
 
 const MODO := preload("res://escenas/pruebas/modos/modo_pudu_mas_mas.gd")  # [Pudú++] valores del modo
+const TIPOS := preload("res://escenas/pruebas/pelota/tipos_pelota.gd")  # la pelota elegida (física y piel)
 
 ## Avisa cada vez que la pelota toca un piso (base de la regla del doble toque).
 signal toco_piso
@@ -56,6 +57,7 @@ var ultimo_golpe: String = ""
 func _ready() -> void:
 	add_to_group("pelota")
 	MODO.aplicar(self, MODO.PELOTA)  # [Pudú++] valores del modo, solo si es el elegido
+	TIPOS.aplicar(self)  # la elegida en el menú; la Clásica no cambia nada
 	# Detección continua: evita que una pelota rápida atraviese paredes delgadas.
 	continuous_cd = true
 	# Aviso de contactos: sin esto, la señal body_entered nunca se dispara.

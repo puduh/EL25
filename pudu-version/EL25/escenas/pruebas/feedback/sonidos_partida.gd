@@ -65,6 +65,9 @@ extends Node
 @export var ambiente: AudioStream = preload("res://audio/efectos/pajaros.wav")
 ## Volumen (dB) del ambiente: que se escuche sin tapar la música.
 @export var volumen_ambiente: float = 0.0
+## Con un golpe más rápido que esto (m/s) los pájaros se espantan: se callan estos segundos y vuelven de a poco.
+@export var golpe_que_espanta: float = 17.0
+@export var segundos_espantados: float = 5.0
 
 @export_group("Solo la pelota (fondo del menú)")
 ## [mixto] Encendido = solo suenan los golpes de la pelota (bote, roce con el cuerpo, pies, reja): sin faltas, gol,
@@ -74,6 +77,8 @@ extends Node
 @export var volumen_extra: float = 0.0
 
 var _pelota: RigidBody3D
+var _pajaros: AudioStreamPlayer
+var _espantados: float = 0.0
 var _velocidad_previa: float = 0.0
 var _ultimo_golpe_ms: int = -100000
 var _cuadro_falta: int = -1
@@ -101,10 +106,13 @@ func _ready() -> void:
 		puntos.llegaron_a_la_meta.connect(func(): _sonar(fin))
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	# La velocidad de ANTES del choque: cuando avisa el choque, la pelota ya rebotó.
 	if _pelota != null:
 		_velocidad_previa = _pelota.linear_velocity.length()
+	_espantados = segundos_espantados if _velocidad_previa > golpe_que_espanta else maxf(_espantados - delta, 0.0)
+	if _pajaros != null:
+		_pajaros.volume_db = move_toward(_pajaros.volume_db, -40.0 if _espantados > 0.0 else volumen_ambiente, delta * (120.0 if _espantados > 0.0 else 20.0))
 
 
 func _al_golpear(golpe: String, calidad: float) -> void:
@@ -180,6 +188,7 @@ func _sonar_ambiente() -> void:
 	add_child(reproductor)
 	reproductor.finished.connect(reproductor.play)
 	reproductor.play()
+	_pajaros = reproductor
 
 
 ## [Pudú++] Globo apuntado: además del pase, suena el silbido de flotar.

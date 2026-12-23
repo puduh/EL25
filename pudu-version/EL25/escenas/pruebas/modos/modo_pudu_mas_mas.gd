@@ -16,6 +16,8 @@
 # CÓMO FUNCIONA: el Clásico no se toca. Si GameManager.modo es "Pudú++", jugador.gd (al entrar a la escena) y
 #   pelota.gd (al empezar) llaman a aplicar(), que les pone los valores de abajo. Para ajustar el Pudú++ se cambian
 #   AQUÍ (al lado, entre paréntesis, el valor del Clásico). Para quitar el modo: borrar esta carpeta y la fila "Modo" del menú.
+# MODO "+turbo" (equipo, 2026-12-16; 2026-12-23): los valores del Pudú++ y ENCIMA los de TURBO_JUGADOR y TURBO_PELOTA: todo
+#   más rápido (correr, estamina larga, remates y pases más fuertes, la pelota cae antes). Se ajusta en esas dos tablas.
 # No es un nodo. Depende de: GameManager (modo). Señales: ninguna.
 extends RefCounted
 
@@ -120,10 +122,47 @@ const PELOTA := {
 }
 
 
+const TURBO := "+turbo"
+## +turbo: solo lo que cambia respecto del Pudú++ (entre paréntesis, el valor del Pudú++).
+const TURBO_JUGADOR := {
+	".": {
+		"velocidad": 5.5,  # (4,5)
+		"velocidad_correr": 9.5,  # (7,5)
+		"segundos_correr": 4.0,  # (2)
+		"rapidez_giro": 1440.0,  # (1080)
+	},
+	"Cuerpo/Zonas": {
+		"alcance": 1.25,  # (1,15) todo va más rápido: un poco más fácil de alcanzar
+	},
+	"Golpes/Pase": {
+		"rapidez_pase": 18.0,  # (15)
+		"rapidez_pase_cabeza": 14.0,  # (12)
+	},
+	"Golpes/Remate": {
+		"rapidez_remate": 31.0,  # (26)
+		"rapidez_volea": 32.0,  # (27)
+		"rapidez_cabezazo": 18.0,  # (15)
+	},
+	"Golpes/Chilena": {
+		"rapidez_chilena": 28.0,  # (24)
+	},
+}
+const TURBO_PELOTA := {
+	".": {
+		"gravity_scale": 1.55,  # (1,3)
+	},
+}
+
+
 ## Le pone los valores del Pudú++ a "raiz" (un jugador con JUGADOR o la pelota con PELOTA), si ese es el modo elegido.
 static func aplicar(raiz: Node, tabla: Dictionary) -> void:
-	if GameManager.modo != NOMBRE:
-		return
+	if GameManager.modo == NOMBRE or GameManager.modo == TURBO:
+		_poner(raiz, tabla)
+	if GameManager.modo == TURBO:
+		_poner(raiz, TURBO_PELOTA if tabla == PELOTA else TURBO_JUGADOR)
+
+
+static func _poner(raiz: Node, tabla: Dictionary) -> void:
 	for ruta: String in tabla:
 		var nodo := raiz.get_node_or_null(ruta)
 		if nodo == null:

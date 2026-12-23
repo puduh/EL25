@@ -20,6 +20,7 @@ extends Node3D
 const PRIMERA_PERSONA := preload("res://kurt/scripts/camera/primera_persona_kurt.gd")
 const TERCERA_PERSONA := preload("res://kurt/scripts/camera/tercera_persona_sigue_pelota.gd")
 const SEGUIR_PELOTA := preload("res://escenas/pruebas/partida/seguir_pelota.gd")  # [mixto]
+const MARCADOR_PELOTA := preload("res://escenas/pruebas/feedback/marcador_pelota.gd")  # flecha sobre la pelota
 const RED_PARTIDA := preload("res://escenas/pruebas/red/red_partida.gd")  # [online]
 
 ## Casilla única para ver u ocultar todas las ayudas visuales al empezar.
@@ -30,6 +31,9 @@ const RED_PARTIDA := preload("res://escenas/pruebas/red/red_partida.gd")  # [onl
 ## Etiqueta que lleva sobre la cabeza el que perdió la partida anterior, y su altura (m sobre el centro del cuerpo).
 @export var etiqueta_perdedor: String = "WEON PENCA"
 @export var altura_etiqueta: float = 1.25
+
+## Flechita sobre la pelota para no perderla nunca (se ve aunque algo la tape; en el borde si sale de la pantalla).
+@export var flecha_de_la_pelota: bool = true
 
 @export_group("Cámaras")
 ## Tecla para pasar a la siguiente cámara.
@@ -172,6 +176,8 @@ func _mover_camaras(desde: Node, hacia: Node) -> void:
 
 
 func _ready() -> void:
+	if flecha_de_la_pelota:
+		add_child(MARCADOR_PELOTA.new())
 	_poner_camara_inicial()
 	_agregar_seguimiento()
 	# Al final del primer ciclo: así cada ayuda ya entró a su grupo.

@@ -38,7 +38,8 @@ const CANCHAS := {
 ## Cuántos personajes hay en la partida (Testing3d tiene 4: los que no son humanos los juega la IA).
 const PUESTOS := 4
 ## [Pudú++] Modos de juego que se eligen en ARMA TU PARTIDO (fila "Modo").
-const MODOS := ["Clásico", "Pudú++"]
+const MODOS := ["Clásico", "Pudú++", "+turbo"]
+const TIPOS_PELOTA := preload("res://escenas/pruebas/pelota/tipos_pelota.gd")
 ## Lo que se copia del nodo Modelo de un personaje para vestir a otro igual (si el Modelo no lo tiene, se salta).
 const PROPIEDADES_APARIENCIA := ["personaje_kurt", "kurt_polera", "kurt_short", "kurt_pelo", "kurt_piel", "kurt_medias",
 		"kurt_ropa_polera", "kurt_ropa_pantalon", "kurt_ropa_zapatos", "kurt_ropa_sombrero", "kurt_ropa_barba"]
@@ -76,6 +77,10 @@ var cancha: String = ""
 var cancha_de_esta_partida: String = ""
 ## [Pudú++] Modo de juego (MODOS): "Clásico" = el de siempre; "Pudú++" = escenas/pruebas/modos/modo_pudu_mas_mas.gd.
 var modo: String = "Clásico"
+## Pelota de la partida (nombre de tipos_pelota.gd → TIPOS): cada una con su física y su piel.
+var pelota: String = "Clásica"
+## true = juego de barrio "solo dominadas": al terminar no hay partida, gana el que hizo más.
+var solo_dominadas: bool = false
 ## true = a cada humano le toca un personaje al azar.
 var personajes_al_azar: bool = true
 ## true = se armó con Partida custom (después de unirse vienen los personajes y el minijuego de dominadas).
@@ -222,6 +227,7 @@ func ir_al_menu() -> void:
 func limpiar_partida() -> void:
 	partida_lista = false
 	modo_custom = false
+	solo_dominadas = false
 	cancha = ""
 	apariencias = []
 	participantes = []
