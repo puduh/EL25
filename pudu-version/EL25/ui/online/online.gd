@@ -1,15 +1,18 @@
 # online.gd — Pantalla ONLINE (la sala de Steam). Se abre desde el menú: JUGAR → ONLINE.
 #   · Sin sala: CREAR SALA (eres el anfitrión) · BUSCAR SALAS (aparecen las salas de EL25 abiertas; clic = entrar) · VOLVER.
-#   · En la sala: los 4 puestos con el personaje de cada uno (los vacíos los juega la CPU) y la fila "Tu jugador"
-#     (cada uno elige el suyo). Anfitrión: filas Cancha y Modo (parten con las de ARMA TU PARTIDO; los invitados
+#   · En la sala: los 4 puestos (los vacíos los juega la CPU). El personaje se elige después de EMPEZAR, de a uno
+#     (seleccion.tscn). Al terminar una partida se puede volver aquí sin cortar la sala. Anfitrión: fila Al arco parte
+#     (dominadas o el de siempre), filas Cancha y Modo (parten con las de ARMA TU PARTIDO; los invitados
 #     las ven), INVITAR AMIGOS (ventana de Steam) y EMPEZAR. Todos: SALIR DE LA SALA.
+#   · FONDO: una chilena animada en una cancha de Kurt (fondo_chilena.gd).
 # Toda la pantalla se arma aquí con StreetUI (kurt/scripts/ui/street_ui.gd): online.tscn es solo la raíz con este script.
 # Se maneja con mouse, teclado o mando (A = elegir, B o Esc = volver).
 # Depende de: GameManager.red (systems/red.gd, la conexión). No emite señales.
 extends Control
 
 const UI := preload("res://kurt/scripts/ui/street_ui.gd")
-const FONDO := preload("res://ui/menu_inicio/fondo.png")
+const FONDO := preload("res://ui/online/fondo_chilena.gd")
+const AL_ARCO := ["Dominadas", "Al azar"]
 const FILA := preload("res://kurt/scripts/ui/choice_row.gd")
 const ANCHO := 460.0
 const AL_AZAR := "Al azar"
@@ -23,7 +26,7 @@ var _puestos: VBoxContainer
 var _info: Label
 var _invitar: Button
 var _empezar: Button
-var _fila_personaje: ChoiceRow
+var _fila_arco: ChoiceRow
 var _fila_cancha: ChoiceRow
 var _fila_modo: ChoiceRow
 var _canchas: Array = []  # las de la fila Cancha (la última es "Al azar")
@@ -52,13 +55,8 @@ func _ready() -> void:
 
 
 func _armar() -> void:
-	var fondo := TextureRect.new()
-	fondo.texture = FONDO
-	fondo.set_anchors_preset(Control.PRESET_FULL_RECT)
-	fondo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	fondo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	add_child(fondo)
-	add_child(UI.side_shade(0.95))
+	add_child(FONDO.new())
+	add_child(UI.side_shade(0.8))
 	var panel := UI.panel()
 	panel.position = Vector2(56, 48)
 	add_child(panel)
@@ -82,14 +80,12 @@ func _armar() -> void:
 	columna.add_child(_sala)
 	_puestos = UI.column(2)
 	_sala.add_child(_puestos)
-	var nombres_personajes := []
-	for p in _red.PERSONAJES:
-		nombres_personajes.append(String(p).capitalize())
-	_fila_personaje = _fila("Tu jugador", nombres_personajes, func(i: int): _red.elegir_personaje(_red.PERSONAJES[i]))
 	_canchas = GameManager.canchas_disponibles()
 	_canchas.append(AL_AZAR)
 	_fila_cancha = _fila("Cancha", _canchas, func(_i: int): _cambiar_sala())
 	_fila_modo = _fila("Modo", GameManager.MODOS, func(_i: int): _cambiar_sala())
+	_fila_arco = _fila("Al arco parte", AL_ARCO, func(i: int): _red.dominadas_sala = i == 0)
+	_poner_fila(_fila_arco, 0 if _red.dominadas_sala else 1)
 	_info = UI.label("", 17, UI.TEXT_DIM)  # lo que eligió el anfitrión (los invitados no tienen las filas)
 	_sala.add_child(_info)
 	_invitar = _boton(_sala, "INVITAR AMIGOS", func(): _red.invitar(), 26)
@@ -139,7 +135,6 @@ func _actualizar() -> void:
 	for puesto in GameManager.PUESTOS:
 		var nombre: String = _red.nombre_de_puesto(puesto)
 		var texto := "%d.  %s" % [puesto + 1, nombre.to_upper() if nombre != "" else "CPU"]
-		texto += "  ·  " + _red.personaje_de(puesto).capitalize()
 		if puesto == 0 and nombre != "":
 			texto += "   (anfitrión)"
 		var color: Color = UI.PLAYER_COLORS[puesto] if nombre != "" else UI.TEXT_DIM
@@ -149,15 +144,15 @@ func _actualizar() -> void:
 	_info.visible = not anfitrion
 	_fila_cancha.visible = anfitrion
 	_fila_modo.visible = anfitrion
+	_fila_arco.visible = anfitrion
 	if en_sala:
-		_poner_fila(_fila_personaje, _red.PERSONAJES.find(_red.personaje_de(_red.puesto_local())))
 		_poner_fila(_fila_cancha, _canchas.find(_red.cancha_sala if _red.cancha_sala != "" else AL_AZAR))
 		_poner_fila(_fila_modo, GameManager.MODOS.find(_red.modo_sala))
 	_empezar.visible = anfitrion
 	_invitar.visible = anfitrion and _red.prueba == ""
 	# el foco se pone solo al entrar o salir de la sala (si no, cada cambio de otro te movería la selección)
 	if en_sala and not _estaba_en_sala:
-		_enfocar(_fila_personaje)
+		_enfocar(_empezar if anfitrion else _sala)
 	elif not _red.activa and _estaba_en_sala:
 		_enfocar(_afuera)
 	elif not _red.activa and not _estaba_en_sala and get_viewport().gui_get_focus_owner() == null:

@@ -13,9 +13,11 @@
 #   la pelota (señales golpeada y toco_piso) y jugador.tscn (se crean aquí, uno por puesto).
 # [mixto-kurt] Antes del primer turno de cada humano aparece "CÓMO DOMINAR" (kurt/scripts/ui/aviso_dominar.gd) y al
 #   final pasa por el tutorial (las instrucciones; "pasar_por_tutorial" apagado = directo a la partida).
+# [online] En una partida online juega el anfitrión y los demás lo ven y mandan sus botones (red/red_minijuego.gd).
 extends Node3D
 
 const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
+const RED_MINIJUEGO := preload("res://escenas/pruebas/red/red_minijuego.gd")  # [online]
 const AVISO_DOMINAR := preload("res://kurt/scripts/ui/aviso_dominar.gd")
 
 @export var pelota: RigidBody3D
@@ -72,6 +74,8 @@ var _contando: bool = false
 var _tiempo: float = 0.0
 var _cpu: CharacterBody3D = null  # CPU que está dominando (lo mueve _physics_process)
 var _meta_cpu: int = 0  # toques que va a hacer antes de dejarla caer
+var _red_mini: Node = null  # [online] la copia por red; null = offline
+var _turno_visible: int = -1  # de quién es el turno (en un invitado lo dice el anfitrión)
 var _botones_guardados := {}  # acción → sus botones (pase y remate se apagan mientras dura el minijuego)
 
 
@@ -99,7 +103,28 @@ func _ready() -> void:
 	pelota.reinicio_con_r = false
 	_apagar_ayudas.call_deferred()
 	_apagar_pase_y_remate()
+	_red_mini = RED_MINIJUEGO.agregar(self, _cuerpos, pelota, _estado_online, _mostrar_online, true)
+	if _red_mini != null:
+		if not _red_mini.es_anfitrion():
+			return  # [online] el invitado solo mira y manda sus botones
+		%Aviso.text = "Esperando a todos…"
+		await _red_mini.esperar_a_todos()
 	_jugar(range(GameManager.PUESTOS))
+
+
+## [online] Lo que el anfitrión le cuenta a los invitados, y cómo lo muestran.
+func _estado_online() -> Dictionary:
+	return {"a": %Aviso.text, "t": %Tiempo.text if %Tiempo.visible else "", "q": _turno, "n": _toques}
+
+
+func _mostrar_online(estado: Dictionary) -> void:
+	%Aviso.text = estado.a
+	%Tiempo.visible = estado.t != ""
+	%Tiempo.text = estado.t
+	_turno_visible = estado.q
+	if str(_toques) != str(estado.n):
+		_toques.assign(estado.n)
+		_mostrar_tabla()
 
 
 ## [mixto-kurt] Cambia la cancha de la escena por la de esta partida (la partida después usa la misma).
@@ -118,7 +143,12 @@ func _poner_cancha() -> void:
 
 
 func _process(delta: float) -> void:
+	if _red_mini == null or _red_mini.es_anfitrion():
+		_turno_visible = _turno
 	if not _contando:
+		return
+	if _cpu == null and GameManager.humano_de(_turno).is_empty():
+		_terminar_turno()  # [online] el que dominaba se fue de la sala
 		return
 	_tiempo -= delta
 	%Tiempo.text = "%d s" % ceili(maxf(_tiempo, 0.0))
@@ -189,7 +219,7 @@ func _un_turno(puesto: int) -> void:
 		var control: Node = cuerpo.get_node("Control")
 		control.prefijo = humano.prefijo
 		control.mando = humano.mando if humano.mando >= 0 else 90
-		if mostrar_como_dominar and not _ya_explicado.has(puesto) and DisplayServer.get_name() != "headless":
+		if mostrar_como_dominar and _red_mini == null and not _ya_explicado.has(puesto) and DisplayServer.get_name() != "headless":
 			_ya_explicado[puesto] = true  # [mixto-kurt] la primera vez, cómo se domina (con sus teclas)
 			%Aviso.text = ""
 			var aviso := AVISO_DOMINAR.new()
@@ -197,6 +227,8 @@ func _un_turno(puesto: int) -> void:
 			aviso.mostrar(cuerpo.nombre_jugador, humano.prefijo, humano.mando, StreetUI.PLAYER_COLORS[puesto % StreetUI.PLAYER_COLORS.size()])
 			await aviso.listo
 		%Aviso.text = "%s: ¡levántala con Dominar!" % cuerpo.nombre_jugador
+		if _red_mini != null and _red_mini.es_remoto(puesto):
+			_red_mini.empezar_turno(puesto)
 		_quieto(cuerpo, false)
 	_turno = puesto
 	_tiempo = tiempo_por_turno
@@ -271,7 +303,7 @@ func _gestos_mientras_espera(cuerpo: Node) -> void:
 	var anterior := ""
 	while is_instance_valid(cuerpo) and cuerpo.is_inside_tree():
 		var modelo: Node = cuerpo.get_node("Cuerpo/Modelo")
-		var le_toca: bool = _turno >= 0 and _cuerpos[_turno] == cuerpo
+		var le_toca: bool = _turno_visible >= 0 and _cuerpos[_turno_visible] == cuerpo
 		var dura := 0.0  # lo que dura el gesto: la espera se cuenta después de que termina
 		var animador: AnimationPlayer = modelo.get("_kurt")
 		if not le_toca and modelo.has_method("gesto") and animador != null:

@@ -249,14 +249,27 @@ func ir_a_dominadas(lista_apariencias: Array) -> void:
 	_cambiar_escena(MINIJUEGO_DOMINADAS)
 
 
+## [online] Las dominadas antes de una partida online (systems/red.gd ya puso cancha, modo y personajes).
+func ir_a_dominadas_online(lista_humanos: Array) -> void:
+	humanos = lista_humanos
+	partida_lista = true
+	_asignar_mandos()
+	_cambiar_escena(MINIJUEGO_DOMINADAS)
+
+
 ## Terminó el minijuego de dominadas: guarda quién va al arco y muestra el tutorial (el tutorial después arranca la partida).
 func ir_al_tutorial(puesto_al_arco: int) -> void:
+	if red.en_partida:
+		empezar_con_arquero(puesto_al_arco)  # [online] sin tutorial: directo a la partida
+		return
 	empieza_al_arco = puesto_al_arco
 	_cambiar_escena(TUTORIAL)
 
 
 ## Arranca la partida con ese puesto al arco (al terminar el minijuego de dominadas, o "Otra partida" después de las patadas).
 func empezar_con_arquero(puesto_al_arco: int) -> void:
+	if red.mandar_a_todos("partida", puesto_al_arco):
+		return  # [online] cambia a todos; vuelve a entrar aquí en cada PC
 	empieza_al_arco = puesto_al_arco
 	partida_lista = true
 	_cambiar_escena(PARTIDA)
@@ -264,12 +277,16 @@ func empezar_con_arquero(puesto_al_arco: int) -> void:
 
 ## Al llegar a 25, desde la pantalla final: el que quedó al arco recibe las patadas.
 func ir_a_patadas(puesto_perdedor: int) -> void:
+	if red.mandar_a_todos("patadas", puesto_perdedor):
+		return
 	perdedor = puesto_perdedor
 	_cambiar_escena(MINIJUEGO_PATADAS)
 
 
 ## Castigo al final, otra opción: el paredón (pelotazos al que perdió). Se elige en la pantalla final.
 func ir_al_paredon(puesto_perdedor: int) -> void:
+	if red.mandar_a_todos("paredon", puesto_perdedor):
+		return
 	perdedor = puesto_perdedor
 	_cambiar_escena(MINIJUEGO_PAREDON)
 
@@ -338,6 +355,14 @@ func nombre_puesto(puesto: int) -> String:
 ## [online] Mi puesto (0 a 3): el que manejo en este PC. Offline, siempre el 0 (PLAYER 1, el de las cámaras 1A y 3.ª persona).
 func puesto_local() -> int:
 	return red.puesto_local() if red.en_partida else 0
+
+
+## Cambia de pantalla con la cortina de carga (las del online, que traen una cancha de fondo).
+func cambiar_con_carga(ruta: String, titulo: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		get_tree().change_scene_to_file(ruta)
+	else:
+		PANTALLA_CARGA.cargar(ruta, titulo)
 
 
 func reiniciar_partida() -> void:

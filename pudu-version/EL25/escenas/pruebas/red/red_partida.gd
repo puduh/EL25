@@ -145,7 +145,7 @@ func revisar_listos() -> void:
 	if not _esperando:
 		return
 	for miembro in _red.miembros:
-		if int(miembro.id) != _red.mi_id() and not int(miembro.id) in _red.listos:
+		if int(miembro.id) != 0 and int(miembro.id) != _red.mi_id() and not int(miembro.id) in _red.listos:
 			return
 	_partir()
 

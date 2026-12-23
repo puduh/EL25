@@ -15,8 +15,10 @@
 #   empezar_con_arquero, ir_al_menu), la cancha (grupo "cancha": area_de_juego dice dónde está el muro lateral),
 #   jugador.tscn (se crean aquí, con el Control apagado; el tiro es el golpe "patadon" para la animación de Kurt) y la
 #   pelota (pelota.tscn: su señal golpeada dice si le pegó). Señales: ninguna.
+# [online] En una partida online lo juega el anfitrión y los demás lo ven y mandan sus botones (red/red_minijuego.gd).
 extends Node3D
 
+const RED_MINIJUEGO := preload("res://escenas/pruebas/red/red_minijuego.gd")  # [online]
 const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 
 ## Muro lateral si la cancha no dice dónde está (x), y el centro del paredón a lo largo del muro (z; en las canchas
@@ -75,6 +77,10 @@ const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 @export var tono_quejido: float = 0.7
 @export var sonido_paso: AudioStream = preload("res://audio/efectos/menu_mover.wav")
 
+var _red_mini: Node = null  # [online] la copia por red; null = offline
+var _por_puesto: Array = []  # los muñecos en orden de puesto
+var _turno: int = -1  # puesto del que tira
+var _puesto_perdedor: int = -1
 var _muro_x: float = -8.0
 var _perdedor: CharacterBody3D
 var _prefijo_perdedor: String = ""  # botones del que perdió ("" = CPU: esquiva sola)
@@ -98,6 +104,8 @@ func _ready() -> void:
 		_muro_x = (cancha.area_de_juego as Rect2).position.x  # el muro de los grafitis de Kurt
 	var perdedor: int = GameManager.perdedor if GameManager.perdedor >= 0 else GameManager.PUESTOS - 1
 	var puestos: int = maxi(GameManager.participantes.size(), GameManager.PUESTOS)
+	_por_puesto.resize(puestos)
+	_puesto_perdedor = perdedor
 	_perdedor = _crear(perdedor, Vector3(_muro_x + despegue_muro, 0, centro_z), Vector3.LEFT)
 	_perdedor.velocidad = rapidez_esquive
 	_perdedor.fijar_mirada = true  # se corre de lado mirando el muro
@@ -113,13 +121,51 @@ func _ready() -> void:
 	%Botones.visible = false
 	%OtraPartida.pressed.connect(GameManager.empezar_con_arquero.bind(perdedor))
 	%VolverMenu.pressed.connect(GameManager.ir_al_menu)
-	$Pelota.golpeada.connect(_al_tocar_pelota)
 	_apagar_ayudas.call_deferred()
+	RED_MINIJUEGO.acomodar_botones(%OtraPartida, %VolverMenu)
+	_red_mini = RED_MINIJUEGO.agregar(self, _por_puesto, $Pelota, _estado_online, _mostrar_online)
+	if _red_mini != null:
+		if not _red_mini.es_anfitrion():
+			set_physics_process(false)
+			return  # [online] el invitado solo mira y manda sus botones
+		await _red_mini.esperar_a_todos()
+	$Pelota.golpeada.connect(_al_tocar_pelota)
 	_pelotazos(tiradores)
 
 
+## [online] Lo que el anfitrión le cuenta a los invitados, y cómo lo muestran.
+func _estado_online() -> Dictionary:
+	return {"a": %Aviso.text, "b": %Botones.visible, "m": %Marca.visible, "mz": %Marca.position.z}
+
+
+func _mostrar_online(estado: Dictionary) -> void:
+	%Aviso.text = estado.a
+	if estado.b and not %Botones.visible:
+		%Botones.visible = true
+		%VolverMenu.grab_focus()
+	%Marca.visible = estado.m
+	%Marca.position = Vector3(_muro_x + 0.05, altura_tiro, estado.mz)
+
+
+## Izquierda/derecha de un puesto: de este PC o del suyo.
+func _eje(puesto: int, prefijo: String) -> float:
+	if _red_mini != null and (_red_mini.es_remoto(puesto) or GameManager.humano_de(puesto).is_empty()):
+		return _red_mini.eje(puesto)
+	return Input.get_axis(prefijo + "izquierda", prefijo + "derecha")
+
+
+## [online] ¿El turno es de alguien de otro PC (o que se acaba de ir)?
+func _es_remoto() -> bool:
+	return _red_mini != null and _turno >= 0 and (_red_mini.es_remoto(_turno) or GameManager.humano_de(_turno).is_empty())
+
+
+func _process(_delta: float) -> void:
+	if _prefijo != "" and _es_remoto() and _red_mini.apreto(_turno):
+		_apreto = true
+
+
 func _unhandled_input(evento: InputEvent) -> void:
-	if _prefijo != "" and evento.is_action_pressed(_prefijo + "rematar"):
+	if _prefijo != "" and not _es_remoto() and evento.is_action_pressed(_prefijo + "rematar"):
 		_apreto = true
 
 
@@ -148,7 +194,7 @@ func _esquivar() -> void:
 		lado = 0.0
 	elif _prefijo_perdedor != "":
 		# De espaldas a la cámara mirando el muro (−X): su derecha en la pantalla es −Z.
-		lado = -Input.get_axis(_prefijo_perdedor + "izquierda", _prefijo_perdedor + "derecha")
+		lado = -_eje(_puesto_perdedor, _prefijo_perdedor)
 	else:
 		if ahora > _cambia_destino_ms:
 			_destino_cpu = centro_z + randf_range(-ancho_esquive, ancho_esquive)
@@ -171,7 +217,10 @@ func _pelotazos(tiradores: Array) -> void:
 	var marca := Vector3(_muro_x + distancia_tiro, 0, centro_z)
 	for t in tiradores:
 		var cuerpo: CharacterBody3D = t[1]
-		_prefijo = GameManager.humano_de(t[0]).get("prefijo", "")
+		_turno = t[0]
+		_prefijo = GameManager.humano_de(_turno).get("prefijo", "")
+		if _red_mini != null and _red_mini.es_remoto(_turno):
+			_red_mini.empezar_turno(_turno)
 		var fila: Vector3 = cuerpo.global_position
 		cuerpo.colocar(marca + Vector3(distancia_tirador, cuerpo.media_altura, 0))
 		cuerpo.mirar_hacia(Vector3.LEFT, true)
@@ -183,6 +232,7 @@ func _pelotazos(tiradores: Array) -> void:
 		await _esperar(1.2)
 		cuerpo.colocar(fila)
 	_prefijo = ""
+	_turno = -1
 	%Marca.visible = false
 	%Aviso.text = "¡LISTO! A %s le dieron %d de %d" % [_perdedor.nombre_jugador, aciertos, total]
 	%Botones.visible = true
@@ -206,6 +256,8 @@ func _un_pelotazo(cuerpo: CharacterBody3D, marca: Vector3) -> bool:
 	_tirar(Vector3(_muro_x, altura_tiro, apunta), rapidez)
 	if fuerza >= carga_para_fulgor:
 		$Pelota.get_node("Fulgor").encender()  # pateó bien: la pelota brilla
+		if _red_mini != null:
+			_red_mini.avisar("fulgor", [])
 	_sonar(sonido_tiro)
 	var hasta := Time.get_ticks_msec() + 2000
 	while Time.get_ticks_msec() < hasta and not _le_pego and $Pelota.global_position.x > _muro_x + 0.25:
@@ -262,7 +314,7 @@ func _apuntar(cuerpo: CharacterBody3D, marca: Vector3, rapidez: float) -> float:
 	var inicio := Time.get_ticks_msec()
 	while not _apreto and Time.get_ticks_msec() - inicio < int(tiempo_apuntar * 1000.0):
 		await get_tree().process_frame
-		var lado := -Input.get_axis(_prefijo + "izquierda", _prefijo + "derecha")  # derecha en pantalla = −Z
+		var lado := -_eje(_turno, _prefijo)  # derecha en pantalla = −Z
 		apunta = clampf(apunta + lado * rapidez_mira * get_process_delta_time(),
 				centro_z - ancho_esquive - 0.5, centro_z + ancho_esquive + 0.5)
 		%Marca.position.z = apunta
@@ -322,6 +374,7 @@ func _crear(puesto: int, lugar: Vector3, mira: Vector3) -> CharacterBody3D:
 	cuerpo.get_node("Control").process_mode = Node.PROCESS_MODE_DISABLED
 	cuerpo.colocar(lugar + Vector3.UP * cuerpo.media_altura)
 	cuerpo.mirar_hacia(mira, true)
+	_por_puesto[puesto] = cuerpo
 	return cuerpo
 
 
@@ -329,18 +382,14 @@ func _animar(cuerpo: Node, metodo: String, animacion: String) -> void:
 	var modelo := cuerpo.get_node_or_null("Cuerpo/Modelo") if is_instance_valid(cuerpo) else null
 	if animacion != "" and modelo != null and modelo.has_method(metodo):
 		modelo.call(metodo, animacion)
+		if _red_mini != null:
+			_red_mini.avisar("animar", [_por_puesto.find(cuerpo), metodo, animacion])
 
 
 func _sonar(sonido: AudioStream, tono: float = 1.0) -> void:
-	if sonido == null:
-		return
-	var reproductor := AudioStreamPlayer.new()
-	reproductor.stream = sonido
-	reproductor.pitch_scale = tono
-	reproductor.bus = &"Efectos"
-	add_child(reproductor)
-	reproductor.finished.connect(reproductor.queue_free)
-	reproductor.play()
+	RED_MINIJUEGO.sonar(self, sonido, tono)
+	if _red_mini != null and sonido != null:
+		_red_mini.avisar("sonar", [sonido.resource_path, tono])
 
 
 func _esperar(segundos: float) -> void:

@@ -13,8 +13,10 @@
 #   jugador.tscn (se crean aquí; su Control queda apagado y la patada es el golpe "patadon": modelo_kurt.gd hace el "shoot" de Kurt) y Barras (barras_patada.gd).
 # [mixto-kurt] Se juega en la cancha de Kurt de la partida (sin autos) y con animaciones de Kurt: el que perdió espera
 #   lamentándose, acusa el golpe ("hit") y el que pega una perfecta la festeja (modelo_kurt.gd: gesto, quieto_con).
+# [online] En una partida online lo juega el anfitrión y los demás lo ven y mandan sus apretones (red/red_minijuego.gd).
 extends Node3D
 
+const RED_MINIJUEGO := preload("res://escenas/pruebas/red/red_minijuego.gd")  # [online]
 const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 
 ## Donde está el que perdió (sus pies), mirando al arco (−Z).
@@ -87,7 +89,12 @@ const JUGADOR := preload("res://escenas/pruebas/jugador/jugador.tscn")
 @export var sonido_caida: AudioStream = preload("res://audio/efectos/bote_2.wav")
 @export var sonido_al_aire: AudioStream = preload("res://audio/efectos/pase_1.wav")
 
+var _red_mini: Node = null  # [online] la copia por red; null = offline
+var _por_puesto: Array = []  # los muñecos en orden de puesto
+var _turno: int = -1  # puesto del que patea
+var _luz_online: OmniLight3D  # invitado: el brillo del que patea
 var _perdedor: CharacterBody3D
+var _humano_al_empezar_remoto := false  # [online] el turno empezó con alguien de otro PC
 var _apreto: bool = false  # el que tiene el turno apretó Remate (lo pone _unhandled_input)
 var _flecha_al_apretar: float = 0.0  # dónde estaba la flecha justo al apretar
 var _prefijo: String = ""  # botones del que patea ("" = CPU)
@@ -103,6 +110,7 @@ func _ready() -> void:
 		auto.queue_free()
 	var perdedor: int = GameManager.perdedor if GameManager.perdedor >= 0 else GameManager.PUESTOS - 1
 	var puestos: int = maxi(GameManager.participantes.size(), GameManager.PUESTOS)
+	_por_puesto.resize(puestos)
 	_perdedor = _crear(perdedor, lugar_perdedor)
 	var pateadores: Array = range(puestos).filter(func(p): return p != perdedor)
 	for i in pateadores.size():
@@ -114,7 +122,54 @@ func _ready() -> void:
 	%OtraPartida.pressed.connect(GameManager.empezar_con_arquero.bind(perdedor))
 	%VolverMenu.pressed.connect(GameManager.ir_al_menu)
 	_apagar_ayudas.call_deferred()
+	RED_MINIJUEGO.acomodar_botones(%OtraPartida, %VolverMenu)
+	_red_mini = RED_MINIJUEGO.agregar(self, _por_puesto, null, _estado_online, _mostrar_online)
+	if _red_mini != null:
+		if not _red_mini.es_anfitrion():
+			return  # [online] el invitado solo mira y manda sus apretones
+		await _red_mini.esperar_a_todos()
 	_patadas(pateadores)
+
+
+## [online] Lo que el anfitrión le cuenta a los invitados, y cómo lo muestran.
+func _estado_online() -> Dictionary:
+	return {"a": %Aviso.text, "b": %Botones.visible, "q": _turno, "vt": %Barras.ver_timing, "vb": %Barras.ver_bombeo,
+			"ac": %Barras.aciertos, "bo": %Barras.bombeo}
+
+
+func _mostrar_online(estado: Dictionary) -> void:
+	%Aviso.text = estado.a
+	if estado.b and not %Botones.visible:
+		%Botones.visible = true
+		%VolverMenu.grab_focus()
+	if estado.q != _turno:
+		_turno = estado.q
+		_pateador = _por_puesto[_turno] if _turno >= 0 else null
+		if _luz_online != null:
+			_luz_online.queue_free()
+			_luz_online = null
+		if _pateador != null:
+			_luz_online = _nueva_luz()
+			_pateador.add_child(_luz_online)
+			_poner_barra()
+	%Barras.ver_timing = estado.vt
+	%Barras.ver_bombeo = estado.vb
+	%Barras.aciertos = estado.ac
+	%Barras.bombeo = estado.bo
+	if _luz_online != null:
+		_luz_online.light_energy = brillo_maximo * (0.45 * %Barras.aciertos.count(true) / 3.0 + %Barras.bombeo)
+
+
+func _nueva_luz() -> OmniLight3D:
+	var luz := OmniLight3D.new()
+	luz.light_color = Color(1, 0.6, 0.15)
+	luz.light_energy = 0.0
+	luz.omni_range = 2.5
+	return luz
+
+
+func _poner_barra() -> void:
+	%Barras.pies_timing = $Camara.unproject_position(lugar_perdedor + Vector3(0, 0, distancia_patada + distancia_barra))
 
 
 ## [mixto-kurt] El castigo se hace en la cancha de Kurt de la partida que se acaba de jugar (si no hay, una al azar),
@@ -134,17 +189,27 @@ func _poner_cancha() -> void:
 
 
 func _unhandled_input(evento: InputEvent) -> void:
-	if _prefijo != "" and evento.is_action_pressed(_prefijo + "rematar"):
+	if _prefijo != "" and not _es_remoto() and evento.is_action_pressed(_prefijo + "rematar"):
 		_apreto = true
 		_flecha_al_apretar = %Barras.flecha
 
 
+## [online] ¿El que patea juega desde otro PC?
+func _es_remoto() -> bool:
+	return _red_mini != null and _turno >= 0 and _humano_al_empezar_remoto
+
+
 func _process(delta: float) -> void:
+	if _prefijo != "" and _es_remoto() and _red_mini.apreto(_turno):
+		_apreto = true
+		_flecha_al_apretar = _red_mini.flecha(_turno)
 	if _pateador != null:
 		%Barras.pies = $Camara.unproject_position(_pateador.global_position - Vector3(0, _pateador.media_altura, 0))
 	if %Barras.ver_timing:
 		_flecha_t += delta * velocidad_barra
 		%Barras.flecha = pingpong(_flecha_t, 1.0)
+		if _red_mini != null:
+			_red_mini.flecha_ahora = %Barras.flecha
 
 
 func _physics_process(_delta: float) -> void:
@@ -180,12 +245,17 @@ func _patadas(pateadores: Array) -> void:
 	await _esperar(2.0)
 	for i in total:
 		var cuerpo: CharacterBody3D = pateadores[i][1]
-		_prefijo = GameManager.humano_de(pateadores[i][0]).get("prefijo", "")
+		_turno = pateadores[i][0]
+		_prefijo = GameManager.humano_de(_turno).get("prefijo", "")
+		_humano_al_empezar_remoto = _red_mini != null and _red_mini.es_remoto(_turno)
+		if _humano_al_empezar_remoto:
+			_red_mini.empezar_turno(_turno)
 		await _una_patada(cuerpo)
 		await _esperar(1.5)
 		_perdedor_de_pie()
 		cuerpo.colocar(Vector3(cuerpo.global_position.x + 2.5 * (1 if i % 2 == 0 else -1), cuerpo.media_altura, fila_z))
 	_prefijo = ""
+	_turno = -1
 	%Aviso.text = "¡LISTO! %s quedó con la raja ardiendo" % _perdedor.nombre_jugador
 	%Botones.visible = true
 	%OtraPartida.grab_focus()
@@ -195,13 +265,10 @@ func _una_patada(cuerpo: CharacterBody3D) -> void:
 	var detras := lugar_perdedor + Vector3(0, cuerpo.media_altura, distancia_patada)
 	cuerpo.colocar(detras)
 	cuerpo.mirar_hacia(Vector3.FORWARD, true)
-	var luz := OmniLight3D.new()
-	luz.light_color = Color(1, 0.6, 0.15)
-	luz.light_energy = 0.0
-	luz.omni_range = 2.5
+	var luz := _nueva_luz()
 	cuerpo.add_child(luz)
 	_pateador = cuerpo
-	%Barras.pies_timing = $Camara.unproject_position(lugar_perdedor + Vector3(0, 0, distancia_patada + distancia_barra))
+	_poner_barra()
 	# FASE 1: timing, 3 apretones; con cada uno retrocede un paso (toma vuelo).
 	var quien := "¡aprieta REMATE en lo verde!" if _prefijo != "" else "apuntando…"
 	%Aviso.text = "%s: %s" % [cuerpo.nombre_jugador, quien]
@@ -355,15 +422,9 @@ func _perdedor_de_pie() -> void:
 
 
 func _sonar(sonido: AudioStream, tono: float = 1.0) -> void:
-	if sonido == null:
-		return
-	var reproductor := AudioStreamPlayer.new()
-	reproductor.stream = sonido
-	reproductor.pitch_scale = tono
-	reproductor.bus = &"Efectos"
-	add_child(reproductor)
-	reproductor.finished.connect(reproductor.queue_free)
-	reproductor.play()
+	RED_MINIJUEGO.sonar(self, sonido, tono)
+	if _red_mini != null and sonido != null:
+		_red_mini.avisar("sonar", [sonido.resource_path, tono])
 
 
 func _esperar(segundos: float) -> void:
@@ -381,6 +442,7 @@ func _crear(puesto: int, lugar: Vector3) -> CharacterBody3D:
 	cuerpo.get_node("Control").process_mode = Node.PROCESS_MODE_DISABLED
 	cuerpo.colocar(lugar + Vector3.UP * cuerpo.media_altura)
 	cuerpo.mirar_hacia(Vector3.FORWARD, true)
+	_por_puesto[puesto] = cuerpo
 	return cuerpo
 
 
@@ -390,6 +452,8 @@ func _animar(cuerpo: Node, metodo: String, animacion: String) -> void:
 	var modelo := cuerpo.get_node_or_null("Cuerpo/Modelo") if is_instance_valid(cuerpo) else null
 	if animacion != "" and modelo != null and modelo.has_method(metodo):
 		modelo.call(metodo, animacion)
+		if _red_mini != null:
+			_red_mini.avisar("animar", [_por_puesto.find(cuerpo), metodo, animacion])
 
 
 ## Las zonas de colores y textos de depuración (grupo "ayudas_visuales") no se ven en el minijuego.

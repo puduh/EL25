@@ -3,8 +3,11 @@
 #   "PLAYER 3, TE GANASTE 3 PATADAS EN LA RAJA"  (patadas = cantidad de jugadores − 1).
 # Mientras se anuncia, suena la hinchada gritando (hinchada_final.wav).
 # Después: ¡A las patadas! o Al paredón (dos castigos a elegir, escenas aparte), Revancha (misma partida) o Volver al menú.
+# [online] Los castigos, la revancha y "Volver a la sala" los elige el anfitrión y van todos; el invitado puede salir.
 # Depende de: Puntos (puntos_25.gd), grupos "arquero" y "jugadores", GameManager (autoload).
 extends CanvasLayer
+
+const RED_MINIJUEGO := preload("res://escenas/pruebas/red/red_minijuego.gd")  # [online]
 
 ## De aquí sale la señal llegaron_a_la_meta.
 @export var puntos: Node
@@ -64,13 +67,22 @@ func _al_terminar() -> void:
 	GameManager.perdedor = _puesto_perdedor  # en la revancha juega con la etiqueta de perdedor
 	%APatadas.visible = _puesto_perdedor >= 0
 	_al_paredon.visible = _puesto_perdedor >= 0
-	if GameManager.red.en_partida:  # [online] los castigos todavía no son online; la revancha la da el anfitrión
-		%APatadas.visible = false
-		_al_paredon.visible = false
-		%Revancha.visible = GameManager.red.es_anfitrion()
+	if GameManager.red.en_partida:  # [online] decide el anfitrión
+		if GameManager.red.es_anfitrion():
+			RED_MINIJUEGO.boton_sala(%VolverMenu)
+			%Botones.add_theme_constant_override("separation", 6)  # son 5 botones: más chicos para que quepan
+			for boton in %Botones.get_children():
+				boton.add_theme_font_size_override("font_size", 19)
+		else:
+			%APatadas.visible = false
+			_al_paredon.visible = false
+			%Revancha.visible = false
+			%VolverMenu.text = "Salir de la sala"
 	var patadas: int = get_tree().get_nodes_in_group("jugadores").size() - 1
 	var nombre: String = str(arquero.get("nombre_jugador")).get_slice(" (", 0)
 	%Texto.text = "%s\nTE GANASTE %d %s EN LA RAJA" % [nombre, patadas, "PATADA" if patadas == 1 else "PATADAS"]
+	if GameManager.red.en_partida and not GameManager.red.es_anfitrion():
+		%Texto.text += "\n(el anfitrión elige el castigo)"
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_poner_camara(arquero)
@@ -104,7 +116,8 @@ func _animar() -> void:
 	tween.tween_property(%Texto, "modulate:a", 1.0, 0.8)
 	tween.tween_interval(duracion - 1.4)
 	tween.tween_property(%Botones, "modulate:a", 1.0, 0.4)
-	tween.tween_callback((%APatadas if %APatadas.visible else %Revancha).grab_focus)
+	var primero: Button = %APatadas if %APatadas.visible else (%Revancha if %Revancha.visible else %VolverMenu)
+	tween.tween_callback(primero.grab_focus)
 
 
 ## La hinchada suena una vez, mientras aparece el anuncio (el juego está en pausa: esta pantalla sigue andando).

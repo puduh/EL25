@@ -1,9 +1,12 @@
 # red.gd — JUEGO ONLINE por Steam: la conexión y la sala. NO es otro autoload: GameManager lo crea como hijo suyo
 # (nodo "Red") y se usa como GameManager.red.
-# LARGO (~480 líneas): conexión, sala (con cancha, modo y personajes) y arranque de la partida van juntos en el prototipo. En la versión base: la sala
+# LARGO (~560 líneas): conexión, sala (con cancha, modo y personajes) y arranque de la partida van juntos en el prototipo. En la versión base: la sala
 #   (lobby de Steam) en su propio script y la conexión aparte.
 # CÓMO FUNCIONA: un PC es el ANFITRIÓN: crea la sala en Steam y corre el partido de verdad (pelota, física, árbitro).
 #   Los demás son INVITADOS: buscan la sala, entran, mandan sus botones y dibujan lo que manda el anfitrión.
+# ORDEN (2026-12-23): sala → selección de personaje, de a uno (ui/online/seleccion.tscn) → dominadas (deciden quién parte al
+#   arco; se apagan en la sala) → partida → pantalla final → castigo (patadas o pelotazos), revancha o VOLVER A LA SALA.
+#   Los minijuegos los copia escenas/pruebas/red/red_minijuego.gd. Todo lo decide el anfitrión (mandar_a_todos()).
 #   El partido en sí lo copia escenas/pruebas/red/red_partida.gd. Hasta 4 jugadores; los puestos libres los juega la IA.
 # STEAM: complemento GodotSteam (addons/godotsteam/, solo Windows) con el número de juego de PRUEBA de Valve (480,
 #   "Spacewar": en Steam aparece "Jugando a Spacewar"). Cuando EL25 tenga su propio App ID, se cambia APP_ID y listo.
@@ -22,12 +25,13 @@ signal salas_encontradas(salas: Array)
 ## Número de juego en Steam. 480 = el de prueba de Valve (gratis). El propio de EL25 cuesta USD 100 (Steam Direct).
 const APP_ID := 480
 ## Súbelo cuando cambie lo que se manda por red: así no se juntan dos versiones distintas del juego.
-const VERSION := "el25-red-3"  # [mixto-kurt] 2: la foto lleva los autos y peatones de la Calle · 3: cancha, modo y personaje en la sala
+const VERSION := "el25-red-4"  # [mixto-kurt] 2: la foto lleva los autos y peatones de la Calle · 3: cancha, modo y personaje en la sala · 4: selección por turnos, dominadas y castigos online
 ## Los personajes de Kurt que se eligen en la sala (fila "Tu jugador").
 const PERSONAJES: Array = preload("res://escenas/pruebas/jugador/modelo/modelo_kurt.gd").PERSONAJES_KURT
 const MAX_JUGADORES := 4
 const PUERTO_PRUEBA := 7425
 const ESCENA_SALA := "res://ui/online/online.tscn"
+const ESCENA_SELECCION := "res://ui/online/seleccion.tscn"
 
 ## Hay conexión: sala creada (anfitrión) o unido a una (invitado).
 var activa: bool = false
@@ -41,6 +45,8 @@ var miembros: Array = []
 ## Cancha ("" = al azar) y modo de la sala: los elige el anfitrión en la sala y los ven todos.
 var cancha_sala: String = ""
 var modo_sala: String = "Clásico"
+## ANFITRIÓN: true = antes de la partida se juegan las dominadas (el que hace menos parte al arco).
+var dominadas_sala: bool = true
 ## Modo de prueba escondido: "" (Steam), "anfitrion" o "invitado".
 var prueba: String = ""
 ## Último aviso para mostrar en la sala (por ejemplo "El anfitrión cerró la sala").
@@ -54,6 +60,8 @@ var unirse_pendiente: int = 0
 
 var _steam: Object = null
 var _lobby_id: int = 0
+var _se_fue_puesto: int = -1
+var _aplicando: bool = false  # este PC está obedeciendo un cambio de pantalla del anfitrión
 var _empezar_con: int = 0  # modo de prueba: empieza solo al juntarse estos jugadores
 
 
@@ -252,12 +260,26 @@ func _al_irse(id: int) -> void:
 		return
 	for i in miembros.size():
 		if miembros[i].id == id:
-			miembros.remove_at(i)
+			if en_partida:  # su puesto queda (vacío): si se borrara, los demás invitados cambiarían de jugador
+				miembros[i].id = 0
+				miembros[i].nombre = ""
+				if i < GameManager.humanos.size():
+					_se_fue_puesto = i
+			else:
+				miembros.remove_at(i)
 			break
 	if partida != null:
 		partida.se_fue(id)  # su jugador pasa a la IA
-	else:
+	if _se_fue_puesto >= 0 and _se_fue_puesto < GameManager.humanos.size():
+		GameManager.humanos[_se_fue_puesto] = {}  # desde ahora ese puesto es de la CPU
+	_se_fue_puesto = -1
+	if not en_partida:
 		_enviar_miembros()
+
+
+## Los que siguen conectados (al volver a la sala o en la revancha, los que se fueron dejan su puesto).
+func _sacar_a_los_que_se_fueron() -> void:
+	miembros = miembros.filter(func(m): return int(m.id) != 0)
 
 
 func _enviar_miembros() -> void:
@@ -272,7 +294,7 @@ func _miembros(lista: Array, cancha: String, modo: String) -> void:
 	cancha_sala = cancha
 	modo_sala = modo
 	if recien_entro:
-		estado_cambio.emit("Estás en la sala. Elige tu jugador y espera a que el anfitrión empiece.")
+		estado_cambio.emit("Estás en la sala. Espera a que el anfitrión empiece: ahí eligen jugador, de a uno.")
 	miembros_cambiaron.emit()
 
 
@@ -361,20 +383,88 @@ func nombre_de_puesto(puesto: int) -> String:
 
 # ---------------------------------------------------------------- Partida
 
-## ANFITRIÓN: empieza la partida para todos (cancha y modo del menú; "Al azar" se sortea aquí, una para todos).
+## ANFITRIÓN, botón EMPEZAR: primero la selección de personaje, de a uno. Al terminar, ella llama a terminar_seleccion().
 func empezar() -> void:
-	if not es_anfitrion():
+	if not es_anfitrion() or en_partida:
 		return
+	_a_la_seleccion.rpc(miembros, cancha_sala)
+
+
+@rpc("authority", "call_local", "reliable")
+func _a_la_seleccion(lista: Array, cancha: String) -> void:
+	miembros = lista
+	cancha_sala = cancha
+	en_partida = true
+	listos = []
+	get_tree().paused = false
+	GameManager.cambiar_con_carga(ESCENA_SELECCION, "Elige tu jugador")
+
+
+## ANFITRIÓN: ya eligieron todos (personajes por puesto): a las dominadas o a la partida.
+func terminar_seleccion(personajes: Dictionary) -> void:
+	for puesto in personajes:
+		miembros[puesto].personaje = personajes[puesto]
+	# sin dominadas, el arquero que parte se sortea (uno para todos los PC)
+	_partir(dominadas_sala, -1 if dominadas_sala else randi() % GameManager.PUESTOS)
+
+
+## ANFITRIÓN: arma la partida para todos ("Al azar" se sortea aquí, una cancha para todos).
+func _partir(con_dominadas: bool, al_arco := -1) -> void:
 	var cancha: String = cancha_sala
 	if cancha == "" or not cancha in GameManager.canchas_disponibles():
 		cancha = GameManager.canchas_disponibles().pick_random()
 	_empezar.rpc({"cancha": cancha, "modo": modo_sala, "miembros": miembros,
-			"perdedor": GameManager.perdedor if en_partida else -1})
+			"perdedor": GameManager.perdedor, "dominadas": con_dominadas, "al_arco": al_arco})
 
 
 ## Revancha (desde la pausa o la pantalla final): la misma sala, de nuevo.
 func reiniciar() -> void:
-	empezar()
+	if es_anfitrion() and en_partida:
+		_sacar_a_los_que_se_fueron()
+		_partir(false)
+
+
+## ANFITRIÓN: cambia a todos de pantalla (castigo, u otra partida con ese puesto al arco). Lo llama GameManager:
+## devuelve true si la partida es online (entonces GameManager no hace nada más: llega por aquí a todos, él incluido).
+func mandar_a_todos(que: String, puesto: int) -> bool:
+	if not en_partida or _aplicando:
+		return false
+	if es_anfitrion():
+		_ir.rpc(que, puesto)
+	return true
+
+
+@rpc("authority", "call_local", "reliable")
+func _ir(que: String, puesto: int) -> void:
+	listos = []
+	_aplicando = true
+	match que:
+		"partida":
+			GameManager.empezar_con_arquero(puesto)
+		"patadas":
+			GameManager.ir_a_patadas(puesto)
+		"paredon":
+			GameManager.ir_al_paredon(puesto)
+	_aplicando = false
+
+
+## ANFITRIÓN: todos de vuelta a la sala, sin cortar la conexión, para armar otra partida (o invitar a más amigos).
+func volver_a_la_sala() -> void:
+	if not es_anfitrion():
+		return
+	_sacar_a_los_que_se_fueron()
+	_a_la_sala.rpc(miembros)
+
+
+@rpc("authority", "call_local", "reliable")
+func _a_la_sala(lista: Array) -> void:
+	miembros = lista
+	en_partida = false
+	listos = []
+	aviso = "De vuelta en la sala. " + ("Cuando estén listos, EMPEZAR." if es_anfitrion() else "Espera a que el anfitrión empiece.")
+	GameManager.limpiar_partida()
+	get_tree().paused = false
+	GameManager.cambiar_con_carga(ESCENA_SALA, "Volviendo a la sala")
 
 
 @rpc("authority", "call_local", "reliable")
@@ -396,7 +486,11 @@ func _empezar(config: Dictionary) -> void:
 			humanos.append({"prefijo": "p1_", "mando": _mi_mando() if mio else -1, "red": int(miembros[puesto].id)})
 		else:
 			humanos.append({})  # lo juega la IA
-	GameManager.empezar_partida(humanos)
+	GameManager.empieza_al_arco = config.get("al_arco", -1)
+	if config.get("dominadas", false):
+		GameManager.ir_a_dominadas_online(humanos)
+	else:
+		GameManager.empezar_partida(humanos)
 
 
 ## El mando de este PC: el primero conectado (no siempre es el 0: depende de cómo Windows o Steam los numeran).
@@ -455,7 +549,7 @@ func enviar_entrada(paquete: Dictionary) -> void:
 
 @rpc("any_peer", "unreliable_ordered")
 func _entrada(paquete: Dictionary) -> void:
-	if partida != null:
+	if partida != null and partida.has_method("recibir_entrada"):
 		partida.recibir_entrada(multiplayer.get_remote_sender_id(), paquete)
 
 
@@ -466,8 +560,33 @@ func enviar_foto(foto: PackedFloat32Array) -> void:
 
 @rpc("authority", "unreliable_ordered")
 func _foto(foto: PackedFloat32Array) -> void:
-	if partida != null:
+	if partida != null and partida.has_method("recibir_foto"):
 		partida.recibir_foto(foto)
+
+
+## ANFITRIÓN → INVITADOS: la foto de un minijuego (red_minijuego.gd): posiciones y lo que muestra su pantalla.
+func enviar_foto_minijuego(foto: PackedFloat32Array, estado: Dictionary) -> void:
+	_foto_minijuego.rpc(foto, estado)
+
+
+@rpc("authority", "unreliable_ordered")
+func _foto_minijuego(foto: PackedFloat32Array, estado: Dictionary) -> void:
+	if partida != null and partida.has_method("recibir_foto_minijuego"):
+		partida.recibir_foto_minijuego(foto, estado)
+
+
+## INVITADO → ANFITRIÓN: un pedido que no se puede perder (la selección de personaje: "mover" o "elegir").
+func pedir(que: String, valor: int) -> void:
+	if es_anfitrion():
+		partida.recibir_pedido(mi_id(), que, valor)
+	elif activa:
+		_pedido.rpc_id(1, que, valor)
+
+
+@rpc("any_peer", "reliable")
+func _pedido(que: String, valor: int) -> void:
+	if partida != null and partida.has_method("recibir_pedido"):
+		partida.recibir_pedido(multiplayer.get_remote_sender_id(), que, valor)
 
 
 ## ANFITRIÓN → INVITADOS: un aviso (señal) que tiene que repetirse en los invitados.

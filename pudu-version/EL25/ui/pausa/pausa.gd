@@ -3,9 +3,11 @@
 # Este nodo sigue funcionando con el juego en pausa (Process → Mode = Always).
 # Si otro ya pausó el juego (la pantalla final), la tecla no hace nada.
 # [online] En una partida online no congela el juego y Reiniciar solo aparece en el anfitrión.
+# [online] El anfitrión tiene además "Volver a la sala" (lleva a todos a la sala para armar otra partida).
 # Depende de: GameManager (autoload) y ui/opciones/opciones.tscn.
 extends CanvasLayer
 
+const RED_MINIJUEGO := preload("res://escenas/pruebas/red/red_minijuego.gd")  # [online]
 const OPCIONES := preload("res://ui/opciones/opciones.tscn")
 
 ## Tecla que pausa (además de Start del mando).
@@ -21,6 +23,8 @@ func _ready() -> void:
 	%Reiniciar.pressed.connect(GameManager.reiniciar_partida)
 	%Opciones.pressed.connect(_abrir_opciones)
 	%VolverMenu.pressed.connect(GameManager.ir_al_menu)
+	if GameManager.red.en_partida and GameManager.red.es_anfitrion():
+		RED_MINIJUEGO.boton_sala(%VolverMenu)
 
 
 func _input(evento: InputEvent) -> void:
