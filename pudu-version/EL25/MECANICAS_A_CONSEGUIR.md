@@ -348,7 +348,7 @@ Se hace **una cosa por tarea**; al terminar, se borra de aquí y se anota en su 
 - **Modelo del perro** de la Calle (hoy hecho con formas simples).
 
 **Compatibilidad**
-- **Linux y Mac**: están las plantillas de exportación. Faltan las plantillas de Godot de cada sistema, los archivos de Steam (GodotSteam 4.24) de cada uno y probar en un equipo real.
+- **Linux y Mac** ✅ armadas el 2026-12-23 (quedaron en `builds/`, que no se sube). Falta probarlas en un equipo real. Para armarlas de nuevo hay que bajar otra vez las plantillas de Godot 4.7.2 y copiar `linux64/` y `osx/` de GodotSteam 4.24 en `addons/godotsteam/`. La de Mac además pide prender Ajustes del proyecto → *Import ETC2 ASTC*: hacerlo en una copia del proyecto, porque vuelve a importar todas las texturas.
 
 **Flujo de trabajo**
 - `ui/menu_inicio/menu_inicio.tscn` ya no existe (se borró el 2026-12-13): si Godot la recrea es porque quedó abierta en una pestaña del editor; se cierra la pestaña. `ui/tema.tres`: Godot le agrega los `uid` que le faltan. El 2026-12-23 se subió una vez así, igual que `Testing3d.tscn` (con el visto bueno de Pudú), para que Godot deje de marcarlos. Si vuelven a aparecer cambiados sin que nadie los tocara, no se suben (*Discard changes* en GitHub Desktop).
