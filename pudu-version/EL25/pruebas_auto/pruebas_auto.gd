@@ -3,6 +3,7 @@
 # revisa que lo importante siga funcionando (levantar, buffer, doble toque, puntos, quemar, saque).
 # Cómo usarla: abrir pruebas_auto/pruebas_auto.tscn y apretar F6. El resultado sale en pantalla y en Salida.
 # Sin pantalla (Claude, antes de cada commit): Godot --headless res://pruebas_auto/pruebas_auto.tscn
+#   (en dos mitades a la vez, más rápido: agregar  -- --parte=1  en una ventana y  -- --parte=2  en otra)
 #   → al terminar cierra Godot; el código de salida es la cantidad de pruebas que fallaron (0 = todo bien).
 # No es parte del juego: no la usa ninguna otra escena. Cuando una regla cambia A PROPÓSITO, se cambia aquí.
 # AISLADA: para quitarlas basta borrar la carpeta pruebas_auto/ (desde Godot) y el párrafo "Pruebas automáticas"
@@ -55,6 +56,17 @@ func _correr() -> void:
 	_arquero.soltar_pelota()  # el juego empieza con la pelota en las manos del arquero; las pruebas la quieren suelta
 	_piso = _pj.global_position.y - _pj.media_altura
 	_anotar("PRUEBAS AUTOMÁTICAS")
+	var args := OS.get_cmdline_user_args()
+	if not "--parte=2" in args:
+		await _parte_1()
+	if not "--parte=1" in args:
+		await _parte_2()
+	_anotar("\nRESULTADO: %s" % ("TODO BIEN ✔" if _fallas == 0 else "%d FALLARON ✘" % _fallas))
+	if DisplayServer.get_name() == "headless":
+		get_tree().quit(_fallas)
+
+
+func _parte_1() -> void:
 	await _limpiar()
 	_revisar("Levantar en el punto dulce pasa sobre la cabeza", await _levantar(Vector3(0, 0, -0.45)) >= altura_cabeza)
 	await _limpiar()
@@ -66,11 +78,17 @@ func _correr() -> void:
 	await _limpiar()
 	_revisar("Gol de cabeza suma 10; normal y volea, 5 (es el mismo gol)", _goles(0, ["remate frente", "remate pies", "remate volea"]) == [10, 5, 5])
 	await _limpiar()
-	_revisar("Del 20 en adelante: todo gol vale 1 (normal, volea, cabeza, taco o chilena)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [1] and _goles(20, ["taco"]) == [1] and _goles(20, ["remate chilena"]) == [1] and _goles(24, ["taco"]) == [1])
+	_revisar("Del 20 en adelante: normal 1, cabeza y taco 2, chilena 3 (sin pasar de 25)", _goles(20, ["remate pies"]) == [1] and _goles(20, ["remate volea"]) == [1] and _goles(20, ["remate frente"]) == [2] and _goles(20, ["taco"]) == [2] and _goles(20, ["remate chilena"]) == [3] and _goles(24, ["taco"]) == [1])
 	await _limpiar()
-	_revisar("Antes del 20 suma todo: de 15, una chilena llega a 30 (gana)", _goles(15, ["remate chilena"]) == [15])
+	_revisar("Antes del 20, solo la chilena pasa de 20: de 15, cabeza llega a 20 y chilena a 25", _goles(15, ["remate frente"]) == [5] and _goles(18, ["remate pies"]) == [2] and _goles(15, ["remate chilena"]) == [10] and _goles(5, ["remate chilena"]) == [15])
 	await _limpiar()
-	_revisar("Quemar solo del 20 al 24", await _quemar())
+	_revisar("El autor del gol es el de ESTE gol (no el del anterior)", _autor_del_gol())
+	await _limpiar()
+	_revisar("Entre jugadas (después de un gol) el arquero no toma la pelota: no se le devuelve al lanzarla", await _manos_cerradas())
+	await _limpiar()
+	_revisar("Falta: el juego se congela un momento y sigue solo, con el culpable al arco", await _pausa_de_falta())
+	await _limpiar()
+	_revisar("Quemar solo del 15 al 24", await _quemar())
 	await _limpiar()
 	_revisar("Arquero con la pelota: pase = saque", await _saque())
 	await _limpiar()
@@ -104,6 +122,9 @@ func _correr() -> void:
 	_revisar("Globo: mantener pase + apretar dominar = pase alto (pasa sobre la cabeza), y uno solo", await _globo())
 	await _limpiar()
 	_revisar("Toque perfecto destella y toque malo no", await _destello())
+
+
+func _parte_2() -> void:
 	await _limpiar()
 	_revisar("IA: levanta la pelota y le da un pase al compañero", await _ia_levanta_y_pasa())
 	await _limpiar()
@@ -129,6 +150,10 @@ func _correr() -> void:
 	await _limpiar()
 	_revisar("Taco corriendo con teclado (S): igual sale taco", await _taco_corriendo(false))
 	await _limpiar()
+	_revisar("Taco con dos botones: manteniendo Pase, Atajar = taco hacia la espalda (aunque la pelota esté adelante) y con fuerza", await _taco_dos_botones())
+	await _limpiar()
+	_revisar("Fuera más atrás: la zona se corre detrás de la línea lo que diga Retroceso Fuera", _fuera_atras())
+	await _limpiar()
 	_revisar("Giro fino con teclado: un toque corto gira un poco y se queda ahí (no solo 8 direcciones)", await _giro_fino())
 	await _limpiar()
 	_revisar("Mando: X del mando 1 = pase de P1; del mando 2 = pase de P2; gatillo RT = correr", await _mando())
@@ -144,9 +169,6 @@ func _correr() -> void:
 	_revisar("Mando: gatillo LT = atajar", _lt_atajar())
 	await _limpiar()
 	_revisar("Partida custom: las camisetas no se repiten, cada uno sale como lo armó y el que perdió las dominadas empieza al arco", await _partida_custom())
-	_anotar("\nRESULTADO: %s" % ("TODO BIEN ✔" if _fallas == 0 else "%d FALLARON ✘" % _fallas))
-	if DisplayServer.get_name() == "headless":
-		get_tree().quit(_fallas)
 
 
 # ---------------------------------------------------------------- Pruebas
@@ -213,13 +235,60 @@ func _goles(desde: int, golpes: Array) -> Array:
 func _quemar() -> bool:
 	_puntos.puntos = 10
 	await _esperar(2)
-	var antes_de_20: bool = _arquero.puede_quemar
-	_puntos.puntos = 21
+	var en_10: bool = _arquero.puede_quemar
+	_puntos.puntos = 15
 	await _esperar(2)
-	var en_21: bool = _arquero.puede_quemar
+	var en_15: bool = _arquero.puede_quemar
 	_puntos.puntos = 0
-	return not antes_de_20 and en_21
+	return not en_10 and en_15
 
+
+## Dos goles seguidos de jugadores distintos: el marcador tiene que decir el autor de cada uno (señal puntos_cambiaron).
+func _autor_del_gol() -> bool:
+	var autores := []
+	var anotar := func(_total, _suma, _tipo, por): autores.append(por)
+	_puntos.puntos_cambiaron.connect(anotar)
+	var otro: Node = _nivel.get_node("pj2")
+	_arbitro.gol.emit(_pj, "remate pies")
+	_arbitro.gol.emit(otro, "remate pies")
+	_puntos.puntos_cambiaron.disconnect(anotar)
+	_puntos.puntos = 0
+	var fichas: Dictionary = _nivel.get_node("Marcador")._fichas
+	return autores == [_pj, otro] and fichas[otro].goles_n >= 1 and fichas[_pj].goles_n >= 1
+
+
+## Con un reinicio pendiente, tomar() no hace nada; cuando termina, sí.
+func _manos_cerradas() -> bool:
+	_arbitro._reiniciando = true
+	await _esperar(2)
+	_pelota.colocar(_arquero.global_position + _arquero.mirando * 0.4)
+	await _esperar(3)
+	_arquero.atajar()
+	var tomo: bool = _arquero.tiene_pelota_en_manos()
+	_arbitro._reiniciando = false
+	await _esperar(2)
+	_pelota.colocar(_arquero.global_position + _arquero.mirando * 0.4)
+	await _esperar(3)
+	_arquero.atajar()
+	var despues: bool = _arquero.tiene_pelota_en_manos()
+	_arquero.soltar_pelota()
+	return not tomo and despues
+
+
+func _pausa_de_falta() -> bool:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_nivel.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_arbitro.reiniciar_en_falta = true
+	_arbitro._falta(_pj, "prueba")
+	var congelado: bool = get_tree().paused
+	await get_tree().create_timer(_arbitro.pausa_falta + 0.3, true).timeout
+	var bien: bool = congelado and not get_tree().paused and _pj.al_arco and _pj.tiene_pelota_en_manos()
+	# de vuelta: el arquero de siempre
+	_arbitro._falta(_arquero, "prueba")
+	await get_tree().create_timer(_arbitro.pausa_falta + 0.3, true).timeout
+	_arbitro.reiniciar_en_falta = false
+	_arquero.soltar_pelota()
+	return bien and _arquero.al_arco and not _pj.al_arco
 
 func _saque() -> bool:
 	_pelota.reiniciar()
@@ -734,6 +803,40 @@ func _taco_al_soltar() -> bool:
 	await _esperar_reloj(0.5)
 	_anotar("   (taco: cargando gira libre %s, se mueve %s y se da vuelta hacia atrás %s; al soltar tirando atrás: golpe '%s', sale hacia atrás %s)" % [gira_libre, se_mueve, se_da_vuelta, golpe, hacia_atras])
 	return gira_libre and se_mueve and se_da_vuelta and golpe == "pase taco" and hacia_atras
+
+
+## Pelota ADELANTE, mirando a −Z: Pase apretado + Atajar = sale hacia la espalda (+Z), sin chocar con sus pies.
+func _taco_dos_botones() -> bool:
+	await _esperar_reloj(0.6)
+	_preparar(Vector3(0, 0, -0.45))
+	await _esperar(5)
+	Input.action_press("p1_pasar")
+	await _esperar(20)
+	var flecha_normal: bool = _pj.get_node("Control").taco_ahora() == Vector3.ZERO
+	Input.action_press("p1_atajar")
+	await _esperar(12)
+	Input.action_release("p1_atajar")
+	Input.action_release("p1_pasar")
+	await _esperar(6)
+	var golpe: String = _pelota.ultimo_golpe
+	var rapidez: float = _pelota.linear_velocity.z
+	_anotar("   (taco con dos botones: golpe '%s', %.1f m/s hacia atrás, quedó %.1f m detrás)" % [golpe, rapidez, _pelota.global_position.z - _pj.global_position.z])
+	return flecha_normal and golpe == "pase taco" and rapidez > 3.0 and _pelota.global_position.z > _pj.global_position.z
+
+
+func _fuera_atras() -> bool:
+	var arco: Node = get_tree().get_first_node_in_group("arco")
+	var forma: CollisionShape3D = arco.get_node("AreaFuera/CollisionShape3D")
+	var antes: float = arco.retroceso_fuera
+	arco.retroceso_fuera = 0.0
+	arco._ajustar_medidas()
+	var z := forma.position.z
+	arco.retroceso_fuera = 0.5
+	arco._ajustar_medidas()
+	var movida := z - forma.position.z
+	arco.retroceso_fuera = antes
+	arco._ajustar_medidas()
+	return is_equal_approx(movida, 0.5)
 
 
 ## EL CASO DE PUDÚ: corre cargando Pase hacia una pelota que está adelante (un poco al lado), la pasa, tira hacia
