@@ -5,11 +5,14 @@
 > Índice de documentos: `README.md`. Detalle: `docs/GDD_25_Street_Soccer.md` (qué juego es) y `docs/ARQUITECTURA_Y_REGLAS_IA.md` (cómo se programa).
 
 ## Contexto
-- Juego **3D** de fútbol callejero chileno ("el 25"). Godot **4.7.2 stable**, GDScript. Renderer GL Compatibility, física 3D Jolt.
-- Equipo de 3 personas (Pudú, Kurt, Daniel) que lee poco código. **Prioriza claridad sobre ingenio.** Responde en español y explica siempre en lenguaje simple: qué nodo, dónde va y qué valor se ajusta en el Inspector.
+- Juego **3D** de fútbol callejero chileno ("el 25"). Godot **4.7.2 stable**, GDScript, física 3D Jolt. Renderer: Forward+ en `mixto-kurt` (el look de Kurt lo necesita); GL Compatibility en las versiones viejas.
+- Equipo de 3 personas que lee poco código: Pudú (coordinación, level design, dueño de `main`), Kurt (gameplay) y Daniel/Dani (director artístico desde el 2026-12-16: concept art e ideas creativas). **Prioriza claridad sobre ingenio.** Responde en español y explica siempre en lenguaje simple: qué nodo, dónde va y qué valor se ajusta en el Inspector.
 - Para Git se usa **GitHub Desktop** (interfaz gráfica). Explica los pasos con sus botones y menús, no con comandos, salvo que la persona pida comandos.
 
 ## Dónde trabajas (lo más importante)
+- **Hoy (desde el 2026-12-10) el equipo trabaja junto en la rama `mixto-kurt`, en la carpeta `pudu-version/EL25/`** (el juego unido: jugabilidad de Pudú + escenario, personajes y animaciones de Kurt). `kurt-version/` y `daniel-version/` quedan como referencia: se miran, no se tocan. Lo de abajo sobre "la versión donde te abrieron" se lee como esa carpeta.
+- **Flujo acordado (reunión 2026-12-16):** Pull antes de empezar · avisar por WhatsApp antes de abrir un `.tscn` · commit + push al terminar cada sesión y avisar al grupo · `mixto-kurt` pasa a `main` (Pull Request + revisión) cuando el juego sea jugable de punta a punta · reunión semanal los miércoles a las 10:00; lo decidido se escribe en `MECANICAS_A_CONSEGUIR.md` de esa carpeta.
+- Godot recrea `ui/menu_inicio/menu_inicio.tscn` y toca `ui/tema.tres` al abrir el proyecto: si aparecen cambiados sin que nadie los tocara, **no se suben** (por qué: `MECANICAS_A_CONSEGUIR.md` §19).
 - El repo tiene una carpeta por persona: `pudu-version/`, `kurt-version/`, `daniel-version/`, más `docs/` en la raíz.
 - **El proyecto Godot de cada uno está en la subcarpeta `EL25/`** de su versión (por ejemplo `kurt-version/EL25/project.godot`). `res://` = esa carpeta `EL25/`.
 - **Solo modificas archivos dentro de la carpeta `EL25/` de la versión donde te abrieron.** No tocas otras versiones, ni `docs/`, ni la raíz, salvo que te lo pidan explícitamente para ese archivo.

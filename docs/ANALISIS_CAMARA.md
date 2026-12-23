@@ -3,6 +3,7 @@
 > Estado: 💡 propuesta de Claude para la sección 11 del GDD. No es decisión: las notas finales las pone cada integrante después del greybox.
 > Godot 4.7.2 stable. 1 unidad = 1 metro. Índice de documentos: `README.md`.
 > **Actualización v0.2:** el juego es **3D** (GDD v0.8). La opción A (2D) queda solo como referencia; la decisión es entre B (lateral) y C (diagonal). Primera persona y tercera persona pegada al jugador quedan para la lista post-MVP (repeticiones o celebraciones).
+> **Hoy (2026-12-23):** el juego parte con la cámara **lateral tipo TV** que sigue la pelota y F2 cambia entre varias; la lista vigente está en `pudu-version/EL25/CLAUDE.md`.
 > **Ojo:** la escena de prueba de Pudú (`Testing3d.tscn`) usa una cancha de 30 × 30 m con el arco en z = −15. Los números de esta guía asumen 20 × 10 con el arco en x = +10: **no se copian tal cual**, se adaptan.
 > Respuestas de Pudú que condicionan este análisis: controles **sin decidir** (se analizan teclado solo, mando y teclado + mouse), multijugador local **sin decidir**, cámara automática o rotable **sin decidir**, arte (modelos 3D o sprites) **sin decidir**.
 

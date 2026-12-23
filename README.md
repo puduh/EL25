@@ -1,15 +1,19 @@
-# 25 Street Soccer
+# 25 Street Soccer (street soccer po qliao que chucha)
 
 Juego **3D** de fútbol callejero chileno ("el 25"): dominar la pelota en el aire, pasar y rematar con estilo, con la chilena como golpe máximo. Hecho en **Godot 4.7.2 stable** por 3 amigos, con 8 h/semana.
 
 > Repositorio: **github.com/puduh/EL25** (privado). Este archivo está en la raíz y sirve de índice de todo.
 
-## Equipo (roles ⏳ por validar)
-| Nombre | Rol | Carpeta | Rama |
-|---|---|---|---|
-| Pudú | Coordinación, level design, dueño del repo y de `main` | `pudu-version/EL25/` | `pudu/dev` |
-| Kurt | Gameplay y sensación de control | `kurt-version/EL25/` | `kurt/dev` |
-| Daniel | Historia, arte, música y revisión de código | `daniel-version/EL25/` | `daniel/dev` |
+## Equipo
+| Nombre | Rol |
+|---|---|
+| Pudú | Coordinación, level design, dueño del repo y de `main` |
+| Kurt | Gameplay y sensación de control |
+| Daniel (Dani) | **Director artístico** (desde el 2026-12-16): concept art, ideas creativas, música, canchas y arcos; también revisión de código |
+
+**Dónde se trabaja hoy:** los tres en la rama **`mixto-kurt`**, carpeta **`pudu-version/EL25/`** (el juego unido, desde el 2026-12-10). Las ramas `pudu/dev`, `kurt/dev`, `daniel/dev` y sus carpetas quedan como referencia.
+
+**Flujo (reunión 2026-12-16):** Pull antes de empezar · avisar por WhatsApp antes de abrir un `.tscn` · commit + push al terminar cada sesión y avisar · `mixto-kurt` pasa a `main` cuando el juego sea jugable de punta a punta · **reunión semanal: miércoles 10:00**. Decisiones y tareas: `pudu-version/EL25/MECANICAS_A_CONSEGUIR.md` (§14 preguntas abiertas, §19 por hacer).
 
 ## Documentos
 | Documento | Qué es | Quién lo lee | Dónde va en el repo |
@@ -42,18 +46,18 @@ EL25/                          ← repositorio
 ├── .github/                   ← checklist de revisión de Pull Requests
 ├── docs/                      ← TODOS los documentos (una sola copia)
 ├── pudu-version/
-│   └── EL25/                  ← proyecto Godot de Pudú (project.godot, MECANICAS.md, CLAUDE.md de notas)
+│   └── EL25/                  ← EL JUEGO, de los tres (project.godot, MECANICAS.md, CLAUDE.md de notas)
 ├── kurt-version/
-│   └── EL25/                  ← proyecto Godot de Kurt
+│   └── EL25/                  ← referencia (primera etapa)
 └── daniel-version/
-    └── EL25/                  ← proyecto Godot de Daniel
+    └── EL25/                  ← referencia (primera etapa)
 ```
 
-**Tu carpeta de trabajo es `<tu-nombre>-version/EL25/`**: ahí abres Godot (Import → `project.godot`) y ahí abres Claude Code. Las tres carpetas partieron con una copia del greybox de Pudú, que es la **propuesta de forma de trabajar** (carpetas, documentos, reglas, ramas), no una escena obligatoria. Cada uno edita solo la suya; Kurt la reemplaza por su propio proyecto.
+**La carpeta de trabajo de los tres es `pudu-version/EL25/`** (rama `mixto-kurt`): ahí abres Godot (Import → `project.godot`) y ahí abres Claude Code. `kurt-version/` y `daniel-version/` son de la primera etapa: se miran, no se tocan.
 
 ## Reglas de oro
 1. Nadie trabaja directo en `main`. Solo Pudú une versiones terminadas.
-2. Cada uno toca solo su carpeta `EL25/`. Claude Code se abre dentro de ella. Para Git se usa GitHub Desktop.
+2. Hoy se trabaja en `pudu-version/EL25/` en la rama `mixto-kurt`; Claude Code se abre dentro de esa carpeta. Avisar antes de abrir un `.tscn`. Para Git se usa GitHub Desktop.
 3. Todos usan Godot 4.7.2 stable. GitHub Desktop ya trae Git LFS.
 4. Prototipos: libres. Lo que entra a la base: sigue la Arquitectura y lo revisa otro integrante.
 5. Commit chico cada vez que algo funciona. Si algo se rompe, se vuelve al último commit.

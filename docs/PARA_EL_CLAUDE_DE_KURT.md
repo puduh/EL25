@@ -1,5 +1,9 @@
 # Instrucciones para el Claude de Kurt
 
+> **Actualizado 2026-12-16:** este documento es de la mudanza inicial a `kurt/dev`. **Hoy Kurt trabaja con el equipo en la rama `mixto-kurt`, carpeta `pudu-version/EL25/`** (flujo en `docs/GUIA_GITHUB_EQUIPO.md` §0 y en el `CLAUDE.md` de la raíz). Donde aquí dice `kurt/dev` o `kurt-version/`, léase eso.
+
+> **Estado del juego (2026-12-23):** este documento describe el plan inicial. El juego ya va más allá: 4 jugadores (personas, IA u **online por Steam**), 4 canchas, 3 modos y reglas completas del 25. **Las reglas vigentes** (puntos, quemar, faltas, controles) están en `pudu-version/EL25/MECANICAS_A_CONSEGUIR.md` (§2, §9); si algo de aquí choca, manda ese.
+>
 > **Kurt:** pégale este archivo completo a tu Claude (o déjalo en tu carpeta del proyecto y pídele "lee PARA_EL_CLAUDE_DE_KURT.md"). Él te va a explicar qué está pasando y te va a guiar paso a paso.
 
 ---

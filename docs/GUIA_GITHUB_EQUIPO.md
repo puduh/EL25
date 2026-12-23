@@ -6,7 +6,17 @@
 
 ---
 
-## 0. Cómo está organizado (leer primero)
+## 0. Cómo trabajamos hoy (actualizado en la reunión del 2026-12-16, leer primero)
+
+- **Rama:** los tres trabajan en **`mixto-kurt`**, en la carpeta **`pudu-version/EL25/`** (el juego unido). En GitHub Desktop: **Current branch → mixto-kurt**. Las ramas y carpetas personales de abajo quedan como referencia.
+- **Al empezar:** **Fetch origin / Pull origin**.
+- **Antes de abrir un `.tscn`:** avisar por WhatsApp. Dos personas en la misma escena rompen el archivo.
+- **Al terminar cada sesión:** commit + **Push origin** y avisar al grupo.
+- **No subir** `ui/menu_inicio/menu_inicio.tscn` ni `ui/tema.tres` si aparecen cambiados sin que nadie los tocara (Godot los recrea): clic derecho → **Discard changes**. Por qué pasa: `MECANICAS_A_CONSEGUIR.md` §19.
+- **`mixto-kurt` → `main`:** por Pull Request, cuando el juego sea jugable de punta a punta.
+- **Reunión semanal:** miércoles 10:00.
+
+## 0.1 Cómo estaba organizado al principio
 
 ```
 EL25/                          ← repositorio
@@ -35,13 +45,13 @@ EL25/                          ← repositorio
 
 ## Reglas de oro
 1. **Nunca se trabaja ni se sube nada directo a `main`.** En GitHub Desktop, mira siempre arriba al centro (**Current branch**) antes de hacer commit.
-2. **Cada uno solo toca su carpeta `EL25/`.** Si usas Claude Code, ábrelo dentro de ella.
+2. **Hoy todos trabajan en `pudu-version/EL25/` (rama `mixto-kurt`)** (§0). Si usas Claude Code, ábrelo dentro de esa carpeta.
 3. **Todos usan Godot 4.7.2 stable.**
 4. Commits chicos con prefijo: `feat(...)`, `fix(...)`, `chore(...)`. Ejemplo: `feat(ball): rebote contra el muro`.
 5. **Nunca subir secretos** (claves, tokens, `export_credentials.cfg`).
 6. **Los archivos `.import` y `.uid` que crea Godot SÍ se suben.** Sin ellos las escenas se rompen en otro computador. No se borran, no se mueven, no se duplican.
 7. **Los documentos viven solo en `docs/`.** Cambian primero en el repo y después se copian a Notion (página EL25). Los avances se postean en Notion.
-8. **No editen la misma escena `.tscn` a la vez.** Avisen en el grupo.
+8. **No editen la misma escena `.tscn` a la vez.** Avisen por WhatsApp antes de abrirla.
 
 ---
 

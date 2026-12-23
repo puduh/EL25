@@ -98,7 +98,8 @@ Si usas el chat de Claude.ai en vez de Claude Code, pega el `CLAUDE.md` de la ra
 
 ## 7. Git
 - Herramienta: **GitHub Desktop**. Ver `GUIA_GITHUB_EQUIPO.md`.
-- Ramas: `pudu/dev`, `kurt/dev`, `daniel/dev`. `main` = siempre abre y corre; solo Pudú la toca.
+- Rama de trabajo hoy: **`mixto-kurt`** (los tres, carpeta `pudu-version/EL25/`). Las ramas `pudu/dev`, `kurt/dev`, `daniel/dev` quedan como referencia. `main` = siempre abre y corre; solo Pudú la toca. `mixto-kurt` pasa a `main` cuando el juego sea jugable de punta a punta.
+- Push al terminar cada sesión; avisar antes de abrir un `.tscn` (reunión 2026-12-16).
 - **Un commit por mecánica que funciona**, mensaje: `feat(ball): rebote contra paredes`.
 - Si la IA rompe algo: volver al último commit, no "parchar sobre el parche".
 

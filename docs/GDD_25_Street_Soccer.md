@@ -1,5 +1,7 @@
 # GDD — 25 Street Soccer (v0.8)
 
+> **Estado del juego (2026-12-23):** este documento describe el plan inicial. El juego ya va más allá: 4 jugadores (personas, IA u **online por Steam**), 4 canchas, 3 modos y reglas completas del 25. **Las reglas vigentes** (puntos, quemar, faltas, controles) están en `pudu-version/EL25/MECANICAS_A_CONSEGUIR.md` (§2, §9); si algo de aquí choca, manda ese.
+>
 > Estado: BORRADOR de planificación. ⏳ = pendiente del equipo. 💡 = propuesta, no decisión.
 > Documento hermano: `ARQUITECTURA_Y_REGLAS_IA.md` (cómo se programa y organiza). Índice: `README.md`.
 > Versión oficial: este archivo en el repo `puduh/EL25` (`docs/`). Copia de lectura en Notion (página EL25).

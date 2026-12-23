@@ -1,5 +1,7 @@
 # Guía para Kurt: cómo trabajar con tu Claude en el repo
 
+> **Actualizado 2026-12-16:** este documento es de la mudanza inicial a `kurt/dev`. **Hoy Kurt trabaja con el equipo en la rama `mixto-kurt`, carpeta `pudu-version/EL25/`** (flujo en `docs/GUIA_GITHUB_EQUIPO.md` §0 y en el `CLAUDE.md` de la raíz). Donde aquí dice `kurt/dev` o `kurt-version/`, léase eso.
+
 > Para leer cuando te llegue la invitación de GitHub. Son consejos, no órdenes: las decisiones de la sección 2 las tomas tú.
 > Lo más fácil: pásale `PARA_EL_CLAUDE_DE_KURT.md` a tu Claude y él te guía paso a paso.
 > Docs relacionados: `CLAUDE.md` (reglas que tu Claude lee solo), `GUIA_GITHUB_EQUIPO.md` (GitHub Desktop paso a paso), `ARQUITECTURA_Y_REGLAS_IA.md`.

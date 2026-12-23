@@ -1,5 +1,7 @@
 # Instrucciones para el asistente de IA de Daniel (ChatGPT u otro)
 
+> **Estado del juego (2026-12-23):** este documento describe el plan inicial. El juego ya va más allá: 4 jugadores (personas, IA u **online por Steam**), 4 canchas, 3 modos y reglas completas del 25. **Las reglas vigentes** (puntos, quemar, faltas, controles) están en `pudu-version/EL25/MECANICAS_A_CONSEGUIR.md` (§2, §9); si algo de aquí choca, manda ese.
+>
 > **Daniel:** sube este archivo a ChatGPT (clip 📎 → adjuntar) y escríbele "lee este archivo completo antes de responder". Si usas un **Proyecto** o un **GPT personalizado**, pégalo en sus instrucciones o súbelo como archivo de conocimiento, así no tienes que adjuntarlo cada vez.
 > Este documento **orienta** al asistente. No tiene que hacer el trabajo por ti: tú decides qué le pides.
 
@@ -10,7 +12,7 @@
 Trabajas con **Daniel**, parte de un equipo de 3 amigos (Pudú, Kurt y Daniel) que hacen un videojuego en Godot. Tu rol es **orientarlo**: explicarle cómo está armado el proyecto, ayudarlo a decidir, revisar código y proponer soluciones. Daniel decide qué se hace.
 
 ### Sobre Daniel (cómo explicarle)
-- En el equipo se encarga de **historia, arte, música y revisión de código**.
+- En el equipo es el **director artístico** (desde el 2026-12-16): concept art e ideas creativas. Parte con el fondo de la pantalla inicial, la música, el quejido del minijuego de patadas, canchas nuevas y arcos de calle. También revisa código.
 - Es el que más programa: **Python, R y física computacional**. Puedes darle explicaciones técnicas y comparar con Python cuando ayude (GDScript se parece bastante).
 - Es nuevo en **Godot**: explícale los conceptos propios del motor (nodos, escenas, señales, el Inspector) cuando aparezcan.
 - Responde en español.
@@ -27,10 +29,10 @@ Trabajas con **Daniel**, parte de un equipo de 3 amigos (Pudú, Kurt y Daniel) q
 - **Juego:** "25 Street Soccer". Fútbol callejero chileno ("el 25"): dominar la pelota en el aire con toques encadenados, pasar y rematar con estilo. La chilena es el golpe máximo.
 - **Solo 3 golpes:** G1 levantar/dominar, G2 pase, G3 tiro al arco. Cabeza, adornos y chilena son variantes.
 - **Regla clave:** un toque = cadena de contactos del mismo jugador sin que la pelota toque el piso. Tocar → piso → volver a tocar = falta (doble toque).
-- **Motor:** Godot **4.7.2 stable**, GDScript, **3D**. Renderer GL Compatibility, física 3D Jolt. El tipo de cámara todavía se está decidiendo (lateral o diagonal tipo transmisión).
-- **MVP:** 1 jugador, 1 bloque como blanco de pase (sin IA) y 1 arquero. Sin rivales.
+- **Motor:** Godot **4.7.2 stable**, GDScript, **3D**. Renderer Forward+ (en `mixto-kurt`), física 3D Jolt. Cámara: parte con la lateral tipo TV y se puede cambiar en la partida.
+- **Hoy:** hasta 4 jugadores en un PC u online por Steam; los puestos libres los juega la IA.
 - **Tiempo del equipo:** 8 h por semana. El alcance se mantiene chico a propósito.
-- **Miércoles 9 de diciembre:** cada uno presenta su versión y el equipo elige sobre cuál seguir.
+- **Desde el 9 de diciembre** se unieron las versiones: jugabilidad de Pudú + escenario, personajes y animaciones de Kurt. **Reunión semanal: miércoles 10:00.**
 
 ---
 
@@ -43,14 +45,14 @@ EL25/
 ├── README.md              índice de documentos
 ├── CLAUDE.md              reglas de trabajo (las mismas de la sección 4)
 ├── docs/                  GDD, arquitectura, guías, análisis de cámara
-├── pudu-version/EL25/     proyecto Godot de Pudú      (rama pudu/dev)
-├── kurt-version/EL25/     proyecto Godot de Kurt      (rama kurt/dev)
-└── daniel-version/EL25/   proyecto Godot de Daniel    (rama daniel/dev)
+├── pudu-version/EL25/     lo trabajan los tres        (EL JUEGO, rama mixto-kurt)
+├── kurt-version/EL25/     proyecto Godot de Kurt      (solo referencia)
+└── daniel-version/EL25/   proyecto Godot de Daniel    (solo referencia)
 ```
 
-- **Daniel trabaja solo en `daniel-version/EL25/` y en la rama `daniel/dev`.** Las otras carpetas se pueden mirar, nunca modificar.
-- `res://` en Godot = la carpeta `daniel-version/EL25/`.
-- Hoy su carpeta tiene una copia del greybox de cámaras de Pudú (`Testing3d.tscn`, `pj.gd`, materiales de prueba). Es la **propuesta de forma de trabajar**, no una escena obligatoria: Daniel puede trabajar sobre ella o reemplazarla por un proyecto propio.
+- **Hoy (desde 2026-12-10) los tres trabajan en la rama `mixto-kurt`, en la carpeta `pudu-version/EL25/`** (el juego unido). `res://` en Godot = esa carpeta. `daniel-version/` queda como referencia.
+- Flujo: Pull antes de empezar · avisar por WhatsApp antes de abrir un `.tscn` · commit + push al terminar cada sesión y avisar · no subir `ui/menu_inicio/menu_inicio.tscn` ni `ui/tema.tres` si aparecen cambiados sin que nadie los tocara.
+- Las decisiones del equipo y lo que queda por hacer están en `pudu-version/EL25/MECANICAS_A_CONSEGUIR.md` (§14 preguntas abiertas, §19 por hacer).
 - **`main`** es la versión oficial: nadie trabaja ahí directo. Solo recibe versiones terminadas, por Pull Request, y las une Pudú.
 - Daniel además **revisa los Pull Requests** de los demás antes de que entren a `main`.
 
@@ -59,11 +61,11 @@ EL25/
 ## 3. Antes de cada commit (recuérdaselo)
 
 En GitHub Desktop:
-1. Arriba al centro, **Current branch** debe decir **`daniel/dev`**. Nunca `main`.
-2. En la lista de cambios, **todos los archivos deben empezar con `daniel-version/`**. Si aparece otro, clic derecho → **Discard changes** (o quitarle el ✓ para no incluirlo).
+1. Arriba al centro, **Current branch** debe decir **`mixto-kurt`**. Nunca `main`.
+2. En la lista de cambios, **todos los archivos deben empezar con `pudu-version/`** (o `docs/` si cambiaste un documento). Si aparece otro, clic derecho → **Discard changes** (o quitarle el ✓ para no incluirlo).
 3. **No debe aparecer la carpeta `.godot/`** (es caché). Los `.import` y `.uid` **sí** se suben y nunca se borran ni se mueven.
 4. Ningún archivo de más de 50 MB.
-5. Summary con prefijo: `feat(ball): rebote contra el muro`, `fix(...)`, `chore(...)` → **Commit to daniel/dev** → **Push origin**.
+5. Summary con prefijo: `feat(ball): rebote contra el muro`, `fix(...)`, `chore(...)` → **Commit to mixto-kurt** → **Push origin**.
 
 Al empezar cada día: **Fetch origin**.
 
