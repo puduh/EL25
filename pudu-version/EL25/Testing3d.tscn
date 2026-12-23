@@ -12,7 +12,7 @@
 [ext_resource type="PackedScene" path="res://ui/pausa/pausa.tscn" id="16_pausa"]
 [ext_resource type="PackedScene" path="res://ui/pantalla_final/pantalla_final.tscn" id="17_final"]
 [ext_resource type="Script" uid="uid://cc20o5bqbh36c" path="res://escenas/pruebas/feedback/sonidos_partida.gd" id="18_sonidos"]
-[ext_resource type="Script" path="res://escenas/pruebas/feedback/aros_jugadores.gd" id="19_aros"]
+[ext_resource type="Script" uid="uid://d4mtpag2mcca" path="res://escenas/pruebas/feedback/aros_jugadores.gd" id="19_aros"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_8vkxt"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -60,8 +60,6 @@ fov = 65.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.1, 0.5)
 nombre_jugador = "PLAYER 2"
 
-[node name="Modelo" parent="pj2/Cuerpo" parent_id_path=PackedInt32Array(1218966482, 1670943986) index="0" unique_id=212715619]
-
 [node name="Control" parent="pj2" index="4" unique_id=1433152875]
 prefijo = "p2_"
 
@@ -73,8 +71,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, -6)
 nombre_jugador = "PLAYER 3"
 al_arco = true
 
-[node name="Modelo" parent="pj3/Cuerpo" parent_id_path=PackedInt32Array(1592218960, 1670943986) index="0" unique_id=212715619]
-
 [node name="Control" parent="pj3" index="4" unique_id=1433152875]
 prefijo = "p3_"
 
@@ -84,8 +80,6 @@ activa = true
 [node name="pj4" parent="." unique_id=587051927 instance=ExtResource("6_pj")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 1.1, 0.5)
 nombre_jugador = "PLAYER 4"
-
-[node name="Modelo" parent="pj4/Cuerpo" parent_id_path=PackedInt32Array(587051927, 1670943986) index="0" unique_id=212715619]
 
 [node name="Control" parent="pj4" index="4" unique_id=1433152875]
 prefijo = "p4_"
@@ -167,7 +161,7 @@ script = ExtResource("18_sonidos")
 arbitro = NodePath("../Arbitro")
 puntos = NodePath("../Puntos")
 
-[node name="ArosJugadores" type="Node3D" parent="." node_paths=PackedStringArray("arbitro")]
+[node name="ArosJugadores" type="Node3D" parent="." unique_id=1570763000 node_paths=PackedStringArray("arbitro")]
 script = ExtResource("19_aros")
 arbitro = NodePath("../Arbitro")
 
