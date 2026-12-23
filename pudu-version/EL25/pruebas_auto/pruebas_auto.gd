@@ -126,7 +126,13 @@ func _parte_1() -> void:
 
 func _parte_2() -> void:
 	await _limpiar()
-	_revisar("Modos: +turbo corre más que Pudú++ y Pudú++ más que el Clásico, con 1 carga para la chilena", _modos())
+	_revisar("Modos: +turbo corre más que Pudú++ y Pudú++ más que el Clásico, con 1 carga para la chilena en Pudú++ y ninguna en +turbo", _modos())
+	await _limpiar()
+	_revisar("+turbo: nadie le pega dos veces seguidas (en Clásico sí se puede); un roce no cuenta y si la toca otro, vale", _un_toque())
+	await _limpiar()
+	_revisar("+turbo: el timing manda (justo = 100 %, muy antes o muy después = 0); en Clásico no cambia nada", await _timing())
+	await _limpiar()
+	_revisar("+turbo: el pase va adelantado hacia donde corre el compañero", await _pase_adelantado())
 	_revisar("Pelotas: la Clásica queda igual; la de playa bota más y pesa menos, con otra piel", _pelotas())
 	await _limpiar()
 	_revisar("La tocó un transeúnte o el perro: se corta la cadena y no hay doble toque", await _toque_de_la_calle())
@@ -1099,7 +1105,64 @@ func _modos() -> bool:
 		cargas.append(j.get_node("Cargas").maximo)
 		j.free()
 	GameManager.modo = "Clásico"
-	return correr[0] < correr[1] and correr[1] < correr[2] and cargas == [3, 1, 1]
+	return correr[0] < correr[1] and correr[1] < correr[2] and cargas == [3, 1, 0]
+
+
+## Toques simulados al árbitro: cada caso devuelve si hubo falta por tocarla dos veces.
+func _un_toque() -> bool:
+	var faltas := [0]
+	var anotar := func(_j, motivo): faltas[0] += 1 if motivo == "la tocó dos veces" else 0
+	_arbitro.falta.connect(anotar)
+	var otro: Node = _nivel.get_node("pj2")
+	var casos := []
+	for caso in [[false, [_pj, "dominar pies", _pj, "remate pies"]], [true, [_pj, "dominar pies", _pj, "remate pies"]],
+			[true, [_pj, "pecho", _pj, "remate pies"]], [true, [_pj, "pase pies", _pj, "cuerpo"]],
+			[true, [_pj, "pase pies", otro, "remate pies", _pj, "pase pies"]]]:
+		_arbitro.toque_unico = caso[0]
+		_arbitro._reiniciar_cadena()
+		faltas[0] = 0
+		for i in range(0, caso[1].size(), 2):
+			_arbitro._al_tocar_pelota(caso[1][i], caso[1][i + 1])
+		casos.append(faltas[0])
+	_arbitro.toque_unico = false
+	_arbitro._reiniciar_cadena()
+	_arbitro.falta.disconnect(anotar)
+	return casos == [0, 1, 0, 0, 0]
+
+
+## Con la pelota rápida: calidad según cuánto se adelantó o atrasó el botón.
+func _timing() -> bool:
+	var pase: Node = _pj.get_node("Golpes/Pase")
+	_preparar(Vector3(0, 0, -3.0), Vector3(0, 0, 8.0))
+	await _esperar(3)
+	_pj.anticipo_golpe = 0.4
+	var clasico: float = pase._con_timing(_pj, _pelota, 0.5)
+	pase.peso_timing = 1.0
+	var antes: float = pase._con_timing(_pj, _pelota, 0.5)
+	_pj.anticipo_golpe = 0.05
+	var justo: float = pase._con_timing(_pj, _pelota, 0.5)
+	_pj.anticipo_golpe = -1.0
+	pase._al_alcance_desde_ms = Time.get_ticks_msec() - 400
+	var tarde: float = pase._con_timing(_pj, _pelota, 0.5)
+	pase.peso_timing = 0.0
+	pase._al_alcance_desde_ms = -1
+	return is_equal_approx(clasico, 0.5) and antes == 0.0 and justo == 1.0 and tarde == 0.0
+
+
+## El compañero corre hacia un lado: el pase apunta más hacia ese lado que sin adelanto.
+func _pase_adelantado() -> bool:
+	var pase: Node = _pj.get_node("Golpes/Pase")
+	var otro: CharacterBody3D = _nivel.get_node("pj2")
+	_preparar(Vector3(0, 0, -0.5))
+	otro.colocar(Vector3(5, otro.global_position.y, -3))
+	await _esperar(3)
+	otro.velocity = Vector3(-5, 0, 0)
+	var normal: Vector3 = pase._asistir(_pj, Vector3.FORWARD)
+	pase.adelanto_asistencia = 1.0
+	var adelantado: Vector3 = pase._asistir(_pj, Vector3.FORWARD)
+	pase.adelanto_asistencia = 0.0
+	otro.velocity = Vector3.ZERO
+	return absf(normal.x) < 0.05 and adelantado.x < -0.2
 
 
 func _pelotas() -> bool:

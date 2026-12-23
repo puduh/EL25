@@ -1,6 +1,6 @@
 # fluidez_ia.gd — MEDIDOR DE FLUIDEZ: las 3 IA juegan solas "segundos" y se mide qué tan fluido fue.
 # Cómo usarlo: abrir pruebas_auto/fluidez_ia.tscn y F6 (el resultado sale en Salida), o sin pantalla:
-#   Godot --headless res://pruebas_auto/fluidez_ia.tscn   (variable SEMILLA = sorteo; varía bastante: medir varios)
+#   Godot --headless res://pruebas_auto/fluidez_ia.tscn   (variable SEMILLA = sorteo; varía bastante: medir varios; MODO = modo de juego)
 # Mide: golpes por minuto, pases, roces sin querer (riesgo de doble toque), faltas, goles, el hueco más largo
 # sin golpes y cuánto rato estuvo la pelota quieta en el piso. No es parte del juego: se puede borrar.
 extends Node
@@ -21,6 +21,8 @@ var _inicio_ms: int = 0
 func _ready() -> void:
 	if OS.get_environment("SEMILLA") != "":
 		seed(int(OS.get_environment("SEMILLA")))
+	if OS.get_environment("MODO") != "":
+		GameManager.modo = OS.get_environment("MODO")
 	var nivel: Node = load("res://Testing3d.tscn").instantiate()
 	nivel.get_node("pj/IA").activa = true  # P2 y P3 ya vienen con IA
 	add_child(nivel)
