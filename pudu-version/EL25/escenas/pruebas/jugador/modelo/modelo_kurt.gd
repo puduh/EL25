@@ -72,6 +72,8 @@ const EQUIPOS := {
 @export_group("Animaciones de Mixamo")
 ## Encendido = dominada con el pie y chilena con las animaciones de Mixamo. Apagado = las de Kurt (skill y bicycle).
 @export var usar_mixamo: bool = true
+## Encendido = el taco usa la patada hacia atrás armada en este script. Apagado = el "skill" de Kurt (se confundía con una pisada).
+@export var animacion_propia_taco: bool = true
 ## Dominada: segundo de la animación desde el que empieza (el golpe ya pasó) y su velocidad (1 = normal).
 @export var inicio_dominada: float = 0.12
 @export var velocidad_dominada: float = 1.3
@@ -178,6 +180,7 @@ func _armar_kurt() -> void:
 	_kurt.add_animation_library("mixamo", MIXAMO_KURT)
 	_quieto = respiracion(_kurt, idle_respiro_segundos, idle_respiro_grados, idle_balanceo_grados, idle_mirar_grados)
 	_con_pelota_trotando = arquero_trotando_con_pelota(_kurt)
+	animacion_taco(_kurt)
 	gestos_sutiles(_kurt)  # [mixto] para los que esperan en las dominadas (los pide minijuego_dominadas.gd)
 	_ritmo = randf_range(0.85, 1.15)  # cada jugador respira a su ritmo (no van sincronizados)
 	_quieto_ya()
@@ -394,7 +397,7 @@ func _al_golpear(golpe: String, calidad: float) -> void:
 			_hacer("header")
 			return
 		"taco":
-			_hacer("skill")
+			_taco()
 			return
 		"rodilla", "volea", "pecho":
 			if golpe != "dominar":
@@ -424,6 +427,14 @@ func _al_empezar_chilena(desde: float, velocidad: float) -> void:
 ## Toques sin botón: el taco tiene animación.
 func _al_tocar_pelota(por: Node, golpe: String) -> void:
 	if por == cuerpo and golpe == "taco":
+		_taco()
+
+
+## TACO (2026-12-23): la patada hacia atrás armada aquí (animacion_taco), con la pierna del lado de la pelota.
+func _taco() -> void:
+	if animacion_propia_taco:
+		_accion("el25/taco_der" if _pelota_a_la_derecha() else "el25/taco_izq", 0.08, 1.0)
+	else:
 		_hacer("skill")
 
 
@@ -577,6 +588,60 @@ static func gestos_sutiles(animador: AnimationPlayer) -> PackedStringArray:
 						a.rotation_track_insert_key(n, k * dura, q * giro)
 		lib.add_animation(gesto_nombre, a)
 	return nombres
+
+
+## TACO: grados por hueso en cada momento [segundo, Vector3 (x = adelante/atrás, y = girar, z = ladear)], sobre la pose de
+## quieto. Es para la pierna derecha; la izquierda es el espejo. "_" = hueso del lado que patea, "-" = el otro lado.
+const TACO_HUESOS := {
+	"_UpLeg": [[0.0, Vector3(25, 0, 0)], [0.1, Vector3(-32, 0, 0)], [0.24, Vector3(-40, 0, 0)], [0.42, Vector3(-10, 0, 0)], [0.6, Vector3.ZERO]],
+	"_Leg": [[0.0, Vector3(-15, 0, 0)], [0.1, Vector3(-70, 0, 0)], [0.24, Vector3(-95, 0, 0)], [0.42, Vector3(-40, 0, 0)], [0.6, Vector3.ZERO]],
+	"-Leg": [[0.0, Vector3(-8, 0, 0)], [0.1, Vector3(-16, 0, 0)], [0.3, Vector3(-14, 0, 0)], [0.6, Vector3.ZERO]],
+	"-UpLeg": [[0.0, Vector3(5, 0, 0)], [0.1, Vector3(10, 0, 0)], [0.3, Vector3(9, 0, 0)], [0.6, Vector3.ZERO]],
+	"Spine": [[0.0, Vector3.ZERO], [0.1, Vector3(14, 0, 0)], [0.3, Vector3(16, 0, 0)], [0.6, Vector3.ZERO]],
+	"Spine2": [[0.0, Vector3.ZERO], [0.1, Vector3(8, -14, 0)], [0.3, Vector3(8, -16, 0)], [0.6, Vector3.ZERO]],
+	"Head": [[0.0, Vector3.ZERO], [0.1, Vector3(4, -34, 0)], [0.32, Vector3(4, -38, 0)], [0.6, Vector3.ZERO]],
+	"_Arm": [[0.0, Vector3.ZERO], [0.1, Vector3(-30, 0, 0)], [0.3, Vector3(-32, 0, 0)], [0.6, Vector3.ZERO]],
+	"-Arm": [[0.0, Vector3.ZERO], [0.1, Vector3(-38, 0, 0)], [0.3, Vector3(-40, 0, 0)], [0.6, Vector3.ZERO]],
+}
+
+
+## Arma "el25/taco_der" y "el25/taco_izq" con la tabla TACO_HUESOS.
+static func animacion_taco(animador: AnimationPlayer) -> void:
+	var base := animador.get_animation("idle")
+	var lib := _libreria_el25(animador)
+	for lado: String in ["Right", "Left"]:
+		var nombre := "taco_der" if lado == "Right" else "taco_izq"
+		if lib.has_animation(nombre):
+			continue
+		var otro := "Left" if lado == "Right" else "Right"
+		var espejo := 1.0 if lado == "Right" else -1.0
+		var a := Animation.new()
+		a.length = 0.6
+		for t in base.get_track_count():
+			var tipo := base.track_get_type(t)
+			if tipo not in [Animation.TYPE_POSITION_3D, Animation.TYPE_ROTATION_3D, Animation.TYPE_SCALE_3D]:
+				continue
+			var ruta := String(base.track_get_path(t))
+			var n := a.add_track(tipo)
+			a.track_set_path(n, base.track_get_path(t))
+			if tipo == Animation.TYPE_POSITION_3D:
+				a.position_track_insert_key(n, 0.0, base.position_track_interpolate(t, 0.0))
+				continue
+			if tipo == Animation.TYPE_SCALE_3D:
+				a.scale_track_insert_key(n, 0.0, base.scale_track_interpolate(t, 0.0))
+				continue
+			var q := base.rotation_track_interpolate(t, 0.0)
+			var hueso := ruta.get_slice(":", ruta.get_slice_count(":") - 1).trim_prefix("mixamorig_")
+			var clave := hueso.replace(lado, "_").replace(otro, "-")
+			if not TACO_HUESOS.has(clave):
+				a.rotation_track_insert_key(n, 0.0, q)
+				continue
+			for llave: Array in TACO_HUESOS[clave]:
+				var g: Vector3 = llave[1]
+				var giro := Quaternion(Vector3.UP, deg_to_rad(g.y * espejo)) * Quaternion(Vector3.RIGHT, deg_to_rad(g.x)) \
+						* Quaternion(Vector3.BACK, deg_to_rad(g.z * espejo))
+				a.rotation_track_insert_key(n, llave[0], q * giro)
+		lib.add_animation(nombre, a)
 
 
 ## La librería "el25" del animador (las animaciones armadas aquí); la crea si no está.

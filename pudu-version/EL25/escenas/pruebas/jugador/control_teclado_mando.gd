@@ -12,6 +12,9 @@
 # GIRO FINO: el jugador mira a cualquier ángulo. Con el stick es continuo; con teclado o cruz (8 direcciones) gira de a
 # poco (giro_grados_por_segundo) y al soltar se queda mirando donde iba: un toque corto = un giro chico (apuntar fino).
 # CARGAR NO BLOQUEA: mientras cargas Pase o Remate te mueves y giras libre (también hacia atrás: te das vuelta normal).
+# TACO CON DOS BOTONES (2026-12-23): mantener Pase o Remate y, sin soltarlo, apretar ATAJAR (I / LT) = taco al tiro, hacia donde
+# tiras el stick si es hacia atrás o, si no, justo a tu espalda. Misma idea que el globo y la chilena. La flecha del piso se pone
+# MORADA cuando soltar daría taco (mira_tiro.gd). El taco al soltar de siempre sigue igual:
 # TACO: se decide solo al SOLTAR. Si apuntas hacia atrás (más de angulo_taco) respecto a como mirabas hace un ratito
 # (memoria_mirada_taco: aunque ya te estés dando vuelta), sale taco hacia donde tiras el stick (variante "taco"; la
 # pelota tiene que estar cerca y de ese lado; si no, el buffer espera buffer_taco). Ej.: corres a la bola, pasas por
@@ -161,7 +164,7 @@ func _physics_process(delta: float) -> void:
 	# Atajar: AL ARCO, APRETARLO justo cuando llega la pelota (jugador.intentar_atajar: ventana corta y después
 	# enfriamiento, sin spam; pedido de Pudú 2026-12-14: antes se mantenía). FUERA del arco, mantenerlo = FIJAR MIRADA.
 	var atajar_apretado := _mantiene("atajar")
-	if _apreto("atajar"):
+	if _apreto("atajar") and not _taco_con_atajar():
 		jugador.intentar_atajar()
 	_recordar(direccion)
 	for accion in GOLPES:
@@ -190,6 +193,37 @@ func _physics_process(delta: float) -> void:
 	_soltar_guardados()
 	_avisar_carga()
 	_mirar(delta)
+
+
+## Olvida lo que se estaba cargando y lo guardado en el buffer (después de la pausa de una falta: si el botón se soltó
+## durante la pausa, el juego no se enteró y quedaba "apretado").
+func olvidar() -> void:
+	_inicio_carga_ms.clear()
+	_guardados.clear()
+	_miradas.clear()
+	_avisar_carga()
+
+
+## TACO CON DOS BOTONES: con Pase o Remate apretado, Atajar (fuera del arco) = taco con la carga que llevaba. Devuelve
+## true si lo hizo. Después, soltar Pase o Remate no hace nada. Si la pelota no llega todavía, espera (buffer_taco).
+func _taco_con_atajar() -> bool:
+	var accion := "rematar" if _inicio_carga_ms.has("rematar") else ("pasar" if _inicio_carga_ms.has("pasar") else "")
+	if jugador.al_arco or accion == "":
+		return false
+	var carga := _carga(accion)
+	var hacia := _direccion_taco()
+	if hacia == Vector3.ZERO:
+		hacia = -jugador.mirando
+	_inicio_carga_ms.erase(accion)
+	_guardados.erase(GOLPES[accion])
+	if not jugador.intentar_golpe(GOLPES[accion], carga, "taco", hacia):
+		_guardados[GOLPES[accion]] = [carga, Time.get_ticks_msec() + int(buffer_taco * 1000.0), "taco", hacia]
+	return true
+
+
+## Hacia dónde saldría un TACO si soltaras ahora (ZERO = saldría un golpe normal). Lo pregunta la flecha del piso.
+func taco_ahora() -> Vector3:
+	return Vector3.ZERO if solo_enviar else _direccion_taco()
 
 
 ## GLOBO: con Pase apretado (sin soltarlo), Dominar lanza un pase alto con la fuerza que llevaba Pase.

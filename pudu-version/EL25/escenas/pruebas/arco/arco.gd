@@ -14,12 +14,16 @@ signal fuera(pelota: Node3D)
 ## Cuánto sobresalen las áreas desde el muro hacia la cancha (m). Debe ser mayor que el diámetro
 ## de la pelota (0,22) más lo que avanza en un ciclo de física (un remate de 16 m/s avanza 0,27 m a 60 ciclos).
 @export var profundidad: float = 0.6
+## Cuántos metros MÁS ATRÁS de la línea del arco empieza la zona de "fuera" (al lado y arriba del arco). 0 = justo en la
+## línea. Necesita espacio detrás del arco: en las canchas de Kurt lo pone cancha_kurt.gd ("Fuera Mas Atras").
+@export var retroceso_fuera: float = 0.0
 ## Grosor de los palos dibujados (solo visual).
 @export var grosor_palos: float = 0.12
 
 @onready var _area_gol: Area3D = $AreaGol
 @onready var _forma_gol: CollisionShape3D = $AreaGol/CollisionShape3D
 @onready var _area_fuera: Area3D = $AreaFuera
+@onready var _forma_fuera: CollisionShape3D = $AreaFuera/CollisionShape3D
 @onready var _palo_izquierdo: MeshInstance3D = $Palos/PaloIzquierdo
 @onready var _palo_derecho: MeshInstance3D = $Palos/PaloDerecho
 @onready var _travesano: MeshInstance3D = $Palos/Travesano
@@ -38,6 +42,7 @@ func _ajustar_medidas() -> void:
 	forma.size = Vector3(ancho, alto, profundidad)
 	_forma_gol.shape = forma
 	_forma_gol.position = Vector3(0.0, alto * 0.5, profundidad * 0.5)
+	_forma_fuera.position.z = 0.3 - retroceso_fuera  # la caja mide 0,6 de fondo (arco.tscn)
 	var medio := grosor_palos * 0.5
 	_palo_izquierdo.scale = Vector3(grosor_palos, alto, grosor_palos)
 	_palo_izquierdo.position = Vector3(-ancho * 0.5 - medio, alto * 0.5, medio)

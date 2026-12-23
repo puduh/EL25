@@ -22,6 +22,9 @@ extends Node3D
 @export var color_remate: Color = Color(1.0, 0.55, 0.1)
 @export var color_chilena: Color = Color(1.0, 0.2, 0.9)
 @export var color_pase: Color = Color(0.2, 0.55, 1.0)
+## [2026-12-23] TACO: brilla un momento de este color (el mismo de la flecha), con o sin cargas, para que se note que fue taco.
+@export var color_taco: Color = Color(0.7, 0.25, 1.0)
+@export var duracion_taco: float = 0.45
 ## Tamaño del brillo alrededor de la pelota (m de diámetro; la pelota mide 0,22).
 @export var tamano: float = 0.45
 ## Cuántas chispas deja la estela por segundo, aproximadamente.
@@ -60,7 +63,10 @@ func _al_golpear(por: Node, golpe: String) -> void:
 	var brilla := golpe.begins_with("remate") and (golpe.ends_with("chilena") or _con_cargas(por))
 	if not brilla and volea_o_carga_maxima and (golpe.begins_with("remate") or golpe.begins_with("pase")):
 		brilla = _de_volea_o_cargado(por, golpe)
-	if brilla:
+	if not brilla and golpe.ends_with(" taco"):
+		encender(color_taco)
+		_hasta_ms = Time.get_ticks_msec() + int(duracion_taco * 1000.0)
+	elif brilla:
 		_color = color_chilena if golpe.ends_with("chilena") else (color_pase if golpe.begins_with("pase") else color_remate)
 		_hasta_ms = Time.get_ticks_msec() + int(duracion * 1000.0)
 		_estela.color = _color

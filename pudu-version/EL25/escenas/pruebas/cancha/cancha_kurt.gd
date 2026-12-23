@@ -52,6 +52,9 @@ const LINEA_GOL_KURT := 9.6
 @export var limite_lejos_z: float = 7.0
 ## Con la cancha entera, cuánto se alejan las cámaras fijas de la partida (1 = igual que en media cancha).
 @export var brazo_camaras: float = 1.35
+## [2026-12-23] La zona de "fuera" empieza a estos metros DETRÁS de la línea de gol: una pelota que apenas pasa por el
+## lado del arco sigue en juego. Entre la línea y el muro del fondo hay 1 m (Calle) o 1,25 m (las demás). 0 = en la línea.
+@export_range(0.0, 0.7) var fuera_mas_atras: float = 0.5
 ## Alto de los muros invisibles (m).
 @export var alto_muros: float = 10.0
 
@@ -233,6 +236,7 @@ func _acomodar_arco() -> void:
 	arco.set("alto", float(_goal.get("height")))
 	arco.global_position = Vector3(0.0, altura_piso, linea_de_gol_z - float(arco.get("profundidad")))
 	arco.global_rotation = Vector3.ZERO
+	arco.set("retroceso_fuera", fuera_mas_atras)
 	if arco.has_method("_ajustar_medidas"):
 		arco.call("_ajustar_medidas")
 	var palos := arco.get_node_or_null("Palos") as Node3D

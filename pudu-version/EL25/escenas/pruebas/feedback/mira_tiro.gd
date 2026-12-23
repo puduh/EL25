@@ -1,6 +1,7 @@
 # mira_tiro.gd — MIRA: flecha en el piso que sale de los pies mientras mantienes PASE o REMATE.
 # Apunta hacia donde saldría el golpe (golpe_dirigido.direccion_de_tiro: hacia donde miras, a tu espalda si la
 # pelota está en el taco, y en el pase ya corregida hacia el compañero si la ayuda a apuntar actúa).
+# MORADA y hacia atrás = si sueltas ahora, sale TACO (2026-12-23).
 # Se alarga con la carga (más carga = más fuerza). No muestra el error al azar: el punto dulce sigue importando.
 # Es parte del juego (no ayuda visual): Retroceso no la apaga. Solo la tienen los jugadores con Control
 # (teclado o mando): escucha su señal carga_cambio. Va en jugador.tscn como hijo del jugador.
@@ -28,6 +29,7 @@ extends MeshInstance3D
 ## Los mismos del anillo de carga, un poco transparentes.
 @export var color_pase: Color = Color(0.25, 0.65, 1.0, 0.8)
 @export var color_remate: Color = Color(1.0, 0.35, 0.1, 0.8)
+@export var color_taco: Color = Color(0.75, 0.25, 1.0, 0.95)
 
 var _dibujo := ImmediateMesh.new()
 var _material := StandardMaterial3D.new()
@@ -61,13 +63,14 @@ func _process(_delta: float) -> void:
 	var golpe := golpes.get_node_or_null(_golpe)
 	if golpe == null:
 		return
-	var hacia: Vector3 = golpe.direccion_de_tiro(jugador)
+	var taco: Vector3 = control.taco_ahora()
+	var hacia: Vector3 = taco if taco != Vector3.ZERO else golpe.direccion_de_tiro(jugador)
 	hacia.y = 0.0
 	if hacia.length() < 0.01:
 		return
 	global_position = jugador.global_position + Vector3.UP * (altura_sobre_pies - jugador.media_altura)
 	_dibujar(hacia.normalized(), lerpf(largo_sin_carga, largo_con_carga, _carga),
-			color_pase if _golpe == "Pase" else color_remate)
+			color_taco if taco != Vector3.ZERO else (color_pase if _golpe == "Pase" else color_remate))
 
 
 ## Flecha plana: palo (rectángulo) + punta (triángulo), desde "separacion" hasta "separacion + largo".

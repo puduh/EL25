@@ -21,9 +21,9 @@ grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("2_tema")
 script = ExtResource("1_script")
-titulos = PackedStringArray("Pase: mantén y suelta", "Remate: mantén y suelta", "Dominar: 3 seguidas", "Globo: Pase + Dominar", "Taco: pelota detrás", "Chilena: Remate + Saltar", "Tirarse: Saltar + lado", "Atajar: mantén Atajar", "Quemar: Remate a otro")
+titulos = PackedStringArray("Pase: mantén y suelta", "Remate: mantén y suelta", "Dominar: 3 seguidas", "Globo: Pase + Dominar", "Taco: Pase + Atajar", "Chilena: Remate + Saltar", "Tirarse: Saltar + lado", "Atajar: mantén Atajar", "Quemar: Remate a otro")
 imagenes = Array[Texture2D]([ExtResource("3_pase"), ExtResource("4_remate"), ExtResource("5_dominar"), ExtResource("6_globo"), ExtResource("7_taco"), ExtResource("8_chilena"), ExtResource("9_tirarse"), ExtResource("10_atajar"), ExtResource("11_quemar")])
-textos = PackedStringArray("Más rato, más fuerte.", "Al arco. Más rato, más fuerte.", "Prenden las luces: fulgor y chilena.", "Mantén Pase y aprieta Dominar.", "Mantén Pase o Remate y le pegas de taco.", "Solo con las luces. Sin luces, te lesionas.", "Al arco, para tirarte.", "Al arco, para tomarla.", "De 20 a 24, con la pelota en las manos. Si le pega sin que pique, va al arco.")
+textos = PackedStringArray("Más rato, más fuerte.", "Al arco. Más rato, más fuerte.", "Prenden las luces: fulgor y chilena.", "Mantén Pase y aprieta Dominar.", "Mantén Pase o Remate y aprieta Atajar. O suelta tirando hacia atrás.", "Solo con las luces. Sin luces, te lesionas.", "Al arco, para tirarte.", "Al arco, para tomarla.", "Desde los 15, con la pelota en las manos. Si le pega sin que pique, va al arco.")
 
 [node name="Fondo" type="ColorRect" parent="."]
 layout_mode = 1

@@ -2,6 +2,8 @@
 # Zonas: PIES y RODILLA → hacia donde miras · TACO → hacia tu espalda · FRENTE → de cabeza.
 # TACO AL SOLTAR (variante "taco" + direccion_pedida): el Control lo pide al soltar tirando hacia atrás; sale hacia donde
 # tiras, con la pelota cerca detrás o al lado (alcance_taco), aunque el jugador ya se esté dando vuelta.
+# MEJORAS DEL TACO (2026-12-23): sale siempre decente (calidad_minima_taco), aunque la pelota esté al lado o adelante (le pasa
+# entre las piernas: un instante no choca con el que la taconeó) y deja una estela morada.
 # PUNTO DULCE: justo en el punto ideal de la zona = 100 %. Si fallas, sale desviada (y un poco más débil).
 # CARGA: mantener L / J = más fuerza y más error (desvío al azar).
 class_name GolpeDirigido
@@ -42,7 +44,11 @@ extends GolpeBase
 @export var altura_max_taco: float = 0.6
 ## La pelota tiene que estar a menos de estos grados de hacia donde tiras (180 = cualquier lado; 135 = detrás, al lado
 ## y un poco adelante: al tirar atrás el jugador vuelve sobre la pelota y puede quedar a su lado o algo pasada).
-@export_range(0.0, 180.0) var angulo_lado_taco: float = 135.0
+@export_range(0.0, 180.0) var angulo_lado_taco: float = 180.0
+## Un taco pedido con botones vale al menos esta calidad (0 a 1): sale con fuerza y casi derecho aunque falles el punto dulce.
+@export_range(0.0, 1.0) var calidad_minima_taco: float = 0.7
+## Segundos en que la pelota no choca con el que le pegó de taco (así puede pasarle entre las piernas).
+@export var paso_libre_taco: float = 0.25
 
 @export_group("En el aire (modo Pudú++)")
 ## Encendido = también se le pega a la pelota a la altura del PECHO y de VOLEA (más lejos, a media altura): más fácil
@@ -64,6 +70,9 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	var ideal := _punto_ideal(zona)  # x = distancia, y = altura
 	calidad_ultimo_toque = calidad_del_toque(jugador, pelota, jugador.global_position + hacia * ideal.x,
 			ideal.y, tolerancia_distancia, tolerancia_altura)
+	if zona == "taco" and _taco_pedido():
+		calidad_ultimo_toque = maxf(calidad_ultimo_toque, calidad_minima_taco)
+		_dejar_pasar(jugador, pelota)
 	ultima_zona = zona
 	hacia = direccion_de_tiro(jugador)  # la ayuda a apuntar va DESPUÉS de medir el punto dulce
 	var falla := 1.0 - calidad_ultimo_toque
@@ -96,7 +105,7 @@ func _zona_para(jugador: CharacterBody3D) -> String:
 		return ""
 	var a_pelota: Vector3 = pelota.global_position - jugador.global_position
 	a_pelota.y = 0.0
-	var del_lado: bool = a_pelota.length() < 0.05 or rad_to_deg(a_pelota.angle_to(_hacia_base(jugador, ""))) <= angulo_lado_taco
+	var del_lado: bool = a_pelota.length() < 0.05 or rad_to_deg(a_pelota.angle_to(_hacia_base(jugador, ""))) <= angulo_lado_taco + 0.1
 	var cerca: bool = a_pelota.length() <= alcance_taco and jugador.altura_sobre_pies(pelota) <= altura_max_taco
 	return "taco" if cerca and del_lado else ""
 
@@ -111,6 +120,17 @@ func _hacia_base(jugador: CharacterBody3D, zona: String) -> Vector3:
 ## El Control pidió taco con una dirección (soltar Pase o Remate tirando hacia atrás).
 func _taco_pedido() -> bool:
 	return variante == "taco" and Vector2(direccion_pedida.x, direccion_pedida.z).length() > 0.1
+
+
+## La pelota atraviesa por un momento los pies y el cuerpo del que la taconeó (si estaba adelante, le pasa entre las piernas).
+func _dejar_pasar(jugador: CharacterBody3D, pelota: RigidBody3D) -> void:
+	var partes: Array = [jugador.get_node("Pies"), jugador.get_node("CuerpoFisico")]
+	for parte in partes:
+		pelota.add_collision_exception_with(parte)
+	await get_tree().create_timer(paso_libre_taco, false).timeout
+	for parte in partes:
+		if is_instance_valid(parte) and is_instance_valid(pelota):
+			pelota.remove_collision_exception_with(parte)
 
 
 ## Multiplica la rapidez de salida. Aquí 1 (nada); el Remate lo reemplaza (más fuerza con las 4 cargas).
