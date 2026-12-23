@@ -197,7 +197,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 
 ### 9.2 Llegar a 25 (regla de Pudú, 2026-12-23; reemplaza las del 7, 8 y 16 de diciembre)
 - **Se suma hasta 20 y ahí se corta** (de 15, un cabezazo deja en 20, no en 25). **Solo la chilena pasa de largo**: de 15 llega a 25 y gana.
-- **Desde los 20** valen los puntos de la segunda columna y nunca se pasa de 25. Cualquier gol puede ser el último; si se quiere que **solo la chilena** lo sea, está la casilla `Puntos` → **Solo Chilena Termina** (hoy apagada).
+- **Desde los 20** valen los puntos de la segunda columna y nunca se pasa de 25. **Solo una chilena completa el 25**: con cualquier otro gol el marcador se queda en **24** y el aviso dice "SOLO UNA CHILENA TERMINA" (casilla `Puntos` → **Solo Chilena Termina**; apagada = termina cualquier gol).
 - **Quemar**: el arquero tira la pelota **fuerte con las manos** buscando pegarle a otro jugador. **Si le pega antes de picar, ese va al arco.** Si pica o sale, no pasa nada.
   - Desde los **15** puntos (hasta 24), y **siempre que tenga la pelota en las manos**. **Antes de los 15: saque normal.**
   - Si la atrapa **directo de un tiro**, el que tiró va al arco y el nuevo arquero empieza **con la pelota en las manos**.

@@ -1,7 +1,8 @@
 # puntos_25.gd — Los PUNTOS del 25: escucha los goles del árbitro y suma según el tipo de gol.
 # Cabeza 10, taco 10, normal 5 (pie, volea o rodilla: es el mismo gol), chilena 15.
 # REGLA DE PUDÚ (2026-12-23): antes del 20, solo la CHILENA puede completar el marcador de una (ej.: 12 + chilena = 25);
-# cualquier otro gol llega como máximo a 20. Del 20 al 24: normal 1, cabeza y taco 2, chilena 3.
+# cualquier otro gol llega como máximo a 20. Del 20 al 24: normal 1, cabeza y taco 2, chilena 3,
+# y el último punto SOLO lo hace una chilena: con otros goles el marcador se queda en 24 (casilla "Solo Chilena Termina").
 # El arquero puede quemar desde los 15 (desde_quemar). Al llegar a 25 avisa y, después de "espera_reinicio", vuelve a 0.
 # No dibuja nada: lo muestra marcador_25.gd.
 extends Node
@@ -31,7 +32,7 @@ signal llegaron_a_la_meta
 @export var puntos_lujo_tramo_final: int = 2
 @export var puntos_chilena_tramo_final: int = 3
 ## Encendido = SOLO una chilena puede hacer el último punto (los demás goles se quedan en 24). Apagado = desde el 20, cualquier gol puede terminar.
-@export var solo_chilena_termina: bool = false
+@export var solo_chilena_termina: bool = true
 ## Desde este puntaje (y hasta la meta) el arquero puede quemar.
 @export var desde_quemar: int = 15
 ## Segundos que se ve "¡25!" antes de volver a 0.
