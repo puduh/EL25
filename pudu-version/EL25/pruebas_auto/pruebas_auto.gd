@@ -126,6 +126,13 @@ func _parte_1() -> void:
 
 func _parte_2() -> void:
 	await _limpiar()
+	_revisar("Modos: +turbo corre más que Pudú++ y Pudú++ más que el Clásico, con 1 carga para la chilena", _modos())
+	_revisar("Pelotas: la Clásica queda igual; la de playa bota más y pesa menos, con otra piel", _pelotas())
+	await _limpiar()
+	_revisar("La tocó un transeúnte o el perro: se corta la cadena y no hay doble toque", await _toque_de_la_calle())
+	await _limpiar()
+	_revisar("Flecha de la pelota: encima si se ve y en el borde de la pantalla si se sale", await _flecha_pelota())
+	await _limpiar()
 	_revisar("IA: levanta la pelota y le da un pase al compañero", await _ia_levanta_y_pasa())
 	await _limpiar()
 	_revisar("IA arquero: ataja un tiro recto y hace el saque", await _ia_arquero())
@@ -1079,6 +1086,71 @@ func _partida_custom() -> bool:
 	GameManager.limpiar_partida()
 	GameManager.humanos = []
 	return bien
+
+
+func _modos() -> bool:
+	var correr := []
+	var cargas := []
+	for modo in GameManager.MODOS:
+		GameManager.modo = modo
+		var j: Node = load("res://escenas/pruebas/jugador/jugador.tscn").instantiate()
+		j.MODO.aplicar(j, j.MODO.JUGADOR)
+		correr.append(j.velocidad_correr)
+		cargas.append(j.get_node("Cargas").maximo)
+		j.free()
+	GameManager.modo = "Clásico"
+	return correr[0] < correr[1] and correr[1] < correr[2] and cargas == [3, 1, 1]
+
+
+func _pelotas() -> bool:
+	var datos := {}
+	for nombre in ["Clásica", "De playa"]:
+		GameManager.pelota = nombre
+		var p: RigidBody3D = load("res://escenas/pruebas/pelota/pelota.tscn").instantiate()
+		var antes: Material = p.get_node("MeshInstance3D").material_override
+		p.TIPOS.aplicar(p)
+		datos[nombre] = [p.physics_material_override.bounce, p.gravity_scale, p.get_node("MeshInstance3D").material_override == antes]
+		p.free()
+	GameManager.pelota = "Clásica"
+	var c: Array = datos["Clásica"]
+	var d: Array = datos["De playa"]
+	return is_equal_approx(c[0], 0.6) and is_equal_approx(c[1], 1.0) and c[2] and d[0] > c[0] and d[1] < c[1] and not d[2]
+
+
+func _toque_de_la_calle() -> bool:
+	var faltas := [0]
+	var contar := func(_j, _m): faltas[0] += 1
+	_arbitro.falta.connect(contar)
+	_preparar(Vector3(0, 0, -3.0))
+	_pelota.golpeada.emit(_pj, "pase pies")
+	_arbitro.pico_despues_del_toque = true
+	_pelota.golpeada.emit(null, "calle perro")
+	var cortada: bool = _arbitro.ultimo_toque == null
+	_pelota.golpeada.emit(_pj, "pase pies")
+	await _esperar(3)
+	_arbitro.falta.disconnect(contar)
+	return cortada and faltas[0] == 0
+
+
+func _flecha_pelota() -> bool:
+	var marca: Node = null
+	for hijo in _nivel.get_children():
+		if hijo.get_script() == load("res://escenas/pruebas/feedback/marcador_pelota.gd"):
+			marca = hijo
+	if marca == null:
+		return false
+	var camara := get_viewport().get_camera_3d()
+	var pantalla := get_viewport().get_visible_rect()
+	_pelota.colocar(camara.global_position - camara.global_basis.z * 8.0)
+	await _esperar(2)
+	await _esperar_cuadros(1)
+	var encima: bool = marca._flecha.rotation == 0.0 and pantalla.has_point(marca._flecha.position)
+	_pelota.colocar(camara.global_position - camara.global_basis.z * 8.0 + camara.global_basis.x * 30.0)
+	await _esperar(2)
+	await _esperar_cuadros(1)
+	var f: Node2D = marca._flecha
+	var borde: bool = pantalla.has_point(f.position) and f.position.x > pantalla.size.x * 0.9 and absf(f.rotation + PI * 0.5) < 0.3
+	return encima and borde
 
 
 func _preparar(lugar: Vector3, velocidad := Vector3.ZERO) -> void:
