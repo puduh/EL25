@@ -17,6 +17,7 @@ var _borde: Line2D
 
 
 func _ready() -> void:
+	add_to_group("flecha_pelota")  # la pantalla final la esconde
 	layer = 0  # bajo el marcador y los menús
 	_flecha = Polygon2D.new()
 	_flecha.polygon = PackedVector2Array([Vector2(0, 0), Vector2(-1, -1.5), Vector2(1, -1.5)])  # la punta es el (0, 0)

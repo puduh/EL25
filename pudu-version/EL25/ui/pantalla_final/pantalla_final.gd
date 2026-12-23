@@ -105,6 +105,7 @@ func _poner_camara(arquero: Node3D) -> void:
 
 func _animar() -> void:
 	_sonar_hinchada()
+	get_tree().call_group("flecha_pelota", "hide")
 	%Fondo.visible = true
 	%Texto.modulate.a = 0.0
 	%Botones.modulate.a = 0.0
