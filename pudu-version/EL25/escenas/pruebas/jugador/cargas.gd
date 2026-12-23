@@ -12,6 +12,7 @@ signal cargas_cambiaron(cargas: int, lista: bool)
 ## El jugador que domina (normalmente el nodo padre).
 @export var jugador: CharacterBody3D
 ## Dominadas seguidas que hacen falta para la chilena.
+## 0 = ninguna (+turbo: nadie toca dos veces seguidas, así que la chilena va directo con el pase de otro).
 @export var maximo: int = 3
 
 ## Cargas actuales (0 a "maximo").

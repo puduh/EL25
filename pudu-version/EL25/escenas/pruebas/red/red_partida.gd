@@ -215,7 +215,7 @@ func _sacar_foto() -> PackedFloat32Array:
 				GOLPES_CARGA.find(carga[0]), carga[1], cargas.cargas if cargas != null else 0])
 	var ultimo: Node = _arbitro.ultimo_toque if _arbitro != null else null
 	f.append_array([_arbitro.toques_en_cadena if _arbitro != null else 0, cuerpos.find(ultimo),
-			1 if _arbitro != null and _arbitro.pico_despues_del_toque else 0, _puntos.puntos if _puntos != null else 0])
+			1 if _arbitro != null and _arbitro.no_puede_tocar(ultimo) else 0, _puntos.puntos if _puntos != null else 0])
 	for extra in _extras():  # [mixto-kurt] autos y peatones: [cuántos números, los números...]
 		var datos: PackedFloat32Array = PackedFloat32Array(extra.red_foto())
 		f.append(datos.size())

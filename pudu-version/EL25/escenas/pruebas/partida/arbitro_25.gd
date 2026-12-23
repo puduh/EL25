@@ -10,8 +10,12 @@
 # (pausa_falta segundos: nadie recibe botones, ni humanos ni IA) y sigue con todos ya en su lugar.
 # ENTRE JUGADAS (gol, salida, falta) nadie puede tomar la pelota con las manos: antes el arquero la tomaba, la lanzaba
 # y el reinicio pendiente se la devolvía a las manos.
+# UN TOQUE (modo +turbo, 2026-12-23): con toque_unico, NADIE le pega dos veces seguidas (ni dominar y después rematar): tiene
+# que tocarla otro antes. Los roces sin botón no cuentan como golpe; la regla de siempre (toque, piso, toque) también vale.
 # [mixto] Sin nadie al arco, uno pasa al arco solo (_arquero_seguro): el juego nunca se cae por eso.
 extends Node
+
+const MODO := preload("res://escenas/pruebas/modos/modo_pudu_mas_mas.gd")  # valores del modo (+turbo: toque_unico)
 
 ## Un jugador tocó la pelota ("remate pies", "pecho", "saque manos"...).
 signal toque(por: Node, golpe: String)
@@ -40,8 +44,12 @@ signal evento(texto: String)
 ## [mixto] Si en algún momento no hay nadie al arco, uno va al arco y se para a estos metros delante de la línea.
 @export var distancia_arquero_respaldo: float = 1.0
 
+## [+turbo] Encendido: nadie le pega dos veces seguidas, haya picado o no. Apagado: solo toque, piso, toque (Clásico).
+@export var toque_unico: bool = false
+
 # Cadena de toques (el panel las lee): quién tocó último, con qué, cuántos seguidos y si picó después.
 var ultimo_toque: Node = null
+var fue_golpe: bool = false  # el último que la tocó le PEGÓ (con botón), no fue solo un roce
 var ultimo_golpe: String = ""
 var toques_en_cadena: int = 0
 var pico_despues_del_toque: bool = false
@@ -55,6 +63,7 @@ var _quemando_por: Node = null
 
 
 func _ready() -> void:
+	MODO.aplicar(self, MODO.ARBITRO)
 	# Espera un ciclo: la pelota y los jugadores entran a sus grupos en su propio _ready.
 	await get_tree().process_frame
 	_pelota = get_tree().get_first_node_in_group("pelota") as RigidBody3D
@@ -111,19 +120,26 @@ func _al_tocar_pelota(por: Node, golpe: String) -> void:
 		# Saque o quemar: el lanzamiento del arquero reinicia la cadena de toques.
 		_reiniciar_cadena()
 		_quemando_por = por if golpe.begins_with("quemar") else null
-	elif por == ultimo_toque and pico_despues_del_toque and not por.al_arco:
+	elif por == ultimo_toque and not por.al_arco and (pico_despues_del_toque or (toque_unico and fue_golpe and " " in golpe)):
 		_falta(por, "la tocó dos veces")
 		if reiniciar_en_falta:
 			return
 		toques_en_cadena = 0  # sin reinicio: este toque empieza una cadena nueva
 	if por != ultimo_toque:
 		toques_en_cadena = 0
+		fue_golpe = false
+	fue_golpe = fue_golpe or " " in golpe
 	ultimo_toque = por
 	ultimo_golpe = golpe
 	pico_despues_del_toque = false
 	toques_en_cadena += 1
 	toque.emit(por, golpe)
 	_anotar("Toque de %s: %s" % [nombre(por), golpe])
+
+
+## ¿Sería falta si "jugador" le pega ahora? (lo muestra el aro rojo). El que está al arco nunca hace falta.
+func no_puede_tocar(jugador: Node) -> bool:
+	return jugador != null and jugador == ultimo_toque and not jugador.al_arco and (pico_despues_del_toque or (toque_unico and fue_golpe))
 
 
 func _al_picar() -> void:
@@ -135,6 +151,7 @@ func _al_picar() -> void:
 func _reiniciar_cadena() -> void:
 	ultimo_toque = null
 	ultimo_golpe = ""
+	fue_golpe = false
 	pico_despues_del_toque = false
 	toques_en_cadena = 0
 

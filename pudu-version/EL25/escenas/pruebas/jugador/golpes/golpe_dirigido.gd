@@ -5,6 +5,8 @@
 # MEJORAS DEL TACO (2026-12-23): sale siempre decente (calidad_minima_taco), aunque la pelota esté al lado o adelante (le pasa
 # entre las piernas: un instante no choca con el que la taconeó) y deja una estela morada.
 # PUNTO DULCE: justo en el punto ideal de la zona = 100 %. Si fallas, sale desviada (y un poco más débil).
+# TIMING (modo +turbo, 2026-12-23; apagado en los demás): con peso_timing, la calidad la da el MOMENTO: soltar el botón justo
+# cuando la pelota llega a tu alcance = 100 %; muy antes (lo espera el buffer) o muy después = sale floja y chueca.
 # CARGA: mantener L / J = más fuerza y más error (desvío al azar).
 class_name GolpeDirigido
 extends GolpeBase
@@ -36,6 +38,16 @@ extends GolpeBase
 @export var desvio_maximo: float = 40.0
 
 
+@export_group("Timing (modo +turbo)")
+## Cuánto manda el momento en la calidad: 0 = nada, solo el punto dulce (Clásico y Pudú++); 1 = solo el momento.
+@export_range(0.0, 1.0) var peso_timing: float = 0.0
+## Segundos de error (antes o después de que llegue la pelota) que todavía cuentan como perfecto.
+@export var timing_perfecto: float = 0.08
+## Segundos de error con que el toque vale 0.
+@export var timing_maximo: float = 0.35
+## Con la pelota más lenta que esto (m/s) no hay timing: manda el punto dulce, como siempre.
+@export var rapidez_minima_timing: float = 3.0
+
 @export_group("Taco al soltar (stick hacia atrás)")
 ## Al soltar tirando hacia atrás, la pelota cuenta para el taco hasta esta distancia del centro del jugador (m),
 ## detrás o al lado (más generoso que la zona del taco, 1,2 m).
@@ -59,6 +71,29 @@ extends GolpeBase
 @export var distancia_ideal_aire: float = 1.1
 @export var altura_ideal_aire: float = 0.5
 
+var _al_alcance_desde_ms: int = -1  # [+turbo] desde cuándo la pelota está al alcance (−1 = no está)
+
+
+## [+turbo] Anota cuándo llegó la pelota al alcance (para el timing). "owner" = el jugador (raíz de jugador.tscn).
+func _physics_process(_delta: float) -> void:
+	if peso_timing <= 0.0 or owner == null:
+		return
+	if not owner.zona_de_la_pelota() in ["pies", "taco", "rodilla", "frente", "pecho", "volea"]:
+		_al_alcance_desde_ms = -1
+	elif _al_alcance_desde_ms < 0:
+		_al_alcance_desde_ms = Time.get_ticks_msec()
+
+
+## [+turbo] Mezcla la calidad del punto dulce con la del momento (peso_timing).
+func _con_timing(jugador: CharacterBody3D, pelota: RigidBody3D, calidad: float) -> float:
+	if peso_timing <= 0.0 or pelota.linear_velocity.length() < rapidez_minima_timing:
+		return calidad
+	var error: float = jugador.anticipo_golpe
+	if error < 0.0:  # no esperó en el buffer: cuánto llevaba la pelota al alcance
+		error = 0.0 if _al_alcance_desde_ms < 0 else (Time.get_ticks_msec() - _al_alcance_desde_ms) / 1000.0
+	var momento := 1.0 - clampf((error - timing_perfecto) / maxf(timing_maximo - timing_perfecto, 0.01), 0.0, 1.0)
+	return lerpf(calidad, momento, peso_timing)
+
 
 func intentar(jugador: CharacterBody3D) -> bool:
 	var zona: String = _zona_para(jugador)
@@ -70,6 +105,7 @@ func intentar(jugador: CharacterBody3D) -> bool:
 	var ideal := _punto_ideal(zona)  # x = distancia, y = altura
 	calidad_ultimo_toque = calidad_del_toque(jugador, pelota, jugador.global_position + hacia * ideal.x,
 			ideal.y, tolerancia_distancia, tolerancia_altura)
+	calidad_ultimo_toque = _con_timing(jugador, pelota, calidad_ultimo_toque)
 	if zona == "taco" and _taco_pedido():
 		calidad_ultimo_toque = maxf(calidad_ultimo_toque, calidad_minima_taco)
 		_dejar_pasar(jugador, pelota)

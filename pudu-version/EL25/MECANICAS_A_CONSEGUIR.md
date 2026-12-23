@@ -17,7 +17,7 @@
 | Largo de scripts | Se acepta pasar de ~150 líneas si el código es claro y se justifica en la cabecera. |
 | Principio | **FLUIDEZ** y **respetar lo que existe** (ver `CLAUDE.md`). |
 | Reuniones (2026-12-16) | **Semanales, los miércoles a las 10:00.** Lo que se decide ahí se escribe en este archivo (y lo que queda por hacer, en §19). |
-| Modos de juego | **Clásico (por defecto)**, **Pudú++** y **+turbo** ✅ (2026-12-23: el Pudú++ más rápido). Cada modo tiene su condición de chilena (§5.7) y puede tener su regla de doble toque (§9.3; por ahora la misma en los tres). |
+| Modos de juego | **Clásico (por defecto)**, **Pudú++** y **+turbo** ✅ (2026-12-23: el Pudú++ más rápido). Cada modo tiene su condición de chilena (§5.7) y puede tener su regla de doble toque (§9.3: +turbo se juega a **un toque**). |
 
 ---
 
@@ -71,6 +71,7 @@
 - **No hay ventana de tiempo** (perfecto / bueno / malo en segundos). Pudú lo probó y se descartó como mecánica: queda como **sensación**.
 - Hay que golpear cuando la pelota **está en el punto dulce** de la zona (posición), no medir un reloj.
 - Cada toque tiene una **calidad** (0–100 %) según qué tan cerca del punto dulce estaba la pelota (distancia y altura). Dominar: calidad → control → desvío. Pase y remate: calidad → desvío (castigo principal) y un poco de fuerza.
+- **Excepción: +turbo** ✅ (decisión de Pudú 2026-12-23). Ahí manda el **timing**: soltar Pase o Remate justo cuando la pelota llega a tu alcance (±0,08 s) = perfecto (destella y vibra fuerte); a 0,35 s de error, antes o después, sale floja y chueca. Con la pelota lenta o quieta sigue mandando el punto dulce. Clásico y Pudú++ no cambian.
 - Anti-spam de Dominar: enfriamiento de 0,35 s. Apretar en falso no castiga (`castigar_apretar_en_falso` apagado).
 
 ---
@@ -93,7 +94,7 @@
 - Con el botón **Dominar**, en la zona donde esté la pelota. La pelota vuelve a la **misma altura** (pie → pie, cabeza → cabeza).
 - Buen toque (punto dulce) → sube casi recta. Regular → se desvía un poco (hay que dar un paso). Malo → **sale lejos y descontrolada**.
 - Sonido en cada dominada (`audio/efectos/dominada_1.wav`).
-- **Cargas ✅ (decisión de Pudú 2026-12-07)**: cada **dominada seguida** suma una carga, hasta **3** en el Clásico y **1** en Pudú++ y +turbo (nodo `Cargas`, `jugador/cargas.gd`, valor **Maximo**). Con todas se enciende **tiene_4_cargas**: la chilena puede pegarle (§5.7). Se **pierden todas** si la pelota toca el piso, se reinicia, la toca otro o él da otro golpe (pase, remate). La chilena las gasta al intentarla.
+- **Cargas ✅ (decisión de Pudú 2026-12-07)**: cada **dominada seguida** suma una carga, hasta **3** en el Clásico, **1** en Pudú++ y **0** en +turbo (nodo `Cargas`, `jugador/cargas.gd`, valor **Maximo**). Con todas se enciende **tiene_4_cargas**: la chilena puede pegarle (§5.7). Se **pierden todas** si la pelota toca el piso, se reinicia, la toca otro o él da otro golpe (pase, remate). La chilena las gasta al intentarla.
 - **Indicador ✅** (`IndicadorCargas`, `feedback/indicador_cargas.gd`, es parte del juego): una luz celeste sobre la cabeza por carga; con todas, se ponen **doradas y laten**, aparece un **aro dorado en los pies** y suena un **"ding"** de dos notas (armado en el script; se puede cambiar en **Sonido Lista**). Sin cargas no se ve nada.
 
 ### 5.3 Control de pecho ✅
@@ -116,7 +117,7 @@
 - **Taco**: sirve para **pase y remate**, no para dominar. Lo más fácil es el **taco directo** (§2); tiene su animación y deja una estela morada (2026-12-23). Para dar la espalda a la pelota: mantener **Atajar** (fijar mirada) y caminar hacia atrás o al lado.
 
 ### 5.7 Chilena ✅
-- **Por modo (equipo, 2026-12-16):** cada modo tiene su propia condición para hacer la chilena; en **Pudú++ y +turbo basta 1 dominada** ✅; en el Clásico hacen falta **3 seguidas**. Lo de abajo es el Clásico.
+- **Por modo (equipo, 2026-12-16):** cada modo tiene su propia condición para hacer la chilena; en **Pudú++ basta 1 dominada** ✅; en el Clásico hacen falta **3 seguidas**; en **+turbo no pide dominadas** (2026-12-23: dominar gastaría el único toque), va directo con el pase o el globo de otro. Lo de abajo es el Clásico.
 - **Mantener Remate + apretar Saltar, desde el piso = chilena** ✅ (decisión de Pudú 2026-12-07; antes era saltar dos veces). El remate que se cargaba se cancela. El jugador **se agacha, salta, se voltea y patea por encima de su cabeza** en una **ventana** de la animación: la pelota que entre al alcance en ese rato sale (punto dulce **1,8 m** desde los pies, sobre la cabeza; zona generosa). Mientras dura no camina ni golpea.
 - **Sale fuerte y baja hacia la espalda** ✅: si el arco está más o menos detrás (hasta 70°), **apunta DENTRO del arco** (a media altura y hacia el palo de su lado, compensando la caída). Antes salía hacia arriba porque la pelota rebotaba en la cabeza del propio jugador: ahora, durante la chilena, la pelota no choca con su cuerpo físico. Gol = "remate chilena" (puntos: §9).
 - **No importa hacia dónde mira el jugador.** Se puede intentar también **desde un pase alto**.
@@ -207,7 +208,7 @@ Se prueba de a un valor por vez con F5. Si se mueve una zona, revisar que el pun
 ### 9.3 Quién va al arco
 - **Al inicio** (partida custom): **minijuego de dominadas** ✅ primera versión (2026-12-08): por turnos, el que hace **menos toques** antes de que la pelota toque el piso va al arco; si empatan en el número menor, repiten solo esos (un empate más arriba no importa: se empieza directo). Los CPU dominan de verdad, con sus animaciones: se acomodan bajo la pelota y la dejan caer al llegar a un número al azar de toques (o antes, si se les arranca). **Solo en este minijuego** la pelota es más difícil (se desvía un poco al azar después de cada dominada, y más si el toque fue malo; hay que moverse), y no hay pase, remate, chilena ni cargas. En la partida rápida empieza al arco el de la escena.
 - **Durante el juego va al arco quien**: tira **fuera**, hace **doble toque** (tocar → piso → tocar, también con los pies) o tira **directo al arquero**.
-- **Doble toque por modo (equipo, 2026-12-16):** la regla puede ser distinta en cada modo. En el **Clásico** queda como está (dominar varias veces seguidas vale). Para **Pudú++** está la propuesta de Kurt, "nadie toca dos veces seguidas" (detalle pendiente, §14).
+- **Doble toque por modo (equipo, 2026-12-16):** la regla puede ser distinta en cada modo. En el **Clásico** queda como está (dominar varias veces seguidas vale). **Pudú++** usa la misma. En **+turbo** ✅ (decisión de Pudú 2026-12-23) vale la propuesta de Kurt: **nadie le pega dos veces seguidas**, haya picado o no; tiene que tocarla otro antes. Dominar también gasta el toque (sirve para levantársela a otro). Los roces sin botón no cuentan como golpe, y el arquero no hace faltas. El aro rojo aparece apenas le pegas. Los pases van más asistidos: buscan al compañero hasta 110° y se adelantan hacia donde corre. La IA también juega a un toque.
 - **Fuera** = la pelota pasa por el lado del arco más de **0,5 m detrás** de la línea de gol (2026-12-23: antes, en la línea). Si sale de la cancha por otro lado, no es fuera: **solo se reinicia**.
 - Al cobrar, un cartel chico dice quién va al arco y **el juego se congela un momento** (no recibe botones; 2026-12-23).
 - **La única pena de una falta es ir al arco.** El nivel se reinicia; el marcador no.
@@ -279,7 +280,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 ## 14. Pendientes de Pudú (⏳)
 **La única lista de preguntas abiertas.** Cuando se decide una, se borra de aquí y la decisión se escribe en su sección. (Revisada en la reunión del 2026-12-16: se borraron las que quedaron decididas.)
 
-1. **Doble toque en Pudú++**: ya se decidió que cada modo tiene su regla (§9.3). Falta decidir el detalle de Pudú++ (¿"nadie toca dos veces seguidas" de Kurt?) y de +turbo. Mientras tanto, los dos usan la del Clásico.
+1. **Doble toque en Pudú++**: +turbo ya tiene su regla (§9.3). ¿Pudú++ se queda con la del Clásico, como hoy?
 2. **Minijuego al llegar a 25** (patadas y "Pelotazo en la raja"): quedó pendiente en la reunión. ¿Se mantienen los dos para elegir? ¿Qué le falta a las patadas (carrera, cámara, puntaje, quejido de verdad)?
 3. **Idle** (quieto en la partida): se prueba más adelante. Hoy va A (gestos de dominadas); alternativas B (la cabeza sigue la pelota), C (saltitos cuando la pelota está cerca), D (idles de Mixamo).
 4. **Atajar**: en los temas se decidió dejarlo igual (0,15 s y 0,8 s), pero en la revisión se anotó 0,14934 s y 0,75 s. ¿Se cambia?
@@ -305,7 +306,7 @@ El estado real de la carpeta (escenas, nodos, scripts y teclas) está en `CLAUDE
 - **Arcos de calle modificables:** el arco puede ser dos mochilas, un poste + una botella, etc. Los tipos de arco se van desbloqueando como ítems al ganar partidas.
 - **La pelota se cae a la casa de un vecino:** a veces la devuelven; de vez en cuando vuelve **desinflada** porque la mordió el perro (pelota más lenta y con menos bote).
 
-**Ya decidido que NO va:** timing (ventanas de tiempo), conducción, empujones, pase automático, botón Levantar. **"Golpear la pelota bajando" no es regla** (equipo, 2026-12-16).
+**Ya decidido que NO va:** timing (ventanas de tiempo; salvo en +turbo, §4), conducción, empujones, pase automático, botón Levantar. **"Golpear la pelota bajando" no es regla** (equipo, 2026-12-16).
 
 **Ya decidido que SÍ queda (equipo, 2026-12-16):** `dominada.wav` es del equipo y se queda. Lo que se borró en la limpieza del 2026-12-13 (pasaje, potrero, barrio v1) **no vuelve**.
 
@@ -338,7 +339,6 @@ PARTIDA ── Esc o Start ──> Pausa: Continuar · Reiniciar · Opciones · 
 Se hace **una cosa por tarea**; al terminar, se borra de aquí y se anota en su sección y en `MECANICAS.md`. Responsables y fechas: pendiente (§14.7). Lo que ya se hizo de esta lista está en `MECANICAS.md` (nombre sobre la cabeza, señal sutil de autos, transeúntes y perro, "Pelotazo en la raja", menús sin "¿cuántos juegan?", ambiente que cambia, +turbo, chilena por modo, pelotas, flecha de la pelota, muros transparentes, online, solo dominadas).
 
 **Reglas y modos**
-- **Doble toque por modo** (§9.3): falta que Pudú decida la regla (§14.1).
 - **Modos de juego de barrio**: hechas las dominadas. Faltan arco a arco, macha patá y otros (primero sus reglas).
 
 **Contenido nuevo**
@@ -351,7 +351,7 @@ Se hace **una cosa por tarea**; al terminar, se borra de aquí y se anota en su 
 - **Linux y Mac**: están las plantillas de exportación. Faltan las plantillas de Godot de cada sistema, los archivos de Steam (GodotSteam 4.24) de cada uno y probar en un equipo real.
 
 **Flujo de trabajo**
-- `ui/menu_inicio/menu_inicio.tscn` ya no existe (se borró el 2026-12-13): si Godot la recrea es porque quedó abierta en una pestaña del editor; se cierra la pestaña. `ui/tema.tres`: Godot le agrega los `uid` que le faltan. Mientras el equipo no decida subirlo así una vez, no se sube (*Discard changes* en GitHub Desktop).
+- `ui/menu_inicio/menu_inicio.tscn` ya no existe (se borró el 2026-12-13): si Godot la recrea es porque quedó abierta en una pestaña del editor; se cierra la pestaña. `ui/tema.tres`: Godot le agrega los `uid` que le faltan. El 2026-12-23 se subió una vez así, igual que `Testing3d.tscn` (con el visto bueno de Pudú), para que Godot deje de marcarlos. Si vuelven a aparecer cambiados sin que nadie los tocara, no se suben (*Discard changes* en GitHub Desktop).
 
 ---
 

@@ -101,7 +101,7 @@ func empezar(jugador: CharacterBody3D) -> bool:
 	_desde_ms = Time.get_ticks_msec()
 	# CARGAS (jugador/Cargas): sin las 3 dominadas seguidas, la chilena no le pega y se cae. Al empezarla, se gastan.
 	var cargas := jugador.get_node_or_null("Cargas")
-	_con_cargas = cargas == null or cargas.tiene_4_cargas
+	_con_cargas = cargas == null or cargas.maximo <= 0 or cargas.tiene_4_cargas  # maximo 0 (+turbo): no pide dominadas
 	if cargas != null:
 		cargas.gastar()
 	jugador.tirar_al_suelo(_segundos_hasta(momento_de_pie))  # quieto hasta pararse

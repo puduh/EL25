@@ -118,6 +118,10 @@ var _partes_fisicas: Array[Node3D] = []
 var _desfases: Array[Vector3] = []
 var _pelota: RigidBody3D = null  # la de la cancha, guardada la primera vez que se pide (pelota())
 
+## [+turbo] Timing del golpe que se está pidiendo: segundos que el botón se soltó ANTES de que llegara la pelota.
+## −1 = no esperó: el golpe mide cuánto llevaba la pelota a tu alcance. Lo ponen el Control y la IA antes de golpear.
+var anticipo_golpe: float = -1.0
+
 @onready var _cuerpo: Node3D = $Cuerpo
 @onready var _golpes: Node = $Golpes
 @onready var _zonas: Node3D = $Cuerpo/Zonas

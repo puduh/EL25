@@ -109,7 +109,7 @@ var _vistos: Dictionary = {}  # remoto: contadores ya usados, botón → [apreto
 var _apretones: Dictionary = {}  # solo_enviar: cuántas veces se apretó cada botón (así un apretón corto nunca se pierde)
 var _sueltas: Dictionary = {}
 var _inicio_carga_ms: Dictionary = {}
-# Golpes guardados por el buffer: nombre del golpe → [carga, hasta cuándo (ms), variante, dirección pedida].
+# Golpes guardados por el buffer: nombre del golpe → [carga, hasta cuándo (ms), variante, dirección pedida, cuándo se soltó (ms)].
 var _guardados: Dictionary = {}
 # Cómo miraba el jugador en los últimos memoria_mirada_taco segundos: [ms, mirando], del más viejo al más nuevo.
 var _miradas: Array = []
@@ -187,7 +187,7 @@ func _physics_process(delta: float) -> void:
 				if accion == "dominar" and buffer_dominar >= 0.0:
 					espera = buffer_dominar  # [Pudú++] buffer propio de Dominar
 				if espera > 0.0:
-					_guardados[GOLPES[accion]] = [carga, Time.get_ticks_msec() + int(espera * 1000.0), variante, hacia_taco]
+					_guardar(GOLPES[accion], carga, espera, variante, hacia_taco)
 	jugador.fijar_mirada = atajar_apretado and not jugador.al_arco
 	_girar(direccion, entrada)
 	_soltar_guardados()
@@ -217,7 +217,7 @@ func _taco_con_atajar() -> bool:
 	_inicio_carga_ms.erase(accion)
 	_guardados.erase(GOLPES[accion])
 	if not jugador.intentar_golpe(GOLPES[accion], carga, "taco", hacia):
-		_guardados[GOLPES[accion]] = [carga, Time.get_ticks_msec() + int(buffer_taco * 1000.0), "taco", hacia]
+		_guardar(GOLPES[accion], carga, buffer_taco, "taco", hacia)
 	return true
 
 
@@ -233,22 +233,30 @@ func _globo() -> void:
 	_inicio_carga_ms.erase("pasar")
 	_guardados.erase("Pase")
 	if not jugador.intentar_golpe("Pase", carga, "globo") and buffer > 0.0:
-		_guardados["Pase"] = [carga, Time.get_ticks_msec() + int(buffer * 1000.0), "globo"]
+		_guardar("Pase", carga, buffer, "globo", Vector3.ZERO)
+
+
+## Guarda un golpe soltado antes de tiempo, para que espere a la pelota "espera" segundos.
+func _guardar(golpe: String, carga: float, espera: float, variante: String, hacia: Vector3) -> void:
+	var ahora := Time.get_ticks_msec()
+	_guardados[golpe] = [carga, ahora + int(espera * 1000.0), variante, hacia, ahora]
 
 
 ## Buffer: un golpe guardado sale apenas se puede; si pasa su tiempo, se olvida.
-## Cada guardado: [carga, hasta cuándo (ms), variante opcional].
+## Cada guardado: [carga, hasta cuándo (ms), variante, dirección, cuándo se soltó el botón (ms)].
 func _soltar_guardados() -> void:
 	for golpe in _guardados.keys():
 		var guardado: Array = _guardados[golpe]
 		if Time.get_ticks_msec() > guardado[1]:
 			_guardados.erase(golpe)
 		else:
-			var variante: String = guardado[2] if guardado.size() > 2 else ""
-			var hacia: Vector3 = guardado[3] if guardado.size() > 3 else Vector3.ZERO
+			var variante: String = guardado[2]
+			var hacia: Vector3 = guardado[3]
 			if jugador.golpe_listo(golpe, variante, hacia):
 				_guardados.erase(golpe)
+				jugador.anticipo_golpe = (Time.get_ticks_msec() - guardado[4]) / 1000.0  # [+turbo] timing: cuánto se adelantó
 				jugador.intentar_golpe(golpe, guardado[0], variante, hacia)
+				jugador.anticipo_golpe = -1.0
 
 
 ## Anota cómo mira el jugador ahora (y olvida lo más viejo que memoria_mirada_taco) y la última dirección apuntada.

@@ -17,7 +17,9 @@
 #   pelota.gd (al empezar) llaman a aplicar(), que les pone los valores de abajo. Para ajustar el Pudú++ se cambian
 #   AQUÍ (al lado, entre paréntesis, el valor del Clásico). Para quitar el modo: borrar esta carpeta y la fila "Modo" del menú.
 # MODO "+turbo" (equipo, 2026-12-16; 2026-12-23): los valores del Pudú++ y ENCIMA los de TURBO_JUGADOR y TURBO_PELOTA: todo
-#   más rápido (correr, estamina larga, remates y pases más fuertes, la pelota cae antes). Se ajusta en esas dos tablas.
+#   más rápido (correr, estamina larga, remates y pases más fuertes, la pelota cae antes). Se ajusta en esas tablas.
+#   UN TOQUE (decisión de Pudú 2026-12-23): nadie le pega dos veces seguidas (TURBO_ARBITRO: toque_unico; la IA también). Los pases
+#   van más asistidos (y adelantados al que corre) y lo que manda es el TIMING: soltar justo cuando llega la pelota.
 # No es un nodo. Depende de: GameManager (modo). Señales: ninguna.
 extends RefCounted
 
@@ -122,6 +124,13 @@ const PELOTA := {
 }
 
 
+## El árbitro (arbitro_25.gd): el Pudú++ usa las reglas del Clásico.
+const ARBITRO := {
+	".": {
+		"toque_unico": false,
+	},
+}
+
 const TURBO := "+turbo"
 ## +turbo: solo lo que cambia respecto del Pudú++ (entre paréntesis, el valor del Pudú++).
 const TURBO_JUGADOR := {
@@ -137,14 +146,34 @@ const TURBO_JUGADOR := {
 	"Golpes/Pase": {
 		"rapidez_pase": 18.0,  # (15)
 		"rapidez_pase_cabeza": 14.0,  # (12)
+		"angulo_asistencia": 110.0,  # (75) busca al compañero casi hacia cualquier lado
+		"adelanto_asistencia": 1.0,  # (0) va a donde el compañero va a estar
+		"desvio_maximo": 8.0,  # (12)
+		"error_carga": 0.0,  # (3)
+		"peso_timing": 1.0,  # (0) manda el momento, no el punto dulce
+		"fuerza_minima": 0.7,  # (0,9) a destiempo sale flojo, pero llega
 	},
 	"Golpes/Remate": {
 		"rapidez_remate": 31.0,  # (26)
 		"rapidez_volea": 32.0,  # (27)
 		"rapidez_cabezazo": 18.0,  # (15)
+		"peso_timing": 1.0,  # (0)
+		"fuerza_minima": 0.6,  # (0,9) a destiempo sale flojo...
+		"desvio_maximo": 20.0,  # (5) ...y chueco
 	},
 	"Golpes/Chilena": {
 		"rapidez_chilena": 28.0,  # (24)
+	},
+	"Cargas": {
+		"maximo": 0,  # (1) dominar gastaría tu único toque: la chilena va directo con el pase o globo de otro
+	},
+	"IA": {
+		"toque_unico": true,  # (false) pasa o remata de primera
+	},
+}
+const TURBO_ARBITRO := {
+	".": {
+		"toque_unico": true,  # (false) nadie le pega dos veces seguidas
 	},
 }
 const TURBO_PELOTA := {
@@ -154,12 +183,12 @@ const TURBO_PELOTA := {
 }
 
 
-## Le pone los valores del Pudú++ a "raiz" (un jugador con JUGADOR o la pelota con PELOTA), si ese es el modo elegido.
+## Le pone los valores del Pudú++ a "raiz" (un jugador con JUGADOR, la pelota con PELOTA o el árbitro con ARBITRO), si ese es el modo elegido.
 static func aplicar(raiz: Node, tabla: Dictionary) -> void:
 	if GameManager.modo == NOMBRE or GameManager.modo == TURBO:
 		_poner(raiz, tabla)
 	if GameManager.modo == TURBO:
-		_poner(raiz, TURBO_PELOTA if tabla == PELOTA else TURBO_JUGADOR)
+		_poner(raiz, TURBO_PELOTA if tabla == PELOTA else (TURBO_ARBITRO if tabla == ARBITRO else TURBO_JUGADOR))
 
 
 static func _poner(raiz: Node, tabla: Dictionary) -> void:

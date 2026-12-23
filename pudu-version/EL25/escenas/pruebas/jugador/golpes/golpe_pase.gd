@@ -38,6 +38,10 @@ extends GolpeDirigido
 @export_range(0.0, 90.0) var angulo_asistencia: float = 35.0
 ## Cuánto se corrige hacia el compañero: 0 = nada, 1 = justo a él. Lo que falla el punto dulce se suma igual.
 @export_range(0.0, 1.0) var fuerza_asistencia: float = 0.85
+## [+turbo] Pase ADELANTADO: 1 = apunta a donde va a estar el compañero cuando llegue la pelota; 0 = a donde está ahora.
+@export_range(0.0, 1.0) var adelanto_asistencia: float = 0.0
+## Lo más que se adelanta (segundos de carrera del compañero).
+@export var adelanto_maximo: float = 0.6
 
 var _distancia_globo: float = -1.0  # [Pudú++] distancia del globo apuntado (−1 = la elige la carga)
 var _llegada_globo: float = 0.0  # [Pudú++] altura de llegada del globo apuntado respecto de donde se le pega (m)
@@ -84,6 +88,9 @@ func _asistir(jugador: CharacterBody3D, hacia: Vector3) -> Vector3:
 		a_el.y = 0.0
 		if a_el.length() < 1.0:
 			continue
+		if adelanto_asistencia > 0.0:
+			var viaje := minf(a_el.length() / maxf(rapidez_pase, 1.0), adelanto_maximo)
+			a_el += Vector3(otro.velocity.x, 0.0, otro.velocity.z) * viaje * adelanto_asistencia
 		var angulo := hacia.signed_angle_to(a_el.normalized(), Vector3.UP)
 		if absf(angulo) < mejor_angulo:
 			mejor_angulo = absf(angulo)

@@ -30,6 +30,11 @@ const PERFILES := [
 ## Cómo juega (vacío = uno al azar entre torpe, normal y bueno).
 @export var perfil: PerfilIA
 
+## [+turbo] Encendido: juega a UN toque (nadie le pega dos veces seguidas): no domina, pasa o remata de primera.
+@export var toque_unico: bool = false
+## [+turbo] Segundos que se puede equivocar en el timing (se achica con la precisión del perfil).
+@export var error_timing: float = 0.35
+
 @export_group("Golpe")
 ## Altura (m desde los pies) a la que golpea una pelota que viene cayendo.
 @export var altura_golpe: float = 0.2
@@ -119,6 +124,7 @@ var _teclado: Node
 # Quién la tocó último y si la pelota picó después (para no hacer doble toque).
 var _ultimo_toque: Node = null
 var _pico: bool = false
+var _fue_golpe: bool = false  # [+turbo] el último que la tocó le pegó con botón (no fue un roce)
 # Plan del próximo toque: golpe ("Dominar", "Pase", "Remate"), a quién, errores sorteados y si espera el punto dulce.
 var _plan: String = ""
 var _receptor: Node3D = null
@@ -183,7 +189,8 @@ func _conectar() -> void:
 	_pelota.reiniciada.connect(_al_reiniciar)
 
 
-func _al_tocar_pelota(por: Node, _golpe: String) -> void:
+func _al_tocar_pelota(por: Node, golpe: String) -> void:
+	_fue_golpe = " " in golpe or (por == _ultimo_toque and _fue_golpe)
 	_ultimo_toque = por
 	_pico = false
 	if por != jugador:
@@ -199,6 +206,7 @@ func _al_golpear_yo(golpe: String, _calidad: float) -> void:
 
 func _al_reiniciar() -> void:
 	_ultimo_toque = null
+	_fue_golpe = false
 	_pico = false
 	_dominadas = 0
 	_nuevo_plan()
@@ -234,6 +242,9 @@ func _nuevo_plan() -> void:
 				_dominadas_meta = 1  # una dominada cargada la sube a la altura de la frente
 			else:
 				_dominadas_meta = mini(_dominadas_meta, 1)
+		if toque_unico:
+			_lujo = ""
+			_dominadas_meta = 0
 
 
 func _physics_process(_delta: float) -> void:
@@ -275,7 +286,7 @@ func _jugar_campo() -> void:
 		_plan = ""
 	# RECIBIR: una pelota rápida de otro (pase, rebote) se recibe de frente y dominando (levantándola).
 	var recibiendo := _va_rapida() and _ultimo_toque != jugador
-	if recibiendo:
+	if recibiendo and not toque_unico:
 		_plan = "Dominar"
 	elif _plan == "":
 		_elegir_golpe(_punto_para(jugador))
@@ -287,7 +298,7 @@ func _jugar_campo() -> void:
 		altura_objetivo = altura_cabezazo
 	var punto := _punto_para(jugador, altura_objetivo)
 	var v := _pelota.linear_velocity
-	var hacia := -Vector3(v.x, 0.0, v.z).normalized() if recibiendo else _direccion_del_golpe(punto)
+	var hacia := -Vector3(v.x, 0.0, v.z).normalized() if recibiendo and not toque_unico else _direccion_del_golpe(punto)
 	if _plan == "Chilena":
 		hacia = -hacia  # de espaldas al arco: la chilena sale hacia la espalda
 	var distancia_ideal: float = jugador.get_node("Golpes/" + _plan).distancia_ideal
@@ -464,7 +475,10 @@ func _intentar(hacia: Vector3, distancia_ideal: float, recibiendo: bool = false)
 	if _trabado_desde_ms >= 0 and Time.get_ticks_msec() - _trabado_desde_ms > int(segundos_trabado * 1000.0):
 		listo = true
 	if listo:
+		if toque_unico:
+			jugador.anticipo_golpe = randf() * (1.0 - perfil.precision) * error_timing
 		jugador.intentar_golpe(_plan, _carga())
+		jugador.anticipo_golpe = -1.0
 
 
 ## Chilena (con las cargas y la pelota subida recta): de espaldas al arco, la empieza (mantener Remate + Saltar,
@@ -683,9 +697,9 @@ func _quieto(j: Node) -> bool:
 	return Time.get_ticks_msec() - int(j.get_meta("movio_ms", Time.get_ticks_msec())) > int(segundos_humano_quieto * 1000.0)
 
 
-## No puede tocarla: fue el último y la pelota picó (sería doble toque).
+## No puede tocarla: fue el último y la pelota picó (sería doble toque), o le pegó y se juega a un toque (+turbo).
 func _prohibido(quien: Node) -> bool:
-	return quien == _ultimo_toque and _pico
+	return quien == _ultimo_toque and (_pico or (toque_unico and _fue_golpe))
 
 
 ## El jugador de campo (humano o IA) más cercano a su punto para tomar la pelota. No cuenta al que no puede
